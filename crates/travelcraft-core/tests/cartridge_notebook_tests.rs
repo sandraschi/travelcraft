@@ -508,6 +508,7 @@ fn lenscraft_identify_crossmatches_venice_artwork_and_logs_notebook(
         language: Some("en".to_string()),
         model: None,
         log_trip_id: Some(trip.trip_id.clone()),
+        ..Default::default()
     };
 
     let res = engine.lens_identify_with(&FakeVision, &prepared, &req)?;

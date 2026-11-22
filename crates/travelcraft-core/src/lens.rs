@@ -5,8 +5,10 @@
 use crate::notebook::{NewNotebookEntry, NotebookKind};
 use crate::{TravelCraftEngine, TravelCraftError};
 use lenscraft_core::{
-    identify, prepare_file, status, IdentifyOptions, IdentifyResult, LensError, ModelStatus,
-    OllamaHttp, PreparedImage, VisionTransport, DEFAULT_MODEL,
+    answer_followup, explain, ground_result, identify, prepare_file, status, Explanation,
+    FollowupAnswer, GroundingInfo, HttpKnowledgeClient, IdentifyMode, IdentifyOptions,
+    IdentifyResult, KnowledgeTransport, LensError, LengthPreset, ModelStatus, OllamaHttp,
+    PreparedImage, QaTurn, VisionTransport, DEFAULT_MODEL,
 };
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -32,11 +34,21 @@ pub struct LensIdentifyRequest {
     pub model: Option<String>,
     #[serde(default)]
     pub log_trip_id: Option<String>,
+    #[serde(default)]
+    pub mode: IdentifyMode,
+    #[serde(default)]
+    pub ground: bool,
+    #[serde(default)]
+    pub explain_length: Option<LengthPreset>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LensCartridgeResult {
     pub lens: IdentifyResult,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grounding: Option<GroundingInfo>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub explanation: Option<Explanation>,
     pub matched_artwork: Option<ArtworkRecord>,
     pub matched_waypoint: Option<ChronoWaypoint>,
     pub notebook_entry_id: Option<String>,
@@ -150,9 +162,34 @@ impl TravelCraftEngine {
             lat: req.lat,
             lon: req.lon,
             language: req.language.clone(),
+            mode: req.mode,
         };
 
         let lens = identify(transport, prepared, &opts).map_err(map_lens_err)?;
+        let lang = req.language.as_deref().unwrap_or("en");
+
+        let grounding = if req.ground {
+            HttpKnowledgeClient::new()
+                .ok()
+                .and_then(|kc| ground_result(&kc, &lens, lang).ok().flatten())
+        } else {
+            None
+        };
+
+        let explanation = match req.explain_length {
+            Some(preset) => Some(
+                explain(
+                    transport,
+                    &lens,
+                    grounding.as_ref(),
+                    preset,
+                    lang,
+                    req.model.as_deref().unwrap_or(""),
+                )
+                .map_err(map_lens_err)?,
+            ),
+            None => None,
+        };
 
         let (matched_artwork, matched_waypoint) = match &cartridge {
             Some(c) => match_cartridge_dossier(c, &lens),
@@ -210,9 +247,44 @@ impl TravelCraftEngine {
 
         Ok(LensCartridgeResult {
             lens,
+            grounding,
+            explanation,
             matched_artwork,
             matched_waypoint,
             notebook_entry_id,
         })
+    }
+
+    /// Ground an existing `IdentifyResult` via an explicit `KnowledgeTransport`.
+    pub fn lens_ground_with(
+        &self,
+        knowledge: &dyn KnowledgeTransport,
+        result: &IdentifyResult,
+        language: &str,
+    ) -> Result<Option<GroundingInfo>, TravelCraftError> {
+        ground_result(knowledge, result, language).map_err(map_lens_err)
+    }
+
+    /// Ask a grounded follow-up question about an identified work (L5/L6).
+    pub fn lens_ask_with(
+        &self,
+        transport: &dyn VisionTransport,
+        result: &IdentifyResult,
+        grounding: Option<&GroundingInfo>,
+        history: &[QaTurn],
+        question: &str,
+        language: &str,
+        model: Option<&str>,
+    ) -> Result<FollowupAnswer, TravelCraftError> {
+        answer_followup(
+            transport,
+            result,
+            grounding,
+            history,
+            question,
+            language,
+            model.unwrap_or(""),
+        )
+        .map_err(map_lens_err)
     }
 }

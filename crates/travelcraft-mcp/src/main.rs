@@ -585,6 +585,7 @@ fn dispatch_lens(engine: &TravelCraftEngine, args: &Value) -> Res {
                 language: opt_text("language"),
                 model: opt_text("model"),
                 log_trip_id: opt_text("log_trip_id"),
+                ..Default::default()
             };
             to_json(&engine.lens_identify(&req).map_err(engine_err)?)
         }
