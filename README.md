@@ -82,7 +82,7 @@ Journal, chat history and settings live in `%LOCALAPPDATA%\travelcraft\travelcra
 
 1. `crates/travelcraft-baedeker`: Editions (`JapanCraft` 9 stops, `AustriaCraft` 8 stops), stay itineraries, SightLens identify DB (landmarks + KHM/Belvedere artworks).
 2. `crates/travelcraft-core`: Geodesic routing, itineraries, SightLens pipeline, durable SQLite journal (GPS columns), chat history and settings.
-3. `crates/travelcraft-mcp`: MCP 2024-11-05 stdio server (14 tools, see `docs/TOOLS.md`). No port; hosts start the exe.
+3. `crates/travelcraft-mcp`: MCP 2026-07-28 stdio server (14 tools, see `docs/TOOLS.md`). No port; hosts start the exe.
 4. `crates/travelcraft-app`: Native GUI (`eframe`/`egui`) + CLI (`travelcraft-cli`).
 
 ---

@@ -12,7 +12,7 @@
 - **Engine (`travelcraft-core` + `travelcraft-baedeker`)**: Compiles curated country editions (`AT` Austria with 8 chrono-waypoints from Hallstatt 800 BC to Habsburg Vienna 1365+; `JP` Japan with 9 chrono-waypoints from Tokaido 1603 to Neo-Tokyo), sensory atmosphere profiles (acoustic, architectural, olfactory, light), geodesic Haversine TSP routing (`giscraft-core`), 1/2/3/5/7/14-day stay itineraries, SightLens sight/artwork identification, Trip Kanban boards, and durable SQLite WAL storage (`%LOCALAPPDATA%\travelcraft\travelcraft.db` or `$TRAVELCRAFT_DATA`).
 - **Desktop Workstation (`travelcraft`)**: Native `eframe`/`egui` high-contrast studio with interactive City Maps (Vienna, Tokyo), Chrono-Map, Trip Kanban, Stay Itineraries, SightLens, Sight Chat, Travel Journal, Fleet Transit, and the `Ctrl+J` AI Chat Dock.
 - **CLI (`travelcraft-cli`)**: Headless JSON-emitting command-line interface for scripting, itinerary generation, Overpass POI queries, SightLens capture, and mobile iPad dossier serving.
-- **MCP Server (`travelcraft-mcp`)**: MCP `2024-11-05` line-delimited JSON-RPC `stdio` server exposing **15 tools** and **2 bundled skill resources** (`skill://travelcraft-advisor/SKILL.md`, `skill://travelcraft-workflow/SKILL.md`) for agentic IDEs.
+- **MCP Server (`travelcraft-mcp`)**: MCP `2026-07-28` line-delimited JSON-RPC `stdio` server exposing **15 tools** and **2 bundled skill resources** (`skill://travelcraft-advisor/SKILL.md`, `skill://travelcraft-workflow/SKILL.md`) for agentic IDEs.
 
 ---
 
@@ -64,7 +64,7 @@ travelcraft-cli transit status
 travelcraft-cli serve 14130
 ```
 
-### MCP Server (`travelcraft-mcp`, `stdio` JSON-RPC `2024-11-05`)
+### MCP Server (`travelcraft-mcp`, `stdio` JSON-RPC `2026-07-28`)
 - **Read-Only Tools**: `travel_status`, `travel_countries`, `travel_inspect`, `travel_knowledge_tree`, `travel_plan_route`, `travel_itinerary`, `travel_identify_sight`, `travel_sight_chat`, `travel_journal_list`, `travel_geocode`, `travel_nearby` (online opt-in), `travel_transit` (localhost opt-in), `travelcraft_skill_read`.
 - **Mutating Tools**: `travel_journal_add`, `travel_sightlens_capture`.
 - **MCP Resources**: `resources/list` and `resources/read` serve `skill://travelcraft-advisor/SKILL.md` and `skill://travelcraft-workflow/SKILL.md`.

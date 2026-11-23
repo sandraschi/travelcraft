@@ -1,6 +1,6 @@
 # travelcraft MCP tools
 
-Server: `travelcraft-mcp` (MCP 2024-11-05, line-delimited JSON-RPC on stdio).
+Server: `travelcraft-mcp` (MCP 2026-07-28, line-delimited JSON-RPC on stdio).
 stdout carries protocol only, logs go to stderr. Notifications get no reply.
 Errors: `{success:false, error, error_type}` with `isError: true`.
 State is durable: journal, chat history and settings live in a SQLite file (WAL, synchronous=FULL),

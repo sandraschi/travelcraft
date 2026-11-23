@@ -1,6 +1,6 @@
 //! TravelCraft MCP server.
 //!
-//! Line-delimited JSON-RPC 2.0 over stdio (MCP 2024-11-05). Logs go to stderr,
+//! Line-delimited JSON-RPC 2.0 over stdio (MCP 2026-07-28). Logs go to stderr,
 //! stdout carries protocol messages only. Notifications (no `id`) get no reply.
 //! State is durable: the journal, chat history and settings live in a SQLite file
 //! (`TRAVELCRAFT_DATA`, default `%LOCALAPPDATA%\travelcraft`), so a crash loses nothing.
@@ -812,7 +812,7 @@ fn handle(engine: &TravelCraftEngine, msg: &Value) -> Option<Value> {
     let reply = |result: Value| json!({ "jsonrpc": "2.0", "id": id, "result": result });
     Some(match method {
         "initialize" => reply(json!({
-            "protocolVersion": "2024-11-05",
+            "protocolVersion": "2026-07-28",
             "capabilities": { "tools": {}, "resources": { "listChanged": false } },
             "serverInfo": { "name": "travelcraft-mcp", "version": env!("CARGO_PKG_VERSION") },
         })),

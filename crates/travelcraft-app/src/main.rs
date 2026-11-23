@@ -1143,7 +1143,7 @@ impl TravelCraftApp {
                                         ui.monospace("travelcraft-cli serve 14130");
                                     });
                                     ui.group(|ui| {
-                                        ui.label(egui::RichText::new("MCP Server (travelcraft-mcp, stdio JSON-RPC 2024-11-05)").strong().color(TEAL));
+                                        ui.label(egui::RichText::new("MCP Server (travelcraft-mcp, stdio JSON-RPC 2026-07-28)").strong().color(TEAL));
                                         ui.label("• 15 tools: travel_status, travel_countries, travel_inspect, travel_knowledge_tree, travel_plan_route, travel_itinerary, travel_identify_sight, travel_sight_chat, travel_sightlens_capture, travel_journal_add, travel_journal_list, travel_geocode, travel_nearby, travel_transit, travelcraft_skill_read.");
                                         ui.label("• Resources: resources/list & resources/read serve skill://travelcraft-advisor/SKILL.md and skill://travelcraft-workflow/SKILL.md.");
                                     });

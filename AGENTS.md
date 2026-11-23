@@ -17,7 +17,7 @@ so tools that write files must emit LF. After bulk writes, check:
 |---|---|---|
 | `travelcraft-baedeker` | data | Editions (JP, AT), knowledge trees, itineraries, sight catalogue, chat grounding text |
 | `travelcraft-core` | L1 | `TravelCraftEngine`: routing, itineraries, SightLens, durable SQLite state (journal, chat log, settings) via rusqlite. Uses giscraft-core |
-| `travelcraft-mcp` | L2 | `travelcraft-mcp` binary: MCP 2024-11-05 stdio server, 14 tools (docs/TOOLS.md) |
+| `travelcraft-mcp` | L2 | `travelcraft-mcp` binary: MCP 2026-07-28 stdio server, 14 tools (docs/TOOLS.md) |
 | `travelcraft-app` | L3 | `travelcraft` egui desktop app and `travelcraft-cli` (clap) |
 
 Sibling path dependency: `../giscraft` (giscraft-core, formerly qgiscraft). Renaming or moving it breaks the build here.
