@@ -1510,6 +1510,24 @@ fn epoch_color(year_ad: i32) -> egui::Color32 {
 
 impl eframe::App for TravelCraftApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        let (wheel_y, zoom_reset) = ctx.input(|i| {
+            let ctrl = i.modifiers.ctrl || i.modifiers.command;
+            (
+                if ctrl { i.smooth_scroll_delta.y } else { 0.0 },
+                ctrl && i.key_pressed(egui::Key::Num0),
+            )
+        });
+        if wheel_y.abs() > 0.1 {
+            let step = if wheel_y > 0.0 {
+                1.1_f32
+            } else {
+                1.0 / 1.1_f32
+            };
+            ctx.set_zoom_factor((ctx.zoom_factor() * step).clamp(0.75, 2.0));
+        } else if zoom_reset {
+            ctx.set_zoom_factor(1.0);
+        }
         if ui.input(|i| (i.modifiers.command || i.modifiers.ctrl) && i.key_pressed(egui::Key::J)) {
             self.chat_dock.open = !self.chat_dock.open;
         }
@@ -2127,210 +2145,217 @@ impl eframe::App for TravelCraftApp {
         self.render_dialogs(ui.ctx());
 
         // LEFT PANEL: Country & Waypoint Selector & Sovereign Knowledge Tree
-        egui::Panel::left("left_waypoint_tree").show(ui, |ui| {
-            ui.set_width(330.0);
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.label(
-                    egui::RichText::new("Country Edition")
-                        .size(17.0)
-                        .strong()
-                        .color(GOLD),
-                );
-                ui.horizontal(|ui| {
-                    let jp_sel = self.selected_country_code == "JP";
-                    if ui.selectable_label(jp_sel, "🗾 JapanCraft").clicked() {
-                        self.selected_country_code = "JP".to_string();
-                        self.selected_waypoint_id = Some("jp_nihonbashi".to_string());
-                        self.selected_info_item_id = None;
-                        self.optimized_route = self.engine.plan_optimized_route("JP").ok();
-                        self.refresh_itinerary();
-                        self.map_zoom = 1.0;
-                        self.map_pan = egui::Vec2::ZERO;
-                        self.status_msg = "Selected JapanCraft Edition".to_string();
-                    }
-                    let at_sel = self.selected_country_code == "AT";
-                    if ui.selectable_label(at_sel, "🏰 AustriaCraft").clicked() {
-                        self.selected_country_code = "AT".to_string();
-                        self.selected_waypoint_id = Some("at_stephansdom".to_string());
-                        self.selected_info_item_id = None;
-                        self.optimized_route = self.engine.plan_optimized_route("AT").ok();
-                        self.refresh_itinerary();
-                        self.map_zoom = 1.0;
-                        self.map_pan = egui::Vec2::ZERO;
-                        self.status_msg = "Selected AustriaCraft Edition".to_string();
-                    }
-                });
-
-                ui.add_space(8.0);
-                ui.separator();
-
-                if let Some(country) = self.current_country() {
+        egui::Panel::left("left_waypoint_tree")
+            .resizable(true)
+            .default_size(240.0)
+            .size_range(170.0..=420.0)
+            .show(ui, |ui| {
+                ui.set_width(330.0);
+                egui::ScrollArea::vertical().show(ui, |ui| {
                     ui.label(
-                        egui::RichText::new(&country.title)
-                            .size(15.0)
-                            .strong()
-                            .color(TEAL),
-                    );
-                    ui.label(
-                        egui::RichText::new(&country.subtitle)
-                            .size(13.0)
-                            .color(MIST),
-                    );
-                    ui.add_space(8.0);
-
-                    // SEARCH / FILTER INPUT
-                    ui.horizontal(|ui| {
-                        ui.label(egui::RichText::new("🔍").size(14.0));
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.tree_search_query)
-                                .hint_text("Filter intel (schnitzel, onsen, beisl)...")
-                                .desired_width(220.0),
-                        );
-                        if !self.tree_search_query.is_empty() && ui.small_button("✖").clicked() {
-                            self.tree_search_query.clear();
-                        }
-                    });
-                    ui.add_space(6.0);
-
-                    let query = self.tree_search_query.trim().to_lowercase();
-
-                    // SECTION 1: Chrono-Waypoints
-                    let is_search_active = !query.is_empty();
-                    egui::CollapsingHeader::new(
-                        egui::RichText::new("📍 Chrono-Waypoints & Path")
-                            .size(15.0)
+                        egui::RichText::new("Country Edition")
+                            .size(17.0)
                             .strong()
                             .color(GOLD),
-                    )
-                    .default_open(true)
-                    .show(ui, |ui| {
-                        for route in &country.curated_routes {
-                            ui.label(
-                                egui::RichText::new(format!("Route: {}", route.title))
-                                    .size(12.0)
-                                    .color(MIST),
+                    );
+                    ui.horizontal(|ui| {
+                        let jp_sel = self.selected_country_code == "JP";
+                        if ui.selectable_label(jp_sel, "🗾 JapanCraft").clicked() {
+                            self.selected_country_code = "JP".to_string();
+                            self.selected_waypoint_id = Some("jp_nihonbashi".to_string());
+                            self.selected_info_item_id = None;
+                            self.optimized_route = self.engine.plan_optimized_route("JP").ok();
+                            self.refresh_itinerary();
+                            self.map_zoom = 1.0;
+                            self.map_pan = egui::Vec2::ZERO;
+                            self.status_msg = "Selected JapanCraft Edition".to_string();
+                        }
+                        let at_sel = self.selected_country_code == "AT";
+                        if ui.selectable_label(at_sel, "🏰 AustriaCraft").clicked() {
+                            self.selected_country_code = "AT".to_string();
+                            self.selected_waypoint_id = Some("at_stephansdom".to_string());
+                            self.selected_info_item_id = None;
+                            self.optimized_route = self.engine.plan_optimized_route("AT").ok();
+                            self.refresh_itinerary();
+                            self.map_zoom = 1.0;
+                            self.map_pan = egui::Vec2::ZERO;
+                            self.status_msg = "Selected AustriaCraft Edition".to_string();
+                        }
+                    });
+
+                    ui.add_space(8.0);
+                    ui.separator();
+
+                    if let Some(country) = self.current_country() {
+                        ui.label(
+                            egui::RichText::new(&country.title)
+                                .size(15.0)
+                                .strong()
+                                .color(TEAL),
+                        );
+                        ui.label(
+                            egui::RichText::new(&country.subtitle)
+                                .size(13.0)
+                                .color(MIST),
+                        );
+                        ui.add_space(8.0);
+
+                        // SEARCH / FILTER INPUT
+                        ui.horizontal(|ui| {
+                            ui.label(egui::RichText::new("🔍").size(14.0));
+                            ui.add(
+                                egui::TextEdit::singleline(&mut self.tree_search_query)
+                                    .hint_text("Filter intel (schnitzel, onsen, beisl)...")
+                                    .desired_width(220.0),
                             );
-                            for wp in &route.waypoints {
-                                if is_search_active
-                                    && !wp.name.to_lowercase().contains(&query)
-                                    && !wp.region.to_lowercase().contains(&query)
-                                    && !wp.historic_narrative.to_lowercase().contains(&query)
-                                    && !wp
-                                        .culinary_specialty
+                            if !self.tree_search_query.is_empty() && ui.small_button("✖").clicked()
+                            {
+                                self.tree_search_query.clear();
+                            }
+                        });
+                        ui.add_space(6.0);
+
+                        let query = self.tree_search_query.trim().to_lowercase();
+
+                        // SECTION 1: Chrono-Waypoints
+                        let is_search_active = !query.is_empty();
+                        egui::CollapsingHeader::new(
+                            egui::RichText::new("📍 Chrono-Waypoints & Path")
+                                .size(15.0)
+                                .strong()
+                                .color(GOLD),
+                        )
+                        .default_open(true)
+                        .show(ui, |ui| {
+                            for route in &country.curated_routes {
+                                ui.label(
+                                    egui::RichText::new(format!("Route: {}", route.title))
+                                        .size(12.0)
+                                        .color(MIST),
+                                );
+                                for wp in &route.waypoints {
+                                    if is_search_active
+                                        && !wp.name.to_lowercase().contains(&query)
+                                        && !wp.region.to_lowercase().contains(&query)
+                                        && !wp.historic_narrative.to_lowercase().contains(&query)
+                                        && !wp
+                                            .culinary_specialty
+                                            .iter()
+                                            .any(|c| c.to_lowercase().contains(&query))
+                                    {
+                                        continue;
+                                    }
+                                    let is_wp_sel =
+                                        self.selected_waypoint_id.as_deref() == Some(&wp.id);
+                                    let wp_title = format!(
+                                        "{} [{}] {}",
+                                        if is_wp_sel { "▶" } else { "•" },
+                                        wp.year_ad,
+                                        wp.name
+                                    );
+                                    if ui
+                                        .selectable_label(
+                                            is_wp_sel,
+                                            egui::RichText::new(wp_title).size(13.5),
+                                        )
+                                        .clicked()
+                                    {
+                                        self.selected_waypoint_id = Some(wp.id.clone());
+                                        self.selected_info_item_id = None;
+                                        self.active_tab = ActiveViewTab::WaypointDetail;
+                                        self.status_msg = format!("Inspecting {}", wp.name);
+                                    }
+                                }
+                            }
+                        });
+
+                        ui.add_space(6.0);
+
+                        // SECTION 2: Sovereign Knowledge Tree (Japan or Austria)
+                        let tree_title = if self.selected_country_code == "AT" {
+                            "🌳 AustriaCraft Knowledge Tree"
+                        } else {
+                            "🌳 JapanCraft Knowledge Tree"
+                        };
+                        egui::CollapsingHeader::new(
+                            egui::RichText::new(tree_title)
+                                .size(15.0)
+                                .strong()
+                                .color(GOLD),
+                        )
+                        .default_open(true)
+                        .show(ui, |ui| {
+                            let tree = travelcraft_baedeker::BaedekerCatalog::get_knowledge_tree(
+                                &self.selected_country_code,
+                            );
+                            for branch in &tree.branches {
+                                let matching_items: Vec<&travelcraft_baedeker::InfoTopicItem> =
+                                    branch
+                                        .items
                                         .iter()
-                                        .any(|c| c.to_lowercase().contains(&query))
-                                {
+                                        .filter(|item| {
+                                            if query.is_empty() {
+                                                true
+                                            } else {
+                                                item.title.to_lowercase().contains(&query)
+                                                    || item.subtitle.to_lowercase().contains(&query)
+                                                    || item.body.to_lowercase().contains(&query)
+                                                    || item
+                                                        .tags
+                                                        .iter()
+                                                        .any(|t| t.to_lowercase().contains(&query))
+                                            }
+                                        })
+                                        .collect();
+
+                                if is_search_active && matching_items.is_empty() {
                                     continue;
                                 }
-                                let is_wp_sel =
-                                    self.selected_waypoint_id.as_deref() == Some(&wp.id);
-                                let wp_title = format!(
-                                    "{} [{}] {}",
-                                    if is_wp_sel { "▶" } else { "•" },
-                                    wp.year_ad,
-                                    wp.name
-                                );
-                                if ui
-                                    .selectable_label(
-                                        is_wp_sel,
-                                        egui::RichText::new(wp_title).size(13.5),
+
+                                let branch_header = if is_search_active {
+                                    format!(
+                                        "{} {} ({})",
+                                        branch.icon,
+                                        branch.title,
+                                        matching_items.len()
                                     )
-                                    .clicked()
-                                {
-                                    self.selected_waypoint_id = Some(wp.id.clone());
-                                    self.selected_info_item_id = None;
-                                    self.active_tab = ActiveViewTab::WaypointDetail;
-                                    self.status_msg = format!("Inspecting {}", wp.name);
-                                }
-                            }
-                        }
-                    });
+                                } else {
+                                    format!("{} {}", branch.icon, branch.title)
+                                };
 
-                    ui.add_space(6.0);
-
-                    // SECTION 2: Sovereign Knowledge Tree (Japan or Austria)
-                    let tree_title = if self.selected_country_code == "AT" {
-                        "🌳 AustriaCraft Knowledge Tree"
-                    } else {
-                        "🌳 JapanCraft Knowledge Tree"
-                    };
-                    egui::CollapsingHeader::new(
-                        egui::RichText::new(tree_title)
-                            .size(15.0)
-                            .strong()
-                            .color(GOLD),
-                    )
-                    .default_open(true)
-                    .show(ui, |ui| {
-                        let tree = travelcraft_baedeker::BaedekerCatalog::get_knowledge_tree(
-                            &self.selected_country_code,
-                        );
-                        for branch in &tree.branches {
-                            let matching_items: Vec<&travelcraft_baedeker::InfoTopicItem> = branch
-                                .items
-                                .iter()
-                                .filter(|item| {
-                                    if query.is_empty() {
-                                        true
-                                    } else {
-                                        item.title.to_lowercase().contains(&query)
-                                            || item.subtitle.to_lowercase().contains(&query)
-                                            || item.body.to_lowercase().contains(&query)
-                                            || item
-                                                .tags
-                                                .iter()
-                                                .any(|t| t.to_lowercase().contains(&query))
-                                    }
-                                })
-                                .collect();
-
-                            if is_search_active && matching_items.is_empty() {
-                                continue;
-                            }
-
-                            let branch_header = if is_search_active {
-                                format!(
-                                    "{} {} ({})",
-                                    branch.icon,
-                                    branch.title,
-                                    matching_items.len()
+                                egui::CollapsingHeader::new(
+                                    egui::RichText::new(branch_header)
+                                        .size(13.5)
+                                        .strong()
+                                        .color(TEAL),
                                 )
-                            } else {
-                                format!("{} {}", branch.icon, branch.title)
-                            };
-
-                            egui::CollapsingHeader::new(
-                                egui::RichText::new(branch_header)
-                                    .size(13.5)
-                                    .strong()
-                                    .color(TEAL),
-                            )
-                            .default_open(is_search_active || true)
-                            .show(ui, |ui| {
-                                for item in matching_items {
-                                    let is_item_sel =
-                                        self.selected_info_item_id.as_deref() == Some(&item.id);
-                                    let item_title = format!(
-                                        "{} {}",
-                                        if is_item_sel { "▶" } else { "•" },
-                                        item.title
-                                    );
-                                    let label = egui::RichText::new(item_title)
-                                        .size(13.0)
-                                        .color(if is_item_sel { GOLD } else { PAPER });
-                                    if ui.selectable_label(is_item_sel, label).clicked() {
-                                        self.selected_info_item_id = Some(item.id.clone());
-                                        self.selected_waypoint_id = None;
-                                        self.active_tab = ActiveViewTab::WaypointDetail;
-                                        self.status_msg = format!("Selected intel: {}", item.title);
+                                .default_open(is_search_active || true)
+                                .show(ui, |ui| {
+                                    for item in matching_items {
+                                        let is_item_sel =
+                                            self.selected_info_item_id.as_deref() == Some(&item.id);
+                                        let item_title = format!(
+                                            "{} {}",
+                                            if is_item_sel { "▶" } else { "•" },
+                                            item.title
+                                        );
+                                        let label = egui::RichText::new(item_title)
+                                            .size(13.0)
+                                            .color(if is_item_sel { GOLD } else { PAPER });
+                                        if ui.selectable_label(is_item_sel, label).clicked() {
+                                            self.selected_info_item_id = Some(item.id.clone());
+                                            self.selected_waypoint_id = None;
+                                            self.active_tab = ActiveViewTab::WaypointDetail;
+                                            self.status_msg =
+                                                format!("Selected intel: {}", item.title);
+                                        }
                                     }
-                                }
-                            });
-                        }
-                    });
-                }
+                                });
+                            }
+                        });
+                    }
+                });
             });
-        });
 
         // RIGHT PANEL: Ctrl+J Advisor Chat Dock
         if self.chat_dock.open {
