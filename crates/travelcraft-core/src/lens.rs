@@ -7,7 +7,7 @@ use crate::{TravelCraftEngine, TravelCraftError};
 use lenscraft_core::{
     answer_followup, explain, ground_result, identify, prepare_file, status, Explanation,
     FollowupAnswer, GroundingInfo, HttpKnowledgeClient, IdentifyMode, IdentifyOptions,
-    IdentifyResult, KnowledgeTransport, LensError, LengthPreset, ModelStatus, OllamaHttp,
+    IdentifyResult, KnowledgeTransport, LengthPreset, LensError, ModelStatus, OllamaHttp,
     PreparedImage, QaTurn, VisionTransport, DEFAULT_MODEL,
 };
 use serde::{Deserialize, Serialize};
@@ -266,6 +266,7 @@ impl TravelCraftEngine {
     }
 
     /// Ask a grounded follow-up question about an identified work (L5/L6).
+    #[allow(clippy::too_many_arguments)]
     pub fn lens_ask_with(
         &self,
         transport: &dyn VisionTransport,
