@@ -1,13 +1,17 @@
 mod cartridge_view;
 mod chat_dock;
 mod city_map;
+mod connections_view;
+mod jobs;
 mod kanban_view;
+mod nearby_view;
 mod settings_view;
 
 use clap::Parser;
 use serde_json::json;
 use travelcraft_baedeker::{ChronoWaypoint, CountryEdition, RegionPack, StayItinerary};
 use travelcraft_core::fleet::{transit, TransitRequest};
+use travelcraft_core::publish::{send_publication, HttpHub, PublishReceipt, INTEL_HUB_SETTING};
 use travelcraft_core::{
     RouteOptimizationResult, SightLensResult, TravelCraftEngine, TravelJournalEntry,
 };
@@ -83,6 +87,7 @@ enum ActiveViewTab {
     SightChat,
     Journal,
     Transit,
+    Nearby,
     LlmSettings,
 }
 
@@ -157,6 +162,9 @@ pub struct TravelCraftApp {
     city_canvas: city_map::CityCanvas,
     kanban_draft: kanban_view::KanbanDraft,
     cartridge_studio: cartridge_view::CartridgeStudioState,
+    nearby: nearby_view::NearbyPanel,
+    connections: connections_view::ConnectionsState,
+    publish_job: jobs::Job<Result<PublishReceipt, String>>,
 }
 
 impl TravelCraftApp {
@@ -186,6 +194,8 @@ impl TravelCraftApp {
         if let Err(err) = engine.kanban_seed_cities() {
             status_msg = format!("{status_msg} Kanban seed failed: {err}");
         }
+
+        let connections = connections_view::ConnectionsState::load(&engine);
 
         Ok(Self {
             engine,
@@ -233,6 +243,9 @@ impl TravelCraftApp {
             city_canvas: city_map::CityCanvas::for_country("JP"),
             kanban_draft: kanban_view::KanbanDraft::default(),
             cartridge_studio: cartridge_view::CartridgeStudioState::default(),
+            nearby: nearby_view::NearbyPanel::default(),
+            connections,
+            publish_job: jobs::Job::default(),
         })
     }
 
@@ -529,6 +542,40 @@ impl TravelCraftApp {
         self.engine.sight_chat_offline(&sight, question)
     }
 
+    /// Sends the page of the current sight to the configured hub, off the UI thread.
+    fn start_publish(&mut self, hub_url: String) {
+        let page = self.engine.sight_publication(&self.chat_sight());
+        let title = page.title.clone();
+        let started = self.publish_job.start(move || {
+            let hub = HttpHub::new().map_err(|e| e.to_string())?;
+            send_publication(&hub, &hub_url, &page).map_err(|e| e.to_string())
+        });
+        self.status_msg = if started {
+            format!("Publishing {title}...")
+        } else {
+            "Still publishing the previous page.".to_string()
+        };
+    }
+
+    fn poll_jobs(&mut self) {
+        self.nearby.poll();
+        match self.publish_job.poll() {
+            jobs::Polled::Nothing => {}
+            jobs::Polled::Done(Ok(receipt)) => {
+                self.status_msg = format!(
+                    "Published {} at {}{}",
+                    receipt.title,
+                    receipt.hub_url,
+                    receipt.url_path.unwrap_or_default()
+                );
+            }
+            jobs::Polled::Done(Err(e)) => self.status_msg = format!("Publish failed: {e}"),
+            jobs::Polled::Lost => {
+                self.status_msg = "Publish failed: no answer from the worker".to_string();
+            }
+        }
+    }
+
     /// Blocking call to local companions. Only runs when a Transit button is pressed.
     fn run_transit(&mut self, operation: &str) {
         let query = {
@@ -796,6 +843,13 @@ impl TravelCraftApp {
                                     "Grounded conversational guidance and trivia",
                                     Box::new(|app| {
                                         app.active_tab = ActiveViewTab::SightChat;
+                                    }),
+                                ),
+                                (
+                                    "View: Nearby places",
+                                    "Cafes, toilets, pharmacies and more around the selected place (online)",
+                                    Box::new(|app| {
+                                        app.active_tab = ActiveViewTab::Nearby;
                                     }),
                                 ),
                                 (
@@ -1526,6 +1580,11 @@ impl eframe::App for TravelCraftApp {
         if self.chat_dock.busy || self.settings.scanning || self.settings.testing {
             ui.ctx().request_repaint();
         }
+        self.poll_jobs();
+        if self.nearby.busy() || self.publish_job.busy() {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(100));
+        }
         let active_tab_name = format!("{:?}", self.active_tab);
         self.chat_dock
             .poll(&self.engine, &self.selected_country_code, &active_tab_name);
@@ -1810,6 +1869,18 @@ impl eframe::App for TravelCraftApp {
                         self.run_transit("status");
                         ui.close();
                     }
+                    if ui.button("Find nearby...").clicked() {
+                        self.active_tab = ActiveViewTab::Nearby;
+                        ui.close();
+                    }
+                    if let Some(hub) =
+                        connections_view::ConnectionsState::url(&self.engine, INTEL_HUB_SETTING)
+                    {
+                        if ui.button("Publish current sight to Intel Hub").clicked() {
+                            self.start_publish(hub);
+                            ui.close();
+                        }
+                    }
                     if ui.button("Query Offline Sight Chat").clicked() {
                         self.active_tab = ActiveViewTab::SightChat;
                         ui.close();
@@ -2029,6 +2100,12 @@ impl eframe::App for TravelCraftApp {
                     if ui.selectable_label(self.active_tab == tab, label).clicked() {
                         self.active_tab = tab;
                     }
+                }
+                if ui
+                    .selectable_label(self.active_tab == ActiveViewTab::Nearby, "Nearby")
+                    .clicked()
+                {
+                    self.active_tab = ActiveViewTab::Nearby;
                 }
                 ui.separator();
                 if ui
@@ -3383,7 +3460,20 @@ impl eframe::App for TravelCraftApp {
                         );
                     });
                 }
+                ActiveViewTab::Nearby => {
+                    big_heading(ui, "Nearby");
+                    let center = self.current_waypoint().map(|w| nearby_view::NearbyCenter {
+                        name: w.name,
+                        lat: w.lat,
+                        lon: w.lon,
+                    });
+                    let db = self.engine.db_path().map(std::path::Path::to_path_buf);
+                    if let Some(pick) = nearby_view::ui_nearby(ui, &mut self.nearby, center.as_ref(), db) {
+                        self.open_on_map(pick.lat, pick.lon, &pick.name);
+                    }
+                }
                 ActiveViewTab::LlmSettings => {
+                    connections_view::ui_connections(ui, &self.engine, &mut self.connections);
                     settings_view::ui_llm_settings(ui, &mut self.settings, &mut self.chat_dock);
                 }
                 ActiveViewTab::Cartridges => {

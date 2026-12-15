@@ -12,6 +12,7 @@ pub mod lens;
 pub mod llm;
 pub mod nearby;
 pub mod notebook;
+pub mod publish;
 pub mod skills;
 pub mod translate;
 
