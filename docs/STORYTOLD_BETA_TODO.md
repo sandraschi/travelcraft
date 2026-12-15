@@ -14,12 +14,8 @@ TravelCraft already has the right architectural bone (`CARTRIDGE_AND_NOTEBOOK_SP
 
 ## P0 - Hard Submission Blockers (Must Complete Before Beta Form)
 
-- [ ] **Remove all 3 external sibling `path` dependencies (S15)**
-  - Currently referenced:
-    - `travelcraft-app/Cargo.toml -> ../../../aicraft/crates/craft-ai-core`
-    - `travelcraft/Cargo.toml -> ../giscraft/crates/giscraft-core`
-    - `travelcraft/Cargo.toml -> ../lenscraft/crates/lenscraft-core`
-  - Replace with self-contained modules or pinned git dependencies so `git clone` + `cargo build` succeeds on a clean machine with zero sibling repos.
+- [x] **Remove all 3 external sibling `path` dependencies (S15)**
+  - Replaced `craft-ai-core` (`aicraft`), `giscraft-core` (`giscraft`), and `lenscraft-core` (`lenscraft`) sibling `path` dependencies with pinned GitHub `rev` dependencies so `git clone` + `cargo build` succeeds on a clean machine with zero sibling repos.
 - [ ] **RFC-0029 trademark & naming hygiene (`docs/feature-names.md`)**
   - **CRITICAL:** "Baedeker" is a live registered trademark (Karl Baedeker Verlag / MairDumont). Remove "Baedeker" from the app subtitle, UI labels, crate user-facing text, and README pitch (e.g. use "Offline Field Guide & Travel Studio" / "Chrono-Cartography Travel Studio").
   - Create `docs/feature-names.md` documenting the naming audit.

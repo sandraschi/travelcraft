@@ -18,7 +18,7 @@ path = "src/cli.rs"
 
 [dependencies]
 travelcraft-core = { path = "../travelcraft-core" }
-craft-ai-core = { path = "../../../aicraft/crates/craft-ai-core" }
+craft-ai-core = { git = "https://github.com/sandraschi/aicraft.git", rev = "2cf1d6c98347da4fd44a0ab4e729255a537b303e" }
 travelcraft-baedeker = { path = "../travelcraft-baedeker" }
 eframe.workspace = true
 egui.workspace = true
