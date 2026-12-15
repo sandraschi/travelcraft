@@ -36,8 +36,8 @@ fn opt_str<'a>(args: &'a Value, key: &str, default: &'a str) -> &'a str {
     args.get(key).and_then(Value::as_str).unwrap_or(default)
 }
 
-fn opt_f64(args: &Value, key: &str, default: f64) -> f64 {
-    args.get(key).and_then(Value::as_f64).unwrap_or(default)
+fn num(args: &Value, key: &str) -> Option<f64> {
+    args.get(key).and_then(Value::as_f64)
 }
 
 fn tool(name: &str, desc: &str, props: Value, required: &[&str]) -> Value {
@@ -50,9 +50,11 @@ fn tool(name: &str, desc: &str, props: Value, required: &[&str]) -> Value {
 
 fn tools() -> Value {
     let country = json!({ "type": "string", "description": "Country edition code: AT or JP" });
-    let lat = json!({ "type": "number", "description": "Latitude (default Stephansdom 48.2085)" });
-    let lon = json!({ "type": "number", "description": "Longitude (default Stephansdom 16.3738)" });
-    let hint = json!({ "type": "string", "description": "Sight hint, e.g. stephansdom, caravaggio, klimt" });
+    let lat =
+        json!({ "type": "number", "description": "Latitude, WGS84. Give it together with lon." });
+    let lon =
+        json!({ "type": "number", "description": "Longitude, WGS84. Give it together with lat." });
+    let hint = json!({ "type": "string", "description": "Hint, sight id or part of the name, e.g. stephansdom, caravaggio. Enough without lat and lon." });
     json!([
         tool(
             "travel_journal_add",
@@ -116,7 +118,7 @@ fn tools() -> Value {
         ),
         tool(
             "travel_plan_route",
-            "Chrono-optimised route through a country edition (offline vector routing, haversine legs).",
+            "Shorter order for the stops of a country's main route, starting at its first stop. Straight-line distances, offline. Also returns the length of the original order.",
             json!({ "country": country }),
             &["country"],
         ),
@@ -128,7 +130,7 @@ fn tools() -> Value {
         ),
         tool(
             "travel_identify_sight",
-            "Identify a sight or artwork from GPS plus a hint. Offline catalogue only (Stephansdom, KHM Caravaggio, Klimt Kiss and the edition waypoints).",
+            "Identify a sight or artwork. Give lat and lon, or a hint, or both. Offline catalogue only (Stephansdom, KHM Caravaggio, Klimt Kiss and the edition waypoints).",
             json!({ "lat": lat, "lon": lon, "hint": hint }),
             &[],
         ),
@@ -137,7 +139,7 @@ fn tools() -> Value {
             "Ask a question about a sight. Returns the offline blob-grounded answer plus the system prompt, map blob and transit blob so the caller can answer with its own model.",
             json!({
                 "question": { "type": "string" },
-                "about": { "type": "string", "description": "Sight hint (default caravaggio)" },
+                "about": { "type": "string", "description": "Hint, sight id or part of the name. Required unless lat and lon are given." },
                 "lat": { "type": "number" },
                 "lon": { "type": "number" },
             }),
@@ -301,7 +303,11 @@ fn dispatch(engine: &TravelCraftEngine, name: &str, args: &Value) -> Res {
                 .get_country(str_arg(args, "country")?)
                 .map_err(engine_err)?,
         ),
-        "travel_knowledge_tree" => to_json(&engine.get_knowledge_tree(str_arg(args, "country")?)),
+        "travel_knowledge_tree" => to_json(
+            &engine
+                .get_knowledge_tree(str_arg(args, "country")?)
+                .map_err(engine_err)?,
+        ),
         "travel_plan_route" => to_json(
             &engine
                 .plan_optimized_route(str_arg(args, "country")?)
@@ -319,9 +325,9 @@ fn dispatch(engine: &TravelCraftEngine, name: &str, args: &Value) -> Res {
         }
         "travel_identify_sight" => to_json(
             &engine
-                .identify_sight(
-                    opt_f64(args, "lat", 48.2085),
-                    opt_f64(args, "lon", 16.3738),
+                .locate_sight(
+                    num(args, "lat"),
+                    num(args, "lon"),
                     opt_str(args, "hint", ""),
                 )
                 .map_err(engine_err)?,
@@ -329,10 +335,10 @@ fn dispatch(engine: &TravelCraftEngine, name: &str, args: &Value) -> Res {
         "travel_sight_chat" => {
             let question = str_arg(args, "question")?;
             let sight = engine
-                .identify_sight(
-                    opt_f64(args, "lat", 48.2039),
-                    opt_f64(args, "lon", 16.3619),
-                    opt_str(args, "about", "caravaggio"),
+                .locate_sight(
+                    num(args, "lat"),
+                    num(args, "lon"),
+                    opt_str(args, "about", ""),
                 )
                 .map_err(engine_err)?;
             let ctx = engine.sight_chat_context(&sight);
@@ -951,6 +957,30 @@ mod tests {
         let req = json!({ "jsonrpc": "2.0", "id": 5, "method": "unknown/method" });
         let resp = handle(&engine, &req);
         assert!(matches!(resp, Some(v) if v["error"]["code"] == -32601));
+    }
+
+    /// `isError` of one tool call, or `None` when the server gave no answer.
+    fn call_is_error(name: &str, arguments: Value) -> Option<bool> {
+        let engine = test_engine().ok()?;
+        let req = json!({
+            "jsonrpc": "2.0", "id": 9, "method": "tools/call",
+            "params": { "name": name, "arguments": arguments }
+        });
+        handle(&engine, &req)?["result"]["isError"].as_bool()
+    }
+
+    #[test]
+    fn unknown_country_and_missing_place_are_errors() {
+        let at = json!({ "country": "AT" });
+        assert_eq!(call_is_error("travel_knowledge_tree", at), Some(false));
+        let xx = json!({ "country": "XX" });
+        assert_eq!(call_is_error("travel_knowledge_tree", xx), Some(true));
+        assert_eq!(
+            call_is_error("travel_identify_sight", json!({})),
+            Some(true)
+        );
+        let vague = json!({ "question": "How old is it?" });
+        assert_eq!(call_is_error("travel_sight_chat", vague), Some(true));
     }
 
     #[test]

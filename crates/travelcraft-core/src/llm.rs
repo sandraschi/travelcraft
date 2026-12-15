@@ -240,7 +240,7 @@ pub fn chat_tool_catalog() -> Vec<Value> {
         ),
         t(
             "travel_plan_route",
-            "Optimized waypoint route for AT or JP.",
+            "Shorter order for the stops of the AT or JP route, with straight-line distances.",
             json!({ "country": { "type": "string" } }),
             &["country"],
         ),
@@ -252,15 +252,15 @@ pub fn chat_tool_catalog() -> Vec<Value> {
         ),
         t(
             "travel_identify_sight",
-            "Identify sight/artwork from lat/lon and hint.",
+            "Identify a sight or artwork. Give lat and lon, or a hint, or both.",
             json!({ "lat": { "type": "number" }, "lon": { "type": "number" }, "hint": { "type": "string" } }),
             &[],
         ),
         t(
             "travel_sight_chat",
-            "Get blob-grounded Q&A context for a sight.",
+            "Get offline notes about one sight to answer from. 'about' is a hint, sight id or name.",
             json!({ "question": { "type": "string" }, "about": { "type": "string" } }),
-            &["question"],
+            &["question", "about"],
         ),
         t(
             "travel_journal_list",
@@ -997,7 +997,8 @@ pub fn execute_tool_call(
         }
         "travel_knowledge_tree" => {
             let c = args.get("country").and_then(Value::as_str).unwrap_or("AT");
-            serde_json::to_value(engine.get_knowledge_tree(c)).map_err(|e| e.to_string())?
+            let v = engine.get_knowledge_tree(c).map_err(|e| e.to_string())?;
+            serde_json::to_value(v).map_err(|e| e.to_string())?
         }
         "travel_plan_route" => {
             let c = args.get("country").and_then(Value::as_str).unwrap_or("AT");
@@ -1011,11 +1012,11 @@ pub fn execute_tool_call(
             serde_json::to_value(v).map_err(|e| e.to_string())?
         }
         "travel_identify_sight" => {
-            let lat = args.get("lat").and_then(Value::as_f64).unwrap_or(48.2085);
-            let lon = args.get("lon").and_then(Value::as_f64).unwrap_or(16.3738);
+            let lat = args.get("lat").and_then(Value::as_f64);
+            let lon = args.get("lon").and_then(Value::as_f64);
             let hint = args.get("hint").and_then(Value::as_str).unwrap_or("");
             let v = engine
-                .identify_sight(lat, lon, hint)
+                .locate_sight(lat, lon, hint)
                 .map_err(|e| e.to_string())?;
             serde_json::to_value(v).map_err(|e| e.to_string())?
         }
@@ -1024,10 +1025,8 @@ pub fn execute_tool_call(
             let about = args
                 .get("about")
                 .and_then(Value::as_str)
-                .unwrap_or("caravaggio");
-            let hit = engine
-                .identify_sight(48.2038, 16.3618, about)
-                .map_err(|e| e.to_string())?;
+                .ok_or_else(|| "missing about: name the sight".to_string())?;
+            let hit = engine.find_sight(about).map_err(|e| e.to_string())?;
             let ctx = engine.sight_chat_context(&hit);
             json!({ "question": q, "sight": hit, "context": ctx })
         }

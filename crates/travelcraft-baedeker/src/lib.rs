@@ -1435,16 +1435,18 @@ impl BaedekerCatalog {
     }
 
     /// Retrieve knowledge tree for a given country code ("AT" or "JP").
-    pub fn get_knowledge_tree(country_code: &str) -> KnowledgeTree {
+    /// `None` for a country without one.
+    pub fn get_knowledge_tree(country_code: &str) -> Option<KnowledgeTree> {
         match country_code.to_uppercase().as_str() {
-            "AT" | "AUSTRIA" => Self::get_austria_knowledge_tree(),
-            _ => Self::get_japan_knowledge_tree(),
+            "AT" | "AUSTRIA" => Some(Self::get_austria_knowledge_tree()),
+            "JP" | "JAPAN" => Some(Self::get_japan_knowledge_tree()),
+            _ => None,
         }
     }
 
     /// Lookup a specific item by ID across all branches in a country's knowledge tree.
     pub fn find_tree_item(country_code: &str, item_id: &str) -> Option<InfoTopicItem> {
-        let tree = Self::get_knowledge_tree(country_code);
+        let tree = Self::get_knowledge_tree(country_code)?;
         for branch in tree.branches {
             for item in branch.items {
                 if item.id == item_id {
@@ -1457,8 +1459,11 @@ impl BaedekerCatalog {
 
     /// Return all items in a country's knowledge tree flattened.
     pub fn all_tree_items(country_code: &str) -> Vec<InfoTopicItem> {
-        let tree = Self::get_knowledge_tree(country_code);
-        tree.branches.into_iter().flat_map(|b| b.items).collect()
+        Self::get_knowledge_tree(country_code)
+            .into_iter()
+            .flat_map(|tree| tree.branches)
+            .flat_map(|b| b.items)
+            .collect()
     }
 }
 

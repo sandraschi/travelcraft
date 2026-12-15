@@ -18,7 +18,7 @@ use crate::{
 /// Model Country Cartridge: Japan (`jp`), migrated from `BaedekerCatalog`.
 pub fn japan_country_cartridge() -> Cartridge {
     let edition = BaedekerCatalog::get_japan_craft();
-    let tree = BaedekerCatalog::get_knowledge_tree("JP");
+    let tree = BaedekerCatalog::get_japan_knowledge_tree();
     let national_waypoints: Vec<ChronoWaypoint> = edition
         .curated_routes
         .iter()

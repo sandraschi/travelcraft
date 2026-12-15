@@ -12,6 +12,7 @@ pub mod lens;
 pub mod llm;
 pub mod nearby;
 pub mod notebook;
+pub mod planner;
 pub mod publish;
 pub mod skills;
 pub mod translate;
@@ -34,7 +35,7 @@ use travelcraft_baedeker::{
 pub enum TravelCraftError {
     #[error("Store error: {0}")]
     Store(String),
-    #[error("Country edition not found: {0}")]
+    #[error("Not found: {0}")]
     NotFound(String),
     #[error("GIS calculation error: {0}")]
     Gis(String),
@@ -89,6 +90,12 @@ pub struct RouteOptimizationResult {
     pub carbon_footprint_kg: f64,
     pub chrono_span_years: i32,
     pub covered_map_tiles_zoom10: usize,
+    /// Length of the same stops in the order the guide lists them.
+    #[serde(default)]
+    pub curated_distance_km: f64,
+    /// What the figures rest on.
+    #[serde(default)]
+    pub assumptions: String,
 }
 
 /// Result of the SightLens pipeline: photo -> sight -> info page payload.
@@ -301,8 +308,12 @@ impl TravelCraftEngine {
     }
 
     /// Retrieve sovereign knowledge tree (hierarchical categorized intel).
-    pub fn get_knowledge_tree(&self, country_code: &str) -> travelcraft_baedeker::KnowledgeTree {
+    pub fn get_knowledge_tree(
+        &self,
+        country_code: &str,
+    ) -> Result<travelcraft_baedeker::KnowledgeTree, TravelCraftError> {
         BaedekerCatalog::get_knowledge_tree(country_code)
+            .ok_or_else(|| TravelCraftError::NotFound(format!("knowledge tree '{country_code}'")))
     }
 
     /// Import or update an offline region pack into durable storage.
@@ -378,7 +389,13 @@ impl TravelCraftEngine {
             .first()
             .ok_or_else(|| TravelCraftError::NotFound("No routes configured".to_string()))?;
 
-        let waypoints = first_route.waypoints.clone();
+        let curated = &first_route.waypoints;
+        let given: Vec<usize> = (0..curated.len()).collect();
+        let curated_distance_km = (planner::path_km(curated, &given) * 10.0).round() / 10.0;
+        let waypoints: Vec<ChronoWaypoint> = planner::order_stops(curated)
+            .into_iter()
+            .filter_map(|i| curated.get(i).cloned())
+            .collect();
         let min_year = waypoints.iter().map(|w| w.year_ad).min().unwrap_or(2026);
         let max_year = waypoints.iter().map(|w| w.year_ad).max().unwrap_or(2026);
         let chrono_span = (max_year - min_year).abs();
@@ -430,6 +447,8 @@ impl TravelCraftEngine {
             carbon_footprint_kg,
             chrono_span_years: chrono_span,
             covered_map_tiles_zoom10: tiles_zoom10.len(),
+            curated_distance_km,
+            assumptions: planner::ROUTE_ASSUMPTIONS.to_string(),
         })
     }
 
@@ -457,6 +476,23 @@ impl TravelCraftEngine {
         hint: &str,
     ) -> Result<SightHit, TravelCraftError> {
         BaedekerCatalog::identify_sight(lat, lon, hint).ok_or(TravelCraftError::NoSight)
+    }
+
+    /// Finds a sight by position, by hint, or by both. With neither it is an error: no place is
+    /// assumed.
+    pub fn locate_sight(
+        &self,
+        lat: Option<f64>,
+        lon: Option<f64>,
+        hint: &str,
+    ) -> Result<SightHit, TravelCraftError> {
+        match (lat, lon) {
+            (Some(lat), Some(lon)) => self.identify_sight(lat, lon, hint),
+            (None, None) if !hint.trim().is_empty() => self.find_sight(hint),
+            _ => Err(TravelCraftError::Invalid(
+                "give both lat and lon, or a hint such as stephansdom".to_string(),
+            )),
+        }
     }
 
     /// Map blob from qgiscraft: slippy tiles + scale + OSM template around the sight.
@@ -518,29 +554,41 @@ impl TravelCraftEngine {
         gps_source: &str,
         hint: &str,
     ) -> Result<SightLensResult, TravelCraftError> {
-        // Default to Stephansdom when no GPS (laptop without sensor).
-        let (plat, plon) = match (lat, lon) {
-            (Some(a), Some(o)) => (a, o),
-            _ => (48.2085, 16.3738),
-        };
-        let sight = self.identify_sight(plat, plon, hint)?;
+        let sight = self.locate_sight(lat, lon, hint)?;
+        let photo = photo_uri.trim();
+        let has_gps = lat.is_some() && lon.is_some();
         let entry_id = self.new_entry_id("SIGHT");
         let entry = TravelJournalEntry {
             entry_id: entry_id.clone(),
             waypoint_id: sight.id.clone(),
             timestamp_epoch: chrono::Utc::now().timestamp(),
-            user_reflection: format!("SightLens capture: {} ({})", sight.name, photo_uri),
+            user_reflection: if photo.is_empty() {
+                format!("SightLens capture: {}", sight.name)
+            } else {
+                format!("SightLens capture: {} ({photo})", sight.name)
+            },
             sensory_notes: sight.headline.clone(),
-            photo_uris: vec![photo_uri.to_string()],
-            photo_lat: Some(plat),
-            photo_lon: Some(plon),
-            photo_gps_source: Some(gps_source.to_string()),
+            photo_uris: if photo.is_empty() {
+                Vec::new()
+            } else {
+                vec![photo.to_string()]
+            },
+            photo_lat: lat,
+            photo_lon: lon,
+            photo_gps_source: has_gps.then(|| gps_source.to_string()),
         };
         self.add_journal_entry(entry)?;
-        let info_page_title = format!("{} - Baedeker Dossier", sight.name);
+        let info_page_title = format!("{} - Field Dossier", sight.name);
         let info_page_body = format!(
-            "{}\n\n{}\n\nPractical: {}\nPhoto: {} (GPS {:.5},{:.5} via {})",
-            sight.headline, sight.body, sight.practical, photo_uri, plat, plon, gps_source
+            "{}\n\n{}\n\nPractical: {}\nPhoto: {}\nPosition: {}",
+            sight.headline,
+            sight.body,
+            sight.practical,
+            if photo.is_empty() { "none" } else { photo },
+            match (lat, lon) {
+                (Some(lat), Some(lon)) => format!("{lat:.5},{lon:.5} via {gps_source}"),
+                _ => "not recorded, found by hint".to_string(),
+            }
         );
         Ok(SightLensResult {
             sight,

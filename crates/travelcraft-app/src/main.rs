@@ -214,9 +214,9 @@ impl TravelCraftApp {
             stay_days: 3,
             itinerary,
             sight_photo_uri: String::new(),
-            sight_lat: "48.2085".to_string(),
-            sight_lon: "16.3738".to_string(),
-            sight_hint: "stephansdom".to_string(),
+            sight_lat: String::new(),
+            sight_lon: String::new(),
+            sight_hint: String::new(),
             sight_gps_source: "manual".to_string(),
             sight_result: None,
             sight_error: String::new(),
@@ -429,18 +429,38 @@ impl TravelCraftApp {
         }
     }
 
+    /// Shortens the route of the current country and says what came out.
+    fn shorten_route(&mut self) {
+        match self
+            .engine
+            .plan_optimized_route(&self.selected_country_code)
+        {
+            Ok(route) => {
+                self.status_msg = format!(
+                    "Route: {:.1} km, guide order was {:.1} km",
+                    route.total_distance_km, route.curated_distance_km
+                );
+                self.optimized_route = Some(route);
+                self.active_tab = ActiveViewTab::RoutePlanner;
+            }
+            Err(e) => self.status_msg = format!("No route: {e}"),
+        }
+    }
+
     fn run_sightlens(&mut self) {
-        let lat: f64 = self.sight_lat.trim().parse().unwrap_or(48.2085);
-        let lon: f64 = self.sight_lon.trim().parse().unwrap_or(16.3738);
-        let photo = if self.sight_photo_uri.trim().is_empty() {
-            "laptop-camera-frame.jpg"
-        } else {
-            self.sight_photo_uri.trim()
+        let parse = |text: &str| match text.trim() {
+            "" => Ok(None),
+            t => t.replace(',', ".").parse::<f64>().map(Some),
+        };
+        let (Ok(lat), Ok(lon)) = (parse(&self.sight_lat), parse(&self.sight_lon)) else {
+            self.sight_error = "Lat and Lon must be numbers such as 48.2085, or empty.".to_string();
+            self.sight_result = None;
+            return;
         };
         match self.engine.sightlens_capture(
-            photo,
-            Some(lat),
-            Some(lon),
+            self.sight_photo_uri.trim(),
+            lat,
+            lon,
             &self.sight_gps_source.clone(),
             &self.sight_hint.clone(),
         ) {
@@ -881,14 +901,10 @@ impl TravelCraftApp {
                                     }),
                                 ),
                                 (
-                                    "Modify: Optimize Route (Haversine TSP)",
-                                    "Recalculate optimal waypoints order and legs",
+                                    "Commands: Shorten route",
+                                    "Find a shorter order for the stops, starting at the first",
                                     Box::new(|app| {
-                                        app.optimized_route = app
-                                            .engine
-                                            .plan_optimized_route(&app.selected_country_code)
-                                            .ok();
-                                        app.status_msg = "Re-optimized route".into();
+                                        app.shorten_route();
                                     }),
                                 ),
                                 (
@@ -1145,7 +1161,7 @@ impl TravelCraftApp {
                                     let steps = [
                                         ("1. Launch with Demo State", "Opens on the high-contrast City Map / Chrono-Map with Austria (AT, 8 waypoints) and Japan (JP, 9 waypoints) preloaded."),
                                         ("2. Explore Chrono-Waypoints", "Pick AT or JP in the left inspector and click a waypoint (e.g. Stephansdom or Nihonbashi) to view era & sensory atmosphere profiles."),
-                                        ("3. Plan Route or Stay Itinerary", "Use Commands -> Optimize Route (Haversine TSP) or the Itineraries tab (1/2/3/5/7/14 days) and Trip Kanban board."),
+                                        ("3. Plan Route or Stay Itinerary", "Use Commands -> Shorten route or the Itineraries tab (1/2/3/5/7/14 days) and Trip Kanban board."),
                                         ("4. SightLens & AI Chat (Ctrl+J)", "Identify sights by GPS + hint (e.g. 48.2085, 16.3738 + stephansdom), ask grounded questions in Ctrl+J AI Chat Dock, and save reflections with Ctrl+S."),
                                         ("5. Export or Serve", "Export an HTML field dossier (Ctrl+E) or run `travelcraft-cli serve 14130` for mobile/iPad browsing."),
                                     ];
@@ -1834,15 +1850,6 @@ impl eframe::App for TravelCraftApp {
 
                 // Menu 5: Modify
                 ui.menu_button("Modify", |ui| {
-                    if ui.button("Reorder Itinerary (Haversine TSP)").clicked() {
-                        self.optimized_route = self
-                            .engine
-                            .plan_optimized_route(&self.selected_country_code)
-                            .ok();
-                        self.status_msg =
-                            "Reordered itinerary using Haversine TSP optimization".to_string();
-                        ui.close();
-                    }
                     ui.menu_button("Adjust Stay Duration ▸", |ui| {
                         for d in [1u32, 2, 3, 5, 7, 14] {
                             if ui.button(format!("{d} Days")).clicked() {
@@ -1856,12 +1863,8 @@ impl eframe::App for TravelCraftApp {
 
                 // Menu 6: Commands
                 ui.menu_button("Commands", |ui| {
-                    if ui.button("Optimize Route (Haversine TSP)").clicked() {
-                        self.optimized_route = self
-                            .engine
-                            .plan_optimized_route(&self.selected_country_code)
-                            .ok();
-                        self.status_msg = "Computed optimal Haversine route".to_string();
+                    if ui.button("Shorten route").clicked() {
+                        self.shorten_route();
                         ui.close();
                     }
                     if ui.button("Probe Fleet Transit").clicked() {
@@ -2276,7 +2279,7 @@ impl eframe::App for TravelCraftApp {
                             let tree = travelcraft_baedeker::BaedekerCatalog::get_knowledge_tree(
                                 &self.selected_country_code,
                             );
-                            for branch in &tree.branches {
+                            for branch in tree.iter().flat_map(|t| &t.branches) {
                                 let matching_items: Vec<&travelcraft_baedeker::InfoTopicItem> =
                                     branch
                                         .items
@@ -3136,16 +3139,19 @@ impl eframe::App for TravelCraftApp {
                 }
 
                 ActiveViewTab::RoutePlanner => {
-                    big_heading(ui, "Multimodal Geodesic Route Optimizer");
-                    body_text(ui, "QGISCraft WGS84 geodesics + slippy-map tile coverage.");
+                    big_heading(ui, "Route");
+                    body_text(ui, "A shorter order for the stops of the main route, starting at the first one.");
                     ui.add_space(8.0);
                     if let Some(route) = &self.optimized_route {
                         ui.group(|ui| {
                             body_text(ui, &format!("Edition: {}", route.country_code));
-                            body_text(ui, &format!("Distance: {:.1} km | Time: {:.1} h rail", route.total_distance_km, route.estimated_hours));
+                            body_text(ui, &format!("Distance: {:.1} km (guide order: {:.1} km) | about {:.1} h by rail", route.total_distance_km, route.curated_distance_km, route.estimated_hours));
                             body_text(ui, &format!("Chrono-span: {} years | CO2: {:.1} kg", route.chrono_span_years, route.carbon_footprint_kg));
-                            ui.label(egui::RichText::new(format!("Map tiles Z8: {}", route.covered_map_tiles_zoom10)).size(15.0).color(TEAL));
+                            ui.label(egui::RichText::new(&route.assumptions).size(15.0).color(TEAL));
                         });
+                        for (i, stop) in route.waypoints.iter().enumerate() {
+                            body_text(ui, &format!("{}. {}", i + 1, stop.name));
+                        }
                     }
                 }
 
@@ -3259,12 +3265,7 @@ impl eframe::App for TravelCraftApp {
                 ActiveViewTab::SightChat => {
                     big_heading(ui, "Sight Chat - Ask About This Sight (Text + Voice)");
                     // Context pill: what we are grounded in.
-                    let ctx_name = self
-                        .sight_result
-                        .as_ref()
-                        .map(|r| r.sight.name.clone())
-                        .or_else(|| self.current_waypoint().map(|w| w.name))
-                        .unwrap_or_else(|| "no sight identified yet".to_string());
+                    let ctx_name = self.chat_sight().name;
                     ui.group(|ui| {
                         body_text(ui, &format!("Grounded in: {ctx_name}"));
                         body_text(ui, "Info blob + qgiscraft map blob + GTFS transit blob are injected into every prompt. Online LLM when reachable (Ollama :11434), else OFFLINE BLOB extractive answer.");

@@ -103,7 +103,7 @@ fn test_travelcraft_knowledge_trees_integration() {
     let engine = TravelCraftEngine::new_in_memory().expect("engine init");
 
     // Austria Knowledge Tree: Extensive Vienna dining & culture
-    let at_tree = engine.get_knowledge_tree("AT");
+    let at_tree = engine.get_knowledge_tree("AT").expect("AT tree");
     assert_eq!(at_tree.country_code, "AT");
     let resto_branch = at_tree
         .branches
@@ -129,7 +129,7 @@ fn test_travelcraft_knowledge_trees_integration() {
     assert!(orlik.body.contains("Plachutta"));
 
     // Japan Knowledge Tree: Transit, Konbini, Culture
-    let jp_tree = engine.get_knowledge_tree("JP");
+    let jp_tree = engine.get_knowledge_tree("JP").expect("JP tree");
     assert_eq!(jp_tree.country_code, "JP");
     assert!(jp_tree.branches.len() >= 4);
     let konbini = jp_tree
@@ -246,4 +246,53 @@ fn chat_history_is_capped_and_ordered() {
     let last3 = e.chat_recent(3).unwrap();
     assert_eq!(last3[0].1, "q1007");
     assert_eq!(last3[2].1, "q1009");
+}
+
+#[test]
+fn knowledge_tree_unknown_country_is_not_found() {
+    let engine = TravelCraftEngine::new_in_memory().expect("engine init");
+    for code in ["XX", "", "Atlantis"] {
+        let err = engine.get_knowledge_tree(code).expect_err(code);
+        assert_eq!(err.kind(), "not_found");
+    }
+    assert_eq!(
+        engine.get_knowledge_tree("at").expect("AT").country_code,
+        "AT"
+    );
+}
+
+#[test]
+fn locating_without_position_or_hint_is_invalid() {
+    let engine = TravelCraftEngine::new_in_memory().expect("engine init");
+    for (lat, lon) in [(None, None), (Some(48.2), None), (None, Some(16.3))] {
+        let err = engine
+            .locate_sight(lat, lon, "")
+            .expect_err("nothing given");
+        assert_eq!(err.kind(), "invalid");
+    }
+    let by_hint = engine.locate_sight(None, None, "caravaggio").expect("hint");
+    assert_eq!(by_hint.id, "khm_caravaggio_rosenkranz");
+    let by_gps = engine
+        .locate_sight(Some(34.689), Some(135.8398), "")
+        .expect("gps");
+    assert_eq!(by_gps.id, "jp_nara");
+}
+
+#[test]
+fn capture_without_gps_records_no_position() {
+    let engine = TravelCraftEngine::new_in_memory().expect("engine init");
+    engine
+        .sightlens_capture("", None, None, "manual", "caravaggio")
+        .expect("capture by hint");
+    let entry = engine.list_journal(1).expect("journal").remove(0);
+    assert_eq!(entry.photo_lat, None);
+    assert_eq!(entry.photo_lon, None);
+    assert_eq!(entry.photo_gps_source, None);
+    assert!(entry.photo_uris.is_empty());
+
+    let err = engine
+        .sightlens_capture("p.jpg", None, None, "manual", "")
+        .expect_err("no position and no hint");
+    assert_eq!(err.kind(), "invalid");
+    assert_eq!(engine.journal_count().expect("count"), 1);
 }
