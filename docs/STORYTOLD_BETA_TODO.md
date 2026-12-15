@@ -16,9 +16,9 @@ TravelCraft already has the right architectural bone (`CARTRIDGE_AND_NOTEBOOK_SP
 
 - [x] **Remove all 3 external sibling `path` dependencies (S15)**
   - Replaced `craft-ai-core` (`aicraft`), `giscraft-core` (`giscraft`), and `lenscraft-core` (`lenscraft`) sibling `path` dependencies with pinned GitHub `rev` dependencies so `git clone` + `cargo build` succeeds on a clean machine with zero sibling repos.
-- [ ] **RFC-0029 trademark & naming hygiene (`docs/feature-names.md`)**
-  - **CRITICAL:** "Baedeker" is a live registered trademark (Karl Baedeker Verlag / MairDumont). Remove "Baedeker" from the app subtitle, UI labels, crate user-facing text, and README pitch (e.g. use "Offline Field Guide & Travel Studio" / "Chrono-Cartography Travel Studio").
-  - Create `docs/feature-names.md` documenting the naming audit.
+- [x] **RFC-0029 trademark & naming hygiene (`docs/feature-names.md`)**
+  - Scrubbed user-facing "Baedeker" labels across UI, CLI, MCP, `README.md`, `HELP.md`, and `mcpb/manifest.json` (using "Chrono-Cartography Studio" / "Offline Field Guide").
+  - Created `docs/feature-names.md` documenting the naming audit (internal `travelcraft-baedeker` crate symbol noted as residual internal only).
 - [ ] **Decouple personal Vienna/fleet companions**
   - Move Austria, Japan, and Venice out of hardcoded `TravelCity::{Vienna, Tokyo}` into standard bundled `.tcpack.json` reference cartridges (loaded through the exact same BYOC pipeline as user cartridges).
   - Remove hardcoded localhost fleet companion status (`gtfs-mcp :10913`, `publictransport-mcp :11170`, `speech-mcp :10909`, `japanophile-mcp`, `vienna-life-assistant`, `FastMCP :14129`) from the default UI; keep MCP on stdio only and optional external integrations behind user-configured settings.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 (2026-12-15)
+
+- Decoupled all 3 sibling `path` dependencies (`giscraft-core`, `lenscraft-core`, `craft-ai-core`) to pinned public GitHub commits for standalone fresh-clone builds.
+- Enforced `#![forbid(unsafe_code)]` (`[workspace.lints.rust] unsafe_code = "forbid"`) across all 5 workspace crates.
+- Enabled default `eframe` platform features (`x11`/`wayland`) so cross-platform GitHub Actions CI passes on Linux, macOS, and Windows.
+- Added `NOTICE`, `ATTRIBUTION.md`, `deny.toml`, `xtask`, `.cargo/config.toml`, `scripts/craft-floor.ps1`, and `docs/feature-names.md`.
+- Scrubbed user-facing `Baedeker` trademark strings across GUI, CLI, MCP, `README.md`, `HELP.md`, and `mcpb/manifest.json` (RFC-0029).
+- Expanded test suite to 55 passing tests (`cargo test --workspace`), including 6 new MCP JSON-RPC protocol tests in `travelcraft-mcp`.
+
 ## Unreleased
 
 - 2026-11-20: Country/City Cartridge CRUD (`it`/`it-venice`, `jp`/`jp-kyoto`, `at`/`at-salzburg`, `gb`/`gb-london`, `fr`/`fr-paris`), Universal Travel Notebook (Trips + scoped queries + Markdown export), `lenscraft-core` real-photo identification, `giscraft-core` cartridge tile planning, offline phrasebook + Ollama translation (`travel_translate`), 5 new MCP portmanteau tools (20 total), CLI subcommands, and egui Cartridges/Notebook tabs. 49 workspace tests passing.

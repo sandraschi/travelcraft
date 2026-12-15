@@ -1,4 +1,4 @@
-# TravelCraft (Baedeker 2030) — Help & Field Manual
+# TravelCraft - Help & Field Manual
 
 > **Sovereign Chrono-Cartography Studio & Local-First Travel Guide**
 > Pure Rust (`#![forbid(unsafe_code)]`) · Zero Panics · Local SQLite WAL · Offline-First + Opt-In Fleet Companions
@@ -7,7 +7,7 @@
 
 ## 1. What TravelCraft Is & Does
 
-**TravelCraft** reinvents the classic 19th-century Baedeker travel guide for the 2030s as a **1-Engine, 3-Front-End** ArtCraft workstation:
+**TravelCraft** reinvents the classic 19th-century travel guide for the 2030s as a **1-Engine, 3-Front-End** ArtCraft workstation:
 
 - **Engine (`travelcraft-core` + `travelcraft-baedeker`)**: Compiles curated country editions (`AT` Austria with 8 chrono-waypoints from Hallstatt 800 BC to Habsburg Vienna 1365+; `JP` Japan with 9 chrono-waypoints from Tokaido 1603 to Neo-Tokyo), sensory atmosphere profiles (acoustic, architectural, olfactory, light), geodesic Haversine TSP routing (`giscraft-core`), 1/2/3/5/7/14-day stay itineraries, SightLens sight/artwork identification, Trip Kanban boards, and durable SQLite WAL storage (`%LOCALAPPDATA%\travelcraft\travelcraft.db` or `$TRAVELCRAFT_DATA`).
 - **Desktop Workstation (`travelcraft`)**: Native `eframe`/`egui` high-contrast studio with interactive City Maps (Vienna, Tokyo), Chrono-Map, Trip Kanban, Stay Itineraries, SightLens, Sight Chat, Travel Journal, Fleet Transit, and the `Ctrl+J` AI Chat Dock.
@@ -22,7 +22,7 @@
 2. **Select an Edition & Inspect Chrono-Waypoints**: Choose `AT` or `JP` in the left inspector, click a waypoint (e.g. *Stephansdom* or *Nihonbashi*), and review its historical era, coordinates, and sensory atmosphere profile.
 3. **Plan a Route or Stay Itinerary**: Run `Commands -> Optimize Route (Haversine TSP)` (or open the **Route Planner** / **Itineraries** tab) to compute chrono-ordered legs, distance, travel hours, and carbon estimate for 1, 2, 3, 5, 7, or 14 days. Use **Trip Kanban** to stage stops by city.
 4. **Identify a Sight & Log a Journal Entry**: Open **SightLens**, enter GPS coordinates + hint (e.g. `48.2085, 16.3738` + `stephansdom`, or `48.2039, 16.3619` + `caravaggio`), and click **Identify**. Press `Ctrl+J` to open the **AI Chat Dock** for grounded Q&A, and press `Ctrl+S` to persist a reflection to the SQLite Travel Journal.
-5. **Export or Serve**: Press `Ctrl+E` (`File -> Export Dossier / HTML`) to generate a standalone Baedeker HTML dossier, or run `travelcraft-cli serve 14130` to browse a mobile-friendly dossier from an iPad.
+5. **Export or Serve**: Press `Ctrl+E` (`File -> Export Dossier / HTML`) to generate a standalone HTML field dossier, or run `travelcraft-cli serve 14130` to browse a mobile-friendly dossier from an iPad.
 
 ---
 
@@ -31,7 +31,7 @@
 | Module / Capability | What It Does |
 | :--- | :--- |
 | **Chrono-GIS & City Maps** | WGS84 vector projection, mouse-wheel zoom & pan, high-contrast Vienna & Tokyo city maps, `giscraft-core` geodesic Haversine distances, and `qgiscraft` (`:11254`) Z16/Z8 slippy-tile math. |
-| **Stay Itineraries & Trip Kanban** | Curated 1/2/3/5/7/14-day Baedeker day-plans per edition (`AT`, `JP`), plus a SQLite-backed Trip Kanban board seeded with Vienna and Tokyo places. |
+| **Stay Itineraries & Trip Kanban** | Curated 1/2/3/5/7/14-day itinerary plans per edition (`AT`, `JP`), plus a SQLite-backed Trip Kanban board seeded with Vienna and Tokyo places. |
 | **SightLens & Artwork Dossiers** | Offline deterministic matching by GPS + hint for landmarks and museum masterpieces (Stephansdom, KHM Caravaggio *Rosenkranzmadonna*, Klimt *The Kiss*, Bruegel, Hokusai, plus edition waypoints). |
 | **Sight Chat & `Ctrl+J` AI Chat Dock** | Grounded Q&A combining the sight info blob, `qgiscraft` map blob, and offline/live transit blob. Supports Ollama (`:11434`), LM Studio (`:1234`), Gemini, OpenAI-compatible, and Anthropic, with an automatic `OFFLINE BLOB` extractive fallback and Windows SAPI / `speech-mcp` (`:10909`) voice output. |
 | **Route Optimization** | Chrono-ordered Haversine TSP route planner returning leg distances, estimated hours, carbon footprint, and covered Z10 map tiles. |

@@ -1,5 +1,6 @@
-# TravelCraft (Baedeker 2030)
+# TravelCraft
 
+[![CI](https://github.com/sandraschi/travelcraft/actions/workflows/ci.yml/badge.svg)](https://github.com/sandraschi/travelcraft/actions/workflows/ci.yml)
 ![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)
 ![Rust 1.90+](https://img.shields.io/badge/rust-1.90%2B-orange?logo=rust)
 ![MCP stdio](https://img.shields.io/badge/MCP-stdio-purple)
@@ -15,13 +16,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-craft.ps1
 
 Installs the Windows app and the CLI (Start Menu shortcut, CLI on the user PATH). `-RegisterClients` also registers the MCP exe with the IDEs that are installed. `-Clients cursor,claude-desktop` limits that list. `-Mcpb` installs the Claude Desktop extension bundle.
 
-**TravelCraft** is an ArtCraft-tier chrono-cartography studio and local-first travel guide platform that reinvents the classic 19th-century Baedeker guide for the 2030s.
+**TravelCraft** is an ArtCraft-tier chrono-cartography studio and local-first travel guide platform built in pure Rust for offline-first exploration and `.tcpack.json` cartridges.
 
 Features:
 - **Chrono-Cartographic Layers**: Tokaido 1603 vs Neo-Tokyo; Hallstatt 800 BC vs Habsburg Vienna 1365.
 - **Sensory Atmosphere Profiles**: Acoustic, architectural, olfactory, light records per waypoint.
 - **Local Storage**: Offline SQLite journal + GPS-tagged photos via `DatabaseCraft`.
-- **Stay-Length Itineraries**: 1/2/3/5/7/14-day Baedeker day-plans per edition (Itineraries tab, `travelcraft-cli itinerary AT 3`).
+- **Stay-Length Itineraries**: 1/2/3/5/7/14-day curated itinerary plans per edition (Itineraries tab, `travelcraft-cli itinerary AT 3`).
 - **SightLens Camera**: Point laptop at Stephansdom and click Identify, or load an Immich export. Offline GPS + hint matching (Stephansdom, KHM Caravaggio Rosenkranzmadonna, Klimt Kiss, Bruegel Tower) renders a beautiful dossier and logs it with GPS source.
 - **Sight Chat (text + voice)**: After identifying the Caravaggio, ask anything. Grounded in info blob + qgiscraft map blob + GTFS transit blob; online via Ollama `:11434` when reachable, else OFFLINE BLOB extractive answer. Voice out via Windows SAPI Speak or speech-mcp `:10909` TTS wav.
 - **Maps + Transit**: qgiscraft slippy tiles (`:11254`) plus a preloaded Wiener Linien/JR snapshot. Live schedules via gtfs-mcp `:10913` and Vienna departures via publictransport-mcp `:11170` (`travel_transit`, Transit tab). Companion status also covers japanophile-mcp and vienna-life-assistant.
@@ -122,10 +123,7 @@ cargo test --workspace
 
 ## Status - does today / next week / non-goals
 
-**Does today:** 4-crate Rust workspace (baedeker/core/mcp/app); Baedeker
-guide model (places, routes, itineraries); map app with fly-to, scale bar,
-regional intel; fleet i18n (7 locales); 11 test fns; CLI verbs via
-`travelcraft --help`.
+**Does today:** 5-crate Rust workspace (`travelcraft-baedeker`/`core`/`mcp`/`app`/`xtask`); offline field-guide model (places, routes, itineraries, `.tcpack.json` BYOC cartridges); map app with fly-to, scale bar, regional intel; fleet i18n (7 locales); 55 passing tests (`cargo test --workspace`); cross-platform CI (`ubuntu`/`windows`/`macos`); CLI verbs via `travelcraft-cli --help`.
 
 **Next week:** `docs/PRD.md` (model + verbs + qgiscraft boundary) plus
 `docs/TOOLS.md`; `just ci` (fmt + clippy-deny + test); first democraft
