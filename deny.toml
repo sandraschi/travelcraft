@@ -57,6 +57,10 @@ unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 allow-git = [
+    # Our own repos, each pinned to an exact rev in Cargo.toml.
+    "https://github.com/sandraschi/aicraft",
+    "https://github.com/sandraschi/giscraft",
+    "https://github.com/sandraschi/lenscraft",
     "https://github.com/storytold/craft-libs",
     "https://github.com/storytold/egui",
     "https://github.com/storytold/winit",

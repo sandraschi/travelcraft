@@ -40,7 +40,8 @@ jobs:
       - name: Workspace tests
         run: cargo test --workspace
 
-      - name: Layering and asset attribution checks
+      - name: Fake control, layering and asset attribution checks
         run: |
+          cargo xtask fake-ui
           cargo xtask layers
           cargo xtask assets
