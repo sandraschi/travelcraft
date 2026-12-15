@@ -5,6 +5,7 @@ members = [
     "crates/travelcraft-core",
     "crates/travelcraft-mcp",
     "crates/travelcraft-app",
+    "xtask",
 ]
 
 [workspace.package]
@@ -26,6 +27,9 @@ chrono = { version = "0.4", features = ["serde"] }
 giscraft-core = { git = "https://github.com/sandraschi/giscraft.git", rev = "818cb88238ffae19458d2087d2cd28071d6657a6" }
 lenscraft-core = { git = "https://github.com/sandraschi/lenscraft.git", rev = "52c19ea515e05883673284e641747493bb338bee" }
 reqwest = { version = "0.12", features = ["blocking", "json"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 unwrap_used = "deny"

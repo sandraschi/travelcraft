@@ -1,0 +1,16 @@
+TravelCraft
+Copyright (c) 2026 Sandra Schipal
+
+This project is dual-licensed under the MIT License or the Apache License, Version 2.0,
+at your option.
+
+Non-Affiliation Notice:
+TravelCraft is an independent clean-room open-source desktop application and MCP server.
+It is not affiliated with, endorsed by, or sponsored by Karl Baedeker Verlag, MairDumont,
+Lonely Planet, TripAdvisor, Google, or Storytold / ArtCraft, except where explicitly
+submitted as an independent community contribution.
+
+Map & POI Data Attribution:
+- Map tiles and Overpass POI queries use OpenStreetMap data, (c) OpenStreetMap contributors,
+  available under the Open Database License (ODbL).
+- Offline city/country reference data is factual open geographic/cultural information.

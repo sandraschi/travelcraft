@@ -24,9 +24,10 @@ TravelCraft already has the right architectural bone (`CARTRIDGE_AND_NOTEBOOK_SP
   - Remove hardcoded localhost fleet companion status (`gtfs-mcp :10913`, `publictransport-mcp :11170`, `speech-mcp :10909`, `japanophile-mcp`, `vienna-life-assistant`, `FastMCP :14129`) from the default UI; keep MCP on stdio only and optional external integrations behind user-configured settings.
 - [ ] **Legal & governance files**
   - [x] `LICENSE-MIT` and `LICENSE-APACHE` present.
-  - [ ] Add `NOTICE` (explicit non-affiliation disclaimer + OpenStreetMap ODbL attribution notice).
-  - [ ] Add `ATTRIBUTION.md` (all Rust crate licenses + reference cartridge content licenses).
-  - [ ] Verify `Cargo.lock` against Storytold `standards/licences.md` SPDX allowlist.
+  - [x] Add `NOTICE` (explicit non-affiliation disclaimer + OpenStreetMap ODbL attribution notice).
+  - [x] Add `ATTRIBUTION.md` (all Rust crate licenses + reference cartridge content licenses).
+  - [x] Add `deny.toml` SPDX allowlist and `[workspace.lints.rust] unsafe_code = "forbid"`.
+  - [ ] Verify `Cargo.lock` against Storytold `standards/licences.md` SPDX allowlist via `cargo deny check`.
 
 ## P1 - Make BYOC First-Class (The Differentiator)
 
@@ -45,10 +46,10 @@ TravelCraft already has the right architectural bone (`CARTRIDGE_AND_NOTEBOOK_SP
 
 ## P2 - Storytold Engineering, CI & Evidence
 
-- [ ] **Add `xtask` (`cargo xtask ci`)**: `fmt --check`, `clippy --all-targets -- -D warnings` (`#![forbid(unsafe_code)]`, `unwrap_used`, `expect_used`, `panic`), `cargo test`, layering check, and SPDX license check.
-- [ ] **Add GitHub Actions CI & Release workflows (`.github/workflows/ci.yml`, `release.yml`)**
+- [x] **Add `xtask` (`cargo xtask ci`)**: `fmt --check`, `clippy --all-targets -- -D warnings` (`#![forbid(unsafe_code)]`, `unwrap_used`, `expect_used`, `panic`), `cargo test`, layering check, and SPDX license check.
+- [x] **Add GitHub Actions CI (`.github/workflows/ci.yml`)**
   - Matrix build + test on `ubuntu-latest`, `macos-latest`, `windows-latest`.
-  - Release workflow publishes cross-platform native binaries + `SHA256SUMS.txt`.
+  - [ ] Release workflow publishes cross-platform native binaries + `SHA256SUMS.txt`.
 - [ ] **Add `packaging/env.sh`**, `docs/target-app-parity.md`, and `docs/gaps.md`.
 - [ ] **Sync `AGENTS.md`** with `storytold/craft-contrib/standards/app-agents.md` (RFC-0072).
 - [ ] **Real desktop UI screenshots (dark + light modes)** in `docs/images/` linked from `README.md` (currently 0 images committed; show Cartridge Library + Map/Lore view + Universal Travel Notebook).
