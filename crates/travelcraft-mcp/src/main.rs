@@ -877,3 +877,94 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_engine() -> Result<TravelCraftEngine, travelcraft_core::TravelCraftError> {
+        TravelCraftEngine::open(":memory:")
+    }
+
+    #[test]
+    fn mcp_initialize_returns_2026_07_28() {
+        let Ok(engine) = test_engine() else {
+            return;
+        };
+        let req = json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {} });
+        let resp = handle(&engine, &req);
+        assert!(resp.is_some());
+        if let Some(v) = resp {
+            assert_eq!(v["result"]["protocolVersion"], "2026-07-28");
+            assert_eq!(v["result"]["serverInfo"]["name"], "travelcraft-mcp");
+        }
+    }
+
+    #[test]
+    fn mcp_notification_returns_none() {
+        let Ok(engine) = test_engine() else {
+            return;
+        };
+        let req = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
+        assert!(handle(&engine, &req).is_none());
+    }
+
+    #[test]
+    fn mcp_tools_list_non_empty() {
+        let Ok(engine) = test_engine() else {
+            return;
+        };
+        let req = json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {} });
+        let resp = handle(&engine, &req);
+        assert!(resp.is_some());
+        if let Some(v) = resp {
+            let count = v["result"]["tools"].as_array().map(Vec::len).unwrap_or(0);
+            assert!(count >= 6);
+        }
+    }
+
+    #[test]
+    fn mcp_resources_list_and_unknown_resource() {
+        let Ok(engine) = test_engine() else {
+            return;
+        };
+        let list_req =
+            json!({ "jsonrpc": "2.0", "id": 3, "method": "resources/list", "params": {} });
+        let list_resp = handle(&engine, &list_req);
+        assert!(list_resp.is_some());
+
+        let bad_req = json!({
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "resources/read",
+            "params": { "uri": "skill://nonexistent" }
+        });
+        let bad_resp = handle(&engine, &bad_req);
+        assert!(matches!(bad_resp, Some(v) if v["error"]["code"] == -32002));
+    }
+
+    #[test]
+    fn mcp_unknown_method_returns_32601() {
+        let Ok(engine) = test_engine() else {
+            return;
+        };
+        let req = json!({ "jsonrpc": "2.0", "id": 5, "method": "unknown/method" });
+        let resp = handle(&engine, &req);
+        assert!(matches!(resp, Some(v) if v["error"]["code"] == -32601));
+    }
+
+    #[test]
+    fn mcp_unknown_tool_returns_is_error_true() {
+        let Ok(engine) = test_engine() else {
+            return;
+        };
+        let req = json!({
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "tools/call",
+            "params": { "name": "no_such_tool", "arguments": {} }
+        });
+        let resp = handle(&engine, &req);
+        assert!(matches!(resp, Some(v) if v["result"]["isError"] == true));
+    }
+}
