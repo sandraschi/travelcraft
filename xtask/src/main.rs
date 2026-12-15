@@ -12,6 +12,8 @@
     clippy::todo
 )]
 
+mod fake_ui;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
@@ -19,7 +21,8 @@ const USAGE: &str = "\
 usage: cargo xtask <command>
 
 commands:
-  ci              fmt --check, clippy -D warnings, test, assets, layers, wasm, deny
+  ci              fmt --check, clippy -D warnings, test, fake-ui, assets, layers, wasm, deny
+  fake-ui         fail on buttons that only set a status text or do nothing
   assets          check that every icon/image/asset is attributed in ATTRIBUTION.md
   layers          enforce downward crate dependency layering (no egui/eframe in core/store/mcp)
   wasm            cargo check --target wasm32-unknown-unknown for wasm-safe crates
@@ -40,6 +43,7 @@ fn main() -> ExitCode {
     let rest: Vec<&str> = args.iter().skip(1).map(String::as_str).collect();
     let res = match args.first().map(String::as_str) {
         Some("ci") | None => cmd_ci(),
+        Some("fake-ui") => cmd_fake_ui(&root()),
         Some("assets") => cmd_assets(&root()),
         Some("layers") => cmd_layers(),
         Some("wasm") => cmd_wasm(),
@@ -347,6 +351,7 @@ fn cmd_ci() -> Result<(), String> {
             }),
         ),
         ("test", Box::new(cmd_test)),
+        ("fake-ui", Box::new(|| cmd_fake_ui(&root()))),
         ("assets", Box::new(|| cmd_assets(&root()))),
         ("layers", Box::new(cmd_layers)),
         ("wasm", Box::new(cmd_wasm)),
@@ -475,4 +480,30 @@ fn cmd_ico(args: &[&str]) -> Result<(), String> {
     std::fs::write(out_path, &ico).map_err(|e| format!("write {out_path}: {e}"))?;
     println!("{out_path}: {} images, {} bytes", pngs.len(), ico.len());
     Ok(())
+}
+
+/// Every `.rs` file of the desktop app, checked with [`fake_ui::find_fake_handlers`].
+fn cmd_fake_ui(repo_root: &Path) -> Result<(), String> {
+    let dir = repo_root.join("crates/travelcraft-app/src");
+    let entries = std::fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let mut hits = Vec::new();
+    for path in entries.flatten().map(|e| e.path()) {
+        if path.extension().and_then(|e| e.to_str()) != Some("rs") {
+            continue;
+        }
+        let text =
+            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        for (line, snippet) in fake_ui::find_fake_handlers(&text) {
+            hits.push(format!("  {}:{line}: {snippet}", path.display()));
+        }
+    }
+    if hits.is_empty() {
+        println!("fake-ui: every handler does something");
+        return Ok(());
+    }
+    Err(format!(
+        "{} handler(s) only claim to work:\n{}",
+        hits.len(),
+        hits.join("\n")
+    ))
 }

@@ -149,10 +149,6 @@ pub struct TravelCraftApp {
 
     // Standard Desktop UI Controls & Modals
     is_dark_theme: bool,
-    is_authenticated: bool,
-    auth_username: String,
-    auth_password_input: String,
-    show_auth_modal: bool,
     active_dialog: Option<ActiveDialog>,
     command_palette_query: String,
     region_pack_json_input: String,
@@ -229,10 +225,6 @@ impl TravelCraftApp {
             transit_report: "Nothing is contacted until you press a button.".to_string(),
 
             is_dark_theme: dark,
-            is_authenticated: false,
-            auth_username: "traveler".to_string(),
-            auth_password_input: String::new(),
-            show_auth_modal: false,
             active_dialog: None,
             command_palette_query: String::new(),
             region_pack_json_input: String::new(),
@@ -1042,8 +1034,8 @@ impl TravelCraftApp {
                                         ("Ctrl/Cmd + F", "Focus Waypoint on Map", "View"),
                                         ("Ctrl/Cmd + W", "Close Modal / Return to Map", "File"),
                                         ("Ctrl/Cmd + Q", "Quit Application", "File"),
-                                        ("Ctrl/Cmd + Z", "Undo Action", "Edit"),
-                                        ("Ctrl/Cmd + Y", "Redo Action", "Edit"),
+                                        ("Ctrl/Cmd + Z", "Undo inside a text field", "Edit"),
+                                        ("Ctrl/Cmd + Y", "Redo inside a text field", "Edit"),
                                         ("Scroll Wheel", "Map Zoom In / Out", "Map Canvas"),
                                         ("Click + Drag", "Pan Map Viewport", "Map Canvas"),
                                     ];
@@ -1646,7 +1638,7 @@ impl eframe::App for TravelCraftApp {
                         self.status_msg = "Opened Travel Journal".to_string();
                         ui.close();
                     }
-                    ui.menu_button("Open Recent ▸", |ui| {
+                    ui.menu_button("Go to ▸", |ui| {
                         if ui.button("Vienna Stephansdom").clicked() {
                             self.selected_country_code = "AT".into();
                             self.selected_waypoint_id = Some("at_stephansdom".into());
@@ -1662,12 +1654,6 @@ impl eframe::App for TravelCraftApp {
                         if ui.button("Kyoto Fushimi Inari").clicked() {
                             self.selected_country_code = "JP".into();
                             self.selected_waypoint_id = Some("jp_fushimi".into());
-                            self.focus_selected();
-                            ui.close();
-                        }
-                        if ui.button("Salzburg Hohensalzburg").clicked() {
-                            self.selected_country_code = "AT".into();
-                            self.selected_waypoint_id = Some("at_salzburg".into());
                             self.focus_selected();
                             ui.close();
                         }
@@ -1693,32 +1679,6 @@ impl eframe::App for TravelCraftApp {
 
                 // Menu 2: Edit
                 ui.menu_button("Edit", |ui| {
-                    if ui.button("Undo (Ctrl+Z)").clicked() {
-                        self.status_msg = "Edit ▸ Undo".to_string();
-                        ui.close();
-                    }
-                    if ui.button("Redo (Ctrl+Y)").clicked() {
-                        self.status_msg = "Edit ▸ Redo".to_string();
-                        ui.close();
-                    }
-                    ui.separator();
-                    if ui.button("Cut (Ctrl+X)").clicked() {
-                        self.status_msg = "Edit ▸ Cut".to_string();
-                        ui.close();
-                    }
-                    if ui.button("Copy (Ctrl+C)").clicked() {
-                        self.status_msg = "Edit ▸ Copy".to_string();
-                        ui.close();
-                    }
-                    if ui.button("Paste (Ctrl+V)").clicked() {
-                        self.status_msg = "Edit ▸ Paste".to_string();
-                        ui.close();
-                    }
-                    if ui.button("Select All (Ctrl+A)").clicked() {
-                        self.status_msg = "Edit ▸ Select All".to_string();
-                        ui.close();
-                    }
-                    ui.separator();
                     if ui.button("Preferences... (Ctrl+,)").clicked() {
                         self.active_dialog = Some(ActiveDialog::Preferences);
                         ui.close();
@@ -1784,11 +1744,15 @@ impl eframe::App for TravelCraftApp {
                     ui.separator();
                     ui.menu_button("Theme ▸", |ui| {
                         if ui.button("Dark High Contrast").clicked() {
-                            if !self.is_dark_theme { self.toggle_theme(); }
+                            if !self.is_dark_theme {
+                                self.toggle_theme();
+                            }
                             ui.close();
                         }
                         if ui.button("Light High Contrast").clicked() {
-                            if self.is_dark_theme { self.toggle_theme(); }
+                            if self.is_dark_theme {
+                                self.toggle_theme();
+                            }
                             ui.close();
                         }
                     });
@@ -1796,18 +1760,10 @@ impl eframe::App for TravelCraftApp {
 
                 // Menu 4: Insert
                 ui.menu_button("Insert", |ui| {
-                    if ui.button("Add Waypoint...").clicked() {
-                        self.status_msg = "Insert Waypoint: Select a location from SightLens or Catalogue".to_string();
-                        self.active_tab = ActiveViewTab::SightLens;
-                        ui.close();
-                    }
                     if ui.button("Insert Photo Entry...").clicked() {
                         self.active_tab = ActiveViewTab::SightLens;
-                        self.status_msg = "Enter photo URI or paste coordinate for SightLens entry".to_string();
-                        ui.close();
-                    }
-                    if ui.button("Add Custom Sight...").clicked() {
-                        self.active_tab = ActiveViewTab::SightLens;
+                        self.status_msg =
+                            "Enter photo URI or paste coordinate for SightLens entry".to_string();
                         ui.close();
                     }
                     ui.separator();
@@ -1820,12 +1776,12 @@ impl eframe::App for TravelCraftApp {
                 // Menu 5: Modify
                 ui.menu_button("Modify", |ui| {
                     if ui.button("Reorder Itinerary (Haversine TSP)").clicked() {
-                        self.optimized_route = self.engine.plan_optimized_route(&self.selected_country_code).ok();
-                        self.status_msg = "Reordered itinerary using Haversine TSP optimization".to_string();
-                        ui.close();
-                    }
-                    if ui.button("Edit Waypoint Notes").clicked() {
-                        self.active_tab = ActiveViewTab::WaypointDetail;
+                        self.optimized_route = self
+                            .engine
+                            .plan_optimized_route(&self.selected_country_code)
+                            .ok();
+                        self.status_msg =
+                            "Reordered itinerary using Haversine TSP optimization".to_string();
                         ui.close();
                     }
                     ui.menu_button("Adjust Stay Duration ▸", |ui| {
@@ -1837,16 +1793,15 @@ impl eframe::App for TravelCraftApp {
                             }
                         }
                     });
-                    if ui.button("Tune Route Weights").clicked() {
-                        self.status_msg = "Route weights tuned for minimal carbon footprint & historic chronology".to_string();
-                        ui.close();
-                    }
                 });
 
                 // Menu 6: Commands
                 ui.menu_button("Commands", |ui| {
                     if ui.button("Optimize Route (Haversine TSP)").clicked() {
-                        self.optimized_route = self.engine.plan_optimized_route(&self.selected_country_code).ok();
+                        self.optimized_route = self
+                            .engine
+                            .plan_optimized_route(&self.selected_country_code)
+                            .ok();
                         self.status_msg = "Computed optimal Haversine route".to_string();
                         ui.close();
                     }
@@ -1855,16 +1810,8 @@ impl eframe::App for TravelCraftApp {
                         self.run_transit("status");
                         ui.close();
                     }
-                    if ui.button("Resolve Nearby Sights").clicked() {
-                        self.status_msg = "Resolved nearby sights from local cache & Overpass".to_string();
-                        ui.close();
-                    }
                     if ui.button("Query Offline Sight Chat").clicked() {
                         self.active_tab = ActiveViewTab::SightChat;
-                        ui.close();
-                    }
-                    if ui.button("Publish to Intel Hub").clicked() {
-                        self.status_msg = "Published waypoint and itinerary dossier to Intel Hub".to_string();
                         ui.close();
                     }
                 });
@@ -1982,35 +1929,35 @@ impl eframe::App for TravelCraftApp {
                     }
 
                     // Edition Switcher in top bar
-                    ui.menu_button(if self.selected_country_code == "JP" { "🇯🇵 JapanCraft" } else { "🇦🇹 AustriaCraft" }, |ui| {
-                        if ui.button("🇯🇵 JapanCraft (Edo to Neo-Tokyo)").clicked() {
-                            self.selected_country_code = "JP".to_string();
-                            self.selected_waypoint_id = Some("jp_nihonbashi".to_string());
-                            self.city_canvas.set_city(travelcraft_core::cities::TravelCity::Tokyo);
-                            self.optimized_route = self.engine.plan_optimized_route("JP").ok();
-                            self.refresh_itinerary();
-                            self.status_msg = "Loaded JapanCraft Edition".to_string();
-                            ui.close();
-                        }
-                        if ui.button("🇦🇹 AustriaCraft (Habsburg to Alpine)").clicked() {
-                            self.selected_country_code = "AT".to_string();
-                            self.selected_waypoint_id = Some("at_stephansdom".to_string());
-                            self.city_canvas.set_city(travelcraft_core::cities::TravelCity::Vienna);
-                            self.optimized_route = self.engine.plan_optimized_route("AT").ok();
-                            self.refresh_itinerary();
-                            self.status_msg = "Loaded AustriaCraft Edition".to_string();
-                            ui.close();
-                        }
-                    });
-
-                    let auth_badge = if self.is_authenticated {
-                        "Sovereign Explorer"
-                    } else {
-                        "Guest"
-                    };
-                    if ui.button(auth_badge).clicked() {
-                        self.show_auth_modal = true;
-                    }
+                    ui.menu_button(
+                        if self.selected_country_code == "JP" {
+                            "🇯🇵 JapanCraft"
+                        } else {
+                            "🇦🇹 AustriaCraft"
+                        },
+                        |ui| {
+                            if ui.button("🇯🇵 JapanCraft (Edo to Neo-Tokyo)").clicked() {
+                                self.selected_country_code = "JP".to_string();
+                                self.selected_waypoint_id = Some("jp_nihonbashi".to_string());
+                                self.city_canvas
+                                    .set_city(travelcraft_core::cities::TravelCity::Tokyo);
+                                self.optimized_route = self.engine.plan_optimized_route("JP").ok();
+                                self.refresh_itinerary();
+                                self.status_msg = "Loaded JapanCraft Edition".to_string();
+                                ui.close();
+                            }
+                            if ui.button("🇦🇹 AustriaCraft (Habsburg to Alpine)").clicked() {
+                                self.selected_country_code = "AT".to_string();
+                                self.selected_waypoint_id = Some("at_stephansdom".to_string());
+                                self.city_canvas
+                                    .set_city(travelcraft_core::cities::TravelCity::Vienna);
+                                self.optimized_route = self.engine.plan_optimized_route("AT").ok();
+                                self.refresh_itinerary();
+                                self.status_msg = "Loaded AustriaCraft Edition".to_string();
+                                ui.close();
+                            }
+                        },
+                    );
                 });
             });
         });
@@ -2101,45 +2048,9 @@ impl eframe::App for TravelCraftApp {
                     self.chat_dock.open = !self.chat_dock.open;
                 }
                 ui.separator();
-                ui.label(format!("Port 14129 | {}", self.status_msg));
+                ui.label(&self.status_msg);
             });
         });
-
-        // MODAL: Auth
-        if self.show_auth_modal {
-            egui::Window::new("Explorer Authentication")
-                .collapsible(false)
-                .resizable(false)
-                .show(ui.ctx(), |ui| {
-                    ui.label("Enter traveler credentials:");
-                    ui.horizontal(|ui| {
-                        ui.label("Username:");
-                        ui.text_edit_singleline(&mut self.auth_username);
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label("Password:");
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.auth_password_input)
-                                .password(true),
-                        );
-                    });
-                    ui.separator();
-                    ui.horizontal(|ui| {
-                        if ui.button("Login").clicked()
-                            && !self.auth_username.is_empty()
-                            && !self.auth_password_input.is_empty()
-                        {
-                            self.is_authenticated = true;
-                            self.status_msg = format!("Authenticated as {}", self.auth_username);
-                            self.show_auth_modal = false;
-                            self.auth_password_input.clear();
-                        }
-                        if ui.button("Cancel").clicked() {
-                            self.show_auth_modal = false;
-                        }
-                    });
-                });
-        }
 
         // Render modal/popup dialogs (Help suite & Preferences)
         self.render_dialogs(ui.ctx());
@@ -3285,9 +3196,6 @@ impl eframe::App for TravelCraftApp {
                             ui.text_edit_singleline(&mut self.chat_model);
                             ui.checkbox(&mut self.chat_online, "online LLM");
                             ui.checkbox(&mut self.chat_live_web, "live web (DeepSeek)");
-                            if ui.button("Use current sight").clicked() {
-                                self.chat_status = format!("Chat context: {ctx_name}");
-                            }
                         });
                         if !self.chat_status.is_empty() {
                             ui.label(egui::RichText::new(&self.chat_status).size(15.0).color(MIST));
