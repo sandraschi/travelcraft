@@ -4,7 +4,7 @@ use travelcraft_core::TravelCraftEngine;
 #[derive(Parser)]
 #[command(
     name = "travelcraft-cli",
-    about = "TravelCraft Local-First Baedeker 2030 CLI"
+    about = "TravelCraft Local-First Field Guide & Chrono-Cartography CLI"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -551,7 +551,7 @@ fn mobile_sight_page(engine: &TravelCraftEngine, sight: &travelcraft_baedeker::S
         <div class=\"card\"><h2>Map (qgiscraft)</h2><p>{}</p></div>\
         <div class=\"card\"><h2>Transit (GTFS snapshot)</h2><p>{}</p></div>\
         <div class=\"card\"><h2>Stay itineraries</h2>{}</div>\
-        <p class=\"meta\">Offline Baedeker blob + qgiscraft map + gtfs-mcp transit snapshot. Live: chat in the TravelCraft desktop app (Sight Chat tab).</p>\
+        <p class=\"meta\">Offline field-guide blob + giscraft map + gtfs-mcp transit snapshot. Live: chat in the TravelCraft desktop app (Sight Chat tab).</p>\
         </body></html>",
         esc(&sight.name),
         esc(&sight.name),

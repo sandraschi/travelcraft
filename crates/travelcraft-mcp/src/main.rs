@@ -98,7 +98,7 @@ fn tools() -> Value {
         ),
         tool(
             "travel_countries",
-            "List the available Baedeker country editions (Austria, Japan).",
+            "List the available country editions (Austria, Japan).",
             json!({}),
             &[],
         ),
@@ -181,7 +181,7 @@ fn tools() -> Value {
         ),
         tool(
             "travel_cartridge",
-            "Country & City Cartridge CRUD (offline Baedeker packs with Country->City inheritance) plus giscraft tile planning. Operations: list, get, resolve, create, update, delete, import, export, seed_venice, seed_japan, seed_all, tile_plan, item_upsert, item_remove.",
+            "Country & City Cartridge CRUD (offline field-guide packs with Country->City inheritance) plus giscraft tile planning. Operations: list, get, resolve, create, update, delete, import, export, seed_venice, seed_japan, seed_all, tile_plan, item_upsert, item_remove.",
             json!({
                 "operation": {
                     "type": "string",

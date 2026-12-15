@@ -15,7 +15,7 @@ use travelcraft_core::{
 #[derive(Parser, Debug)]
 #[command(
     name = "travelcraft",
-    about = "TravelCraft Sovereign Baedeker 2030 Studio"
+    about = "TravelCraft Sovereign Field Guide & Chrono-Cartography Studio"
 )]
 struct Args {
     #[arg(long)]
@@ -86,7 +86,7 @@ enum ActiveViewTab {
     LlmSettings,
 }
 
-// Ultra-contrast Baedeker palette (pure black ink + paper white).
+// Ultra-contrast ink/paper palette (pure black ink + paper white).
 // All body text is pure white on near-black; secondary text >= 200 luminance;
 // interactive strokes 2-3px; selection is gold-on-black.
 const INK_BG: egui::Color32 = egui::Color32::from_rgb(5, 8, 16);
@@ -415,7 +415,7 @@ impl TravelCraftApp {
                 if let Err(e) = std::fs::write(&path, html) {
                     self.status_msg = format!("Failed to write dossier: {e}");
                 } else {
-                    self.status_msg = format!("Exported Baedeker dossier to {}", path.display());
+                    self.status_msg = format!("Exported HTML field dossier to {}", path.display());
                 }
             }
             Err(e) => {
@@ -712,7 +712,7 @@ impl TravelCraftApp {
                                 ),
                                 (
                                     "File: Export Dossier to HTML (Ctrl+E)",
-                                    "Generate offline Baedeker HTML travel dossier",
+                                    "Generate offline HTML travel dossier",
                                     Box::new(|app| {
                                         app.export_dossier_html();
                                     }),
@@ -871,7 +871,7 @@ impl TravelCraftApp {
                                 ),
                                 (
                                     "View: Toggle AI Chat Dock (Ctrl+J)",
-                                    "Open or close the Baedeker AI Chat Dock",
+                                    "Open or close the TravelCraft AI Chat Dock",
                                     Box::new(|app| {
                                         app.chat_dock.open = !app.chat_dock.open;
                                     }),
@@ -953,7 +953,7 @@ impl TravelCraftApp {
                                 ),
                                 (
                                     "Help: About TravelCraft",
-                                    "Version, Baedeker 2030 design, and sovereign thesis",
+                                    "Version, Chrono-Cartography design, and local-first thesis",
                                     Box::new(|app| {
                                         app.active_dialog = Some(ActiveDialog::About);
                                     }),
@@ -1038,7 +1038,7 @@ impl TravelCraftApp {
                                         ("Ctrl/Cmd + N", "New Itinerary", "File"),
                                         ("Ctrl/Cmd + O", "Open Travel Journal", "File"),
                                         ("Ctrl/Cmd + S", "Save Reflection to SQLite", "File"),
-                                        ("Ctrl/Cmd + E", "Export Baedeker HTML Dossier", "File"),
+                                        ("Ctrl/Cmd + E", "Export HTML Field Dossier", "File"),
                                         ("Ctrl/Cmd + F", "Focus Waypoint on Map", "View"),
                                         ("Ctrl/Cmd + W", "Close Modal / Return to Map", "File"),
                                         ("Ctrl/Cmd + Q", "Quit Application", "File"),
@@ -1089,7 +1089,7 @@ impl TravelCraftApp {
                                             .strong()
                                             .color(GOLD),
                                     );
-                                    ui.label("TravelCraft (Baedeker 2030) is a pure-Rust chrono-cartography studio and local-first travel guide platform with 3 front ends: Desktop GUI, travelcraft-cli, and travelcraft-mcp (15 tools + 2 bundled skills).");
+                                    ui.label("TravelCraft is a pure-Rust chrono-cartography studio and local-first travel guide platform with 3 front ends: Desktop GUI, travelcraft-cli, and travelcraft-mcp (15 tools + 2 bundled skills).");
                                     ui.add_space(6.0);
                                     ui.label(
                                         egui::RichText::new("5-Step First-Run Tour")
@@ -1101,7 +1101,7 @@ impl TravelCraftApp {
                                         ("2. Explore Chrono-Waypoints", "Pick AT or JP in the left inspector and click a waypoint (e.g. Stephansdom or Nihonbashi) to view era & sensory atmosphere profiles."),
                                         ("3. Plan Route or Stay Itinerary", "Use Commands -> Optimize Route (Haversine TSP) or the Itineraries tab (1/2/3/5/7/14 days) and Trip Kanban board."),
                                         ("4. SightLens & AI Chat (Ctrl+J)", "Identify sights by GPS + hint (e.g. 48.2085, 16.3738 + stephansdom), ask grounded questions in Ctrl+J AI Chat Dock, and save reflections with Ctrl+S."),
-                                        ("5. Export or Serve", "Export an HTML Baedeker dossier (Ctrl+E) or run `travelcraft-cli serve 14130` for mobile/iPad browsing."),
+                                        ("5. Export or Serve", "Export an HTML field dossier (Ctrl+E) or run `travelcraft-cli serve 14130` for mobile/iPad browsing."),
                                     ];
                                     for (title, body) in steps {
                                         ui.group(|ui| {
@@ -1230,7 +1230,7 @@ impl TravelCraftApp {
                                     );
                                     let docs = [
                                         ("HELP.md", "Comprehensive field manual: Get Started, Functions, Usage, Tips, Pitfalls & Safety, Planned Extensions, Other Crafts"),
-                                        ("docs/PRD.md", "Product Requirements Document: Baedeker spirit, 3 front ends, offline sovereignty, Honest Gaps"),
+                                        ("docs/PRD.md", "Product Requirements Document: Chrono-Cartography spirit, 3 front ends, offline sovereignty, Honest Gaps"),
                                         ("docs/TIERED_PLAN.md", "4-Tier ArtCraft delivery and verification plan"),
                                         ("docs/TOOLS.md", "FastMCP 15-Tool specification, durable SQLite state, parameter validation, and Overpass caching"),
                                         ("AGENTS.md", "Agent engineering rules: pure Rust, LF endings, zero unsafe, SQLite WAL persistence"),
@@ -1286,7 +1286,7 @@ impl TravelCraftApp {
                             ui.label("• rusqlite 0.40 (Bundled SQLite with WAL mode & FULL synchronicity)");
                             ui.label("• giscraft-core (Geodesic haversine distance & WGS84 tile mathematics)");
                             ui.label("• clap 4.5 & chrono 0.4 (Command line parsing & RFC 3339 timestamps)");
-                            ui.label("• japanophile-mcp & vienna-life-assistant (Vendored Baedeker offline knowledge)");
+                            ui.label("• japanophile-mcp & vienna-life-assistant (Optional local offline knowledge companions)");
                         });
                     if !open {
                         self.active_dialog = None;
@@ -1301,7 +1301,7 @@ impl TravelCraftApp {
                         .default_width(460.0)
                         .show(ctx, |ui| {
                             ui.label(egui::RichText::new("TravelCraft v0.2.0 (Alpha)").size(20.0).strong().color(GOLD));
-                            ui.label(egui::RichText::new("Sovereign Baedeker 2030 Studio & Chrono-Cartography").color(TEAL));
+                            ui.label(egui::RichText::new("Sovereign Chrono-Cartography & Field Guide Studio").color(TEAL));
                             ui.separator();
                             ui.label("Architecture: Pure-Rust ArtCraft pattern (1 Engine, 3 Front Ends: CLI, FastMCP, egui)");
                             ui.label("Safety: 0 unsafe blocks (#![forbid(unsafe_code)]) • 0 panics • 0 tofus");
@@ -2018,7 +2018,7 @@ impl eframe::App for TravelCraftApp {
         // 2. SUB-BAR: Tab navigation & Status
         egui::Panel::top("sub_bar").show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.heading("TravelCraft - Baedeker 2030 Studio");
+                ui.heading("TravelCraft - Chrono-Cartography Studio");
                 ui.separator();
                 if ui
                     .selectable_label(self.active_tab == ActiveViewTab::CityMap, "Maps")
@@ -2990,7 +2990,7 @@ impl eframe::App for TravelCraftApp {
                     painter.text(egui::pos2((bar_start_x + bar_end_x) * 0.5, bar_pos_y - 8.0), egui::Align2::CENTER_CENTER, format!("{:.0} km", scale_km), egui::FontId::proportional(11.0), GOLD);
 
                     // 9. Projection Legend badge (Top-Right)
-                    let legend_text = "🗺️ WGS84 Mercator Vector Cartography | Sovereign Baedeker 2030";
+                    let legend_text = "WGS84 Mercator Vector Cartography | Sovereign Field Guide Studio";
                     let l_font = egui::FontId::proportional(11.5);
                     let l_galley = painter.layout_no_wrap(
                         legend_text.to_string(),
@@ -3129,7 +3129,7 @@ impl eframe::App for TravelCraftApp {
                 }
 
                 ActiveViewTab::SensoryAtmosphere => {
-                    big_heading(ui, "Sensory Atmosphere Profile (Baedeker 2030)");
+                    big_heading(ui, "Sensory Atmosphere Profile");
                     if let Some(wp) = self.current_waypoint() {
                         let s = &wp.sensory_profile;
                         ui.group(|ui| {
@@ -3163,7 +3163,7 @@ impl eframe::App for TravelCraftApp {
 
                 ActiveViewTab::Itineraries => {
                     big_heading(ui, "Stay-Length Itineraries");
-                    body_text(ui, "Pick your stay. Offline Baedeker slices waypoints into day plans.");
+                    body_text(ui, "Pick your stay. Offline engine slices waypoints into day plans.");
                     ui.horizontal(|ui| {
                         for d in [1u32, 2, 3, 5, 7, 14] {
                             if ui.selectable_label(self.stay_days == d, format!("{d}d")).clicked() {
@@ -3901,7 +3901,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let native_options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1360.0, 840.0])
-            .with_title("TravelCraft — Baedeker 2030 Studio"),
+            .with_title("TravelCraft - Chrono-Cartography Studio"),
         ..Default::default()
     };
 

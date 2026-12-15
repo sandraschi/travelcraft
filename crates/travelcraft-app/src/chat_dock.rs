@@ -36,7 +36,7 @@ impl Default for ChatDockState {
             input: String::new(),
             messages: vec![ChatMessage {
                 role: "assistant".into(),
-                content: "Hallo! Ich bin der TravelCraft-Berater (Baedeker 2030 + Transit + SightLens). Frag mich z.B.:\n- 'Plane mir 3 Tage Wien mit Schwerpunkt Kunst & Kaffeehaus.'\n- 'Welche Sehenswürdigkeiten liegen in Tokio nahe Asakusa?'\n- 'Fährt die U1 gerade ab Stephansplatz?'".into(),
+                content: "Hallo! Ich bin der TravelCraft-Berater (Chrono-Cartography + Transit + SightLens). Frag mich z.B.:\n- 'Plane mir 3 Tage Wien mit Schwerpunkt Kunst & Kaffeehaus.'\n- 'Welche Sehenswürdigkeiten liegen in Tokio nahe Asakusa?'\n- 'Fährt die U1 gerade ab Stephansplatz?'".into(),
                 tool_name: None,
                 tool_args: None,
                 tool_result: None,

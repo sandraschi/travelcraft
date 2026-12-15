@@ -2,8 +2,8 @@
   "manifest_version": "0.2",
   "name": "travelcraft",
   "display_name": "TravelCraft",
-  "version": "0.2.0",
-  "description": "Local-first, offline Baedeker travel primer for Austria and Japan: chrono-cartography, sensory atmosphere, route optimization, and SightLens.",
+  "version": "0.3.0",
+  "description": "Local-first, offline field guide & chrono-cartography travel studio for Austria and Japan: sensory atmosphere, route optimization, and SightLens.",
   "author": {
     "name": "Sandra Schipal",
     "url": "https://github.com/sandraschi"
