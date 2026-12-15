@@ -1120,7 +1120,7 @@ pub fn execute_tool_call(
                     .and_then(Value::as_str)
                     .map(str::to_string),
             };
-            let v = crate::fleet::transit(&req).map_err(|e| e.to_string())?;
+            let v = crate::fleet::transit(engine, &req).map_err(|e| e.to_string())?;
             serde_json::to_value(v).map_err(|e| e.to_string())?
         }
         "travelcraft_skill_read" => {

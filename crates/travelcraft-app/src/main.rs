@@ -10,7 +10,7 @@ mod settings_view;
 use clap::Parser;
 use serde_json::json;
 use travelcraft_baedeker::{ChronoWaypoint, CountryEdition, RegionPack, StayItinerary};
-use travelcraft_core::fleet::{transit, TransitRequest};
+use travelcraft_core::fleet::{transit_with, FleetBases, HttpFleet, TransitReport, TransitRequest};
 use travelcraft_core::publish::{send_publication, HttpHub, PublishReceipt, INTEL_HUB_SETTING};
 use travelcraft_core::{
     RouteOptimizationResult, SightLensResult, TravelCraftEngine, TravelJournalEntry,
@@ -165,6 +165,8 @@ pub struct TravelCraftApp {
     nearby: nearby_view::NearbyPanel,
     connections: connections_view::ConnectionsState,
     publish_job: jobs::Job<Result<PublishReceipt, String>>,
+    transit_job: jobs::Job<Result<TransitReport, String>>,
+    fleet: FleetBases,
 }
 
 impl TravelCraftApp {
@@ -178,6 +180,10 @@ impl TravelCraftApp {
                 )),
             ),
         };
+        Ok(Self::with_engine(engine, persist_note))
+    }
+
+    fn with_engine(engine: TravelCraftEngine, persist_note: Option<String>) -> Self {
         let initial_plan = engine.plan_optimized_route("JP").ok();
         let saved_model = engine.setting_get("chat_model").ok().flatten();
         let dark = engine
@@ -196,8 +202,9 @@ impl TravelCraftApp {
         }
 
         let connections = connections_view::ConnectionsState::load(&engine);
+        let fleet = FleetBases::load(&engine);
 
-        Ok(Self {
+        Self {
             engine,
             selected_country_code: "JP".to_string(),
             selected_waypoint_id: Some("jp_nihonbashi".to_string()),
@@ -232,7 +239,7 @@ impl TravelCraftApp {
             journal_log,
             transit_query: "Stephansplatz".to_string(),
             transit_stop_id: String::new(),
-            transit_report: "Nothing is contacted until you press a button.".to_string(),
+            transit_report: String::new(),
 
             is_dark_theme: dark,
             active_dialog: None,
@@ -246,7 +253,9 @@ impl TravelCraftApp {
             nearby: nearby_view::NearbyPanel::default(),
             connections,
             publish_job: jobs::Job::default(),
-        })
+            transit_job: jobs::Job::default(),
+            fleet,
+        }
     }
 
     fn load_chat(engine: &TravelCraftEngine) -> Vec<(String, String)> {
@@ -579,6 +588,22 @@ impl TravelCraftApp {
 
     fn poll_jobs(&mut self) {
         self.nearby.poll();
+        match self.transit_job.poll() {
+            jobs::Polled::Nothing => {}
+            jobs::Polled::Done(Ok(report)) => {
+                let mode = if report.online { "online" } else { "offline" };
+                self.status_msg =
+                    format!("Transit {}: {mode} ({})", report.operation, report.source);
+                self.transit_report = report.summary();
+            }
+            jobs::Polled::Done(Err(e)) => {
+                self.status_msg = format!("Transit {e}");
+                self.transit_report = e;
+            }
+            jobs::Polled::Lost => {
+                self.status_msg = "Transit: no answer from the worker".to_string()
+            }
+        }
         match self.publish_job.poll() {
             jobs::Polled::Nothing => {}
             jobs::Polled::Done(Ok(receipt)) => {
@@ -596,7 +621,7 @@ impl TravelCraftApp {
         }
     }
 
-    /// Blocking call to local companions. Only runs when a Transit button is pressed.
+    /// Asks the connected companions on a worker thread. Only runs when a button is pressed.
     fn run_transit(&mut self, operation: &str) {
         let query = {
             let trimmed = self.transit_query.trim();
@@ -623,17 +648,18 @@ impl TravelCraftApp {
             limit: Some(8),
             sight_id: self.selected_waypoint_id.clone(),
         };
-        match transit(&req) {
-            Ok(report) => {
-                let mode = if report.online { "online" } else { "offline" };
-                self.status_msg = format!("Transit {operation}: {mode} ({})", report.source);
-                self.transit_report = report.summary();
-            }
-            Err(e) => {
-                self.status_msg = format!("Transit {operation} failed: {e}");
-                self.transit_report = e.to_string();
-            }
-        }
+        let bases = self.fleet.clone();
+        let op = operation.to_string();
+        let started = self.transit_job.start(move || {
+            HttpFleet::new()
+                .and_then(|http| transit_with(&req, &http, &bases))
+                .map_err(|e| format!("{op} failed: {e}"))
+        });
+        self.status_msg = if started {
+            format!("Transit {operation}: asking...")
+        } else {
+            "Transit: still waiting for the previous answer.".to_string()
+        };
     }
 }
 
@@ -687,8 +713,8 @@ fn speak_text_windows(text: &str) -> String {
     }
 }
 
-/// speech-mcp TTS wav export (:10909). Saves to temp, returns path.
-fn speech_mcp_tts_save(text: &str) -> String {
+/// speech-mcp TTS wav export. Saves to temp, returns path.
+fn speech_mcp_tts_save(base: &str, text: &str) -> String {
     let short: String = text.chars().take(1000).collect();
     let client = reqwest::blocking::Client::builder()
         .timeout(std::time::Duration::from_secs(30))
@@ -698,12 +724,12 @@ fn speech_mcp_tts_save(text: &str) -> String {
         Err(e) => return format!("TTS client failed: {e}"),
     };
     let resp = client
-        .post("http://127.0.0.1:10909/api/v1/tts")
+        .post(format!("{base}/api/v1/tts"))
         .json(&serde_json::json!({"text": short}))
         .send();
     let resp = match resp {
         Ok(r) => r,
-        Err(e) => return format!("speech-mcp unreachable :10909 ({e}). Is speech-mcp running?"),
+        Err(e) => return format!("speech-mcp not reachable at {base} ({e}). Is it running?"),
     };
     if !resp.status().is_success() {
         return format!("speech-mcp TTS HTTP {}.", resp.status());
@@ -1028,8 +1054,8 @@ impl TravelCraftApp {
                                     }),
                                 ),
                                 (
-                                    "Commands: Probe fleet transit",
-                                    "Open Transit and probe gtfs, publictransport, and companion servers",
+                                    "Commands: Check connected servers",
+                                    "Open Transit and see which of your connected servers answer",
                                     Box::new(|app| {
                                         app.active_tab = ActiveViewTab::Transit;
                                         app.run_transit("status");
@@ -1177,10 +1203,10 @@ impl TravelCraftApp {
                                             .strong()
                                             .color(TEAL),
                                     );
-                                    ui.label("• Chrono-GIS & City Maps: WGS84 projection, giscraft-core Haversine distances, qgiscraft (:11254) Z16/Z8 tiles.");
+                                    ui.label("• Chrono-GIS & City Maps: WGS84 projection, giscraft-core Haversine distances, OpenStreetMap tiles.");
                                     ui.label("• Itineraries & Trip Kanban: 1/2/3/5/7/14-day plans + SQLite-backed Vienna/Tokyo Kanban board.");
                                     ui.label("• SightLens & Sight Chat: Offline catalogue (Stephansdom, KHM Caravaggio, Klimt Kiss) + Ollama/LM Studio/Gemini/OpenAI/Anthropic or OFFLINE BLOB.");
-                                    ui.label("• Nearby & Fleet Transit: Overpass POI queries (24h SQLite cache) + gtfs-mcp (:10913) & publictransport-mcp (:11170) with offline fallback.");
+                                    ui.label("• Nearby & Fleet Transit: Overpass POI queries (24h SQLite cache) + optional transit servers, with offline notes when none is connected.");
                                 }
                                 HelpCenterTab::Usage => {
                                     ui.label(
@@ -1238,7 +1264,7 @@ impl TravelCraftApp {
                                     );
                                     let pitfalls = [
                                         ("Timezone & DST Shifts", "Austria (Europe/Vienna, CET/CEST) observes DST while Japan (Asia/Tokyo, JST) does not. Journal timestamps use RFC 3339, while offline transit blobs and raw OSM `opening_hours` reflect local wall-clock time and are never evaluated."),
-                                        ("Stale Transit Schedules", "When gtfs-mcp (:10913) or publictransport-mcp (:11170) is down, `travel_transit` succeeds with `source: \"offline\"`. Treat offline blobs as orientation baselines, not live departure guarantees."),
+                                        ("Stale Transit Schedules", "When gtfs-mcp or publictransport-mcp is down or not connected, `travel_transit` succeeds with `source: \"offline\"`. Treat offline blobs as orientation baselines, not live departure guarantees."),
                                         ("Coordinate & Bounding-Box Swaps", "TravelCraft uses (lat, lon) WGS84 decimal degrees (e.g. Vienna 48.2085, 16.3738). Swapping to GeoJSON (lon, lat) places points in the wrong hemisphere. Note: iPhone hotspots share internet only, NOT GPS—use Immich original EXIF or manual coords."),
                                         ("Offline Map & Overpass Cache", "`travel_nearby` caches for 24 h and returns `stale: true` with a warning when live mirrors fail. OSM text is untrusted (control chars stripped, capped at 200 chars). `travel_geocode` is a small offline demo geocoder."),
                                         ("SQLite Durability Gate", "SQLite uses WAL + synchronous=FULL at %LOCALAPPDATA%\\travelcraft\\travelcraft.db. If the DB cannot be opened, travelcraft-mcp exits loudly rather than falling back to in-memory storage."),
@@ -1310,11 +1336,11 @@ impl TravelCraftApp {
                                             .color(GOLD),
                                     );
                                     let crafts = [
-                                        ("GISCraft (giscraft-core / :11254)", "WGS84 tile math, geodesic Haversine distances, and slippy tiles. Full GIS analysis & OSM editing belong in GISCraft."),
-                                        ("GTFS MCP (:10913)", "Static transit stops and timetables for `travel_transit` (`stops`, `departures`)."),
-                                        ("PublicTransport MCP (:11170)", "Live Vienna OGD departures and service disruptions for `travel_transit` (`live`, `disruptions`)."),
-                                        ("Japanophile MCP (:11193) & Vienna Life (:10922)", "Companion status probes and vendored offline travel knowledge."),
-                                        ("Speech MCP (:10909 / FunASR :10914)", "Optional TTS .wav synthesis and voice transcription for Sight Chat."),
+                                        ("GISCraft (giscraft-core)", "WGS84 tile math, geodesic Haversine distances, and slippy tiles. Full GIS analysis & OSM editing belong in GISCraft."),
+                                        ("GTFS MCP (optional)", "Static transit stops and timetables for `travel_transit` (`stops`, `departures`)."),
+                                        ("PublicTransport MCP (optional)", "Live Vienna OGD departures and service disruptions for `travel_transit` (`live`, `disruptions`)."),
+                                        ("Japanophile MCP & Vienna Life (optional)", "Companion status probes and vendored offline travel knowledge."),
+                                        ("Speech MCP (optional)", "Optional TTS .wav synthesis and voice transcription for Sight Chat."),
                                     ];
                                     for (c_name, c_desc) in &crafts {
                                         ui.group(|ui| {
@@ -1597,7 +1623,7 @@ impl eframe::App for TravelCraftApp {
             ui.ctx().request_repaint();
         }
         self.poll_jobs();
-        if self.nearby.busy() || self.publish_job.busy() {
+        if self.nearby.busy() || self.publish_job.busy() || self.transit_job.busy() {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(100));
         }
@@ -1867,7 +1893,7 @@ impl eframe::App for TravelCraftApp {
                         self.shorten_route();
                         ui.close();
                     }
-                    if ui.button("Probe Fleet Transit").clicked() {
+                    if !self.fleet.is_empty() && ui.button("Check connected servers").clicked() {
                         self.active_tab = ActiveViewTab::Transit;
                         self.run_transit("status");
                         ui.close();
@@ -3268,7 +3294,7 @@ impl eframe::App for TravelCraftApp {
                     let ctx_name = self.chat_sight().name;
                     ui.group(|ui| {
                         body_text(ui, &format!("Grounded in: {ctx_name}"));
-                        body_text(ui, "Info blob + qgiscraft map blob + GTFS transit blob are injected into every prompt. Online LLM when reachable (Ollama :11434), else OFFLINE BLOB extractive answer.");
+                        body_text(ui, "Answers come from the notes about this sight, its map position and offline transit notes. With a local Ollama the model words them, otherwise the matching notes are shown as they are.");
                         ui.horizontal(|ui| {
                             ui.label("Model:");
                             ui.text_edit_singleline(&mut self.chat_model);
@@ -3342,12 +3368,14 @@ impl eframe::App for TravelCraftApp {
                                 self.chat_status = speak_text_windows(last);
                             }
                         }
-                        if ui.button("Save last answer (speech-mcp wav)").clicked() {
-                            if let Some((_, last)) = self.chat_log.iter().rev().find(|(r, _)| r == "guide") {
-                                self.chat_status = speech_mcp_tts_save(last);
+                        if let Some(speech) = self.fleet.url("speech") {
+                            if ui.button("Save last answer (speech-mcp wav)").clicked() {
+                                if let Some((_, last)) = self.chat_log.iter().rev().find(|(r, _)| r == "guide") {
+                                    self.chat_status = speech_mcp_tts_save(speech, last);
+                                }
                             }
                         }
-                        body_text(ui, "Voice in: paste a transcript, or point at a WAV or Ogg Opus file (at most 120 seconds). Voice out: DeepSeek wav, Windows SAPI, or speech-mcp.");
+                        body_text(ui, "Voice in: paste a transcript, or point at a WAV or Ogg Opus file (at most 120 seconds). Voice out: DeepSeek wav, Windows SAPI, or speech-mcp when connected.");
                     });
                     ui.horizontal(|ui| {
                         ui.label("Audio file:");
@@ -3425,35 +3453,47 @@ impl eframe::App for TravelCraftApp {
                 }
 
                 ActiveViewTab::Transit => {
-                    big_heading(ui, "Fleet transit");
-                    body_text(
-                        ui,
-                        "Schedules come from gtfs-mcp on port 10913. Vienna live departures and disruptions come from publictransport-mcp on port 11170. Status also probes japanophile-mcp, vienna-life-assistant, speech-mcp, and giscraft. If a companion is down, the offline transit blob is shown.",
-                    );
+                    big_heading(ui, "Transit");
+                    let gtfs = self.fleet.url("gtfs").is_some();
+                    let live = self.fleet.url("publictransport").is_some();
+                    if !gtfs && !live {
+                        body_text(ui, "Offline notes only. Timetables and live Vienna departures need a transit server, which you can connect in the settings.");
+                        if ui.button("Open connections").clicked() {
+                            self.active_tab = ActiveViewTab::LlmSettings;
+                        }
+                    }
+                    if gtfs || live {
+                        ui.horizontal(|ui| {
+                            ui.label("Stop or place:");
+                            ui.text_edit_singleline(&mut self.transit_query);
+                            if gtfs {
+                                ui.label("GTFS stop id:");
+                                ui.text_edit_singleline(&mut self.transit_stop_id);
+                            }
+                        });
+                    }
+                    let mut wanted = None;
                     ui.horizontal(|ui| {
-                        ui.label("Stop or place:");
-                        ui.text_edit_singleline(&mut self.transit_query);
-                        ui.label("GTFS stop id:");
-                        ui.text_edit_singleline(&mut self.transit_stop_id);
-                    });
-                    ui.horizontal(|ui| {
-                        if ui.button("Probe companions").clicked() {
-                            self.run_transit("status");
-                        }
-                        if ui.button("Search stops").clicked() {
-                            self.run_transit("stops");
-                        }
-                        if ui.button("Live departures").clicked() {
-                            self.run_transit("live");
-                        }
-                        if ui.button("Timetable").clicked() {
-                            self.run_transit("departures");
-                        }
-                        if ui.button("Disruptions").clicked() {
-                            self.run_transit("disruptions");
+                        for (shown, label, operation) in [
+                            (gtfs, "Search stops", "stops"),
+                            (gtfs, "Timetable", "departures"),
+                            (live, "Live departures (Vienna)", "live"),
+                            (live, "Disruptions (Vienna)", "disruptions"),
+                            (!self.fleet.is_empty(), "Check connected servers", "status"),
+                        ] {
+                            if shown && ui.add_enabled(!self.transit_job.busy(), egui::Button::new(label)).clicked() {
+                                wanted = Some(operation);
+                            }
                         }
                     });
-                    ui.add_space(8.0);
+                    if let Some(operation) = wanted {
+                        self.run_transit(operation);
+                    }
+                    if let Some(id) = &self.selected_waypoint_id {
+                        ui.add_space(8.0);
+                        section_heading(ui, "Offline notes for the selected place");
+                        body_text(ui, &travelcraft_baedeker::transit_blob_for_sight(id));
+                    }                    ui.add_space(8.0);
                     egui::ScrollArea::vertical().show(ui, |ui| {
                         ui.label(
                             egui::RichText::new(&self.transit_report)
@@ -3474,7 +3514,9 @@ impl eframe::App for TravelCraftApp {
                     }
                 }
                 ActiveViewTab::LlmSettings => {
-                    connections_view::ui_connections(ui, &self.engine, &mut self.connections);
+                    if connections_view::ui_connections(ui, &self.engine, &mut self.connections) {
+                        self.fleet = FleetBases::load(&self.engine);
+                    }
                     settings_view::ui_llm_settings(ui, &mut self.settings, &mut self.chat_dock);
                 }
                 ActiveViewTab::Cartridges => {
@@ -3884,4 +3926,121 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Box::new(|_cc| Ok(Box::new(app))),
     )?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn app() -> Result<TravelCraftApp, Box<dyn std::error::Error>> {
+        let mut app = TravelCraftApp::with_engine(TravelCraftEngine::new_in_memory()?, None);
+        // No model scan: tests stay off the network.
+        app.settings.auto_scanned = true;
+        Ok(app)
+    }
+
+    /// Draws two frames without a window and returns every text on screen.
+    fn draw(app: &mut TravelCraftApp) -> String {
+        fn collect(shape: &egui::Shape, out: &mut String) {
+            match shape {
+                egui::Shape::Text(text) => {
+                    out.push_str(text.galley.text());
+                    out.push('\n');
+                }
+                egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| collect(s, out)),
+                _ => {}
+            }
+        }
+        let ctx = egui::Context::default();
+        let mut frame = eframe::Frame::_new_kittest();
+        let mut shown = String::new();
+        for _ in 0..2 {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(1360.0, 840.0),
+                )),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| eframe::App::ui(app, ui, &mut frame));
+            // Nothing paints here, so the font textures are not needed.
+            output.textures_delta.clear();
+            shown.clear();
+            for clipped in &output.shapes {
+                collect(&clipped.shape, &mut shown);
+            }
+        }
+        shown
+    }
+
+    /// Every tab except the street map, which loads tiles from the internet.
+    #[test]
+    fn every_tab_draws_in_both_themes() -> Result<(), Box<dyn std::error::Error>> {
+        let mut app = app()?;
+        for (tab, expected) in [
+            (ActiveViewTab::Kanban, "Done  (0)"),
+            (ActiveViewTab::Cartridges, "Cartridge"),
+            (ActiveViewTab::Notebook, "Notebook"),
+            (ActiveViewTab::ChronoMap, "Zoom"),
+            (ActiveViewTab::WaypointDetail, "Nihonbashi"),
+            (ActiveViewTab::SensoryAtmosphere, "Nihonbashi"),
+            (ActiveViewTab::RoutePlanner, "guide order"),
+            (ActiveViewTab::Itineraries, "Day 1"),
+            (ActiveViewTab::SightLens, "Identify"),
+            (ActiveViewTab::SightChat, "Grounded in: "),
+            (ActiveViewTab::Journal, "New reflection"),
+            (ActiveViewTab::Transit, "Offline notes only"),
+            (ActiveViewTab::Nearby, "Around "),
+            (ActiveViewTab::LlmSettings, "Connections (optional)"),
+        ] {
+            let name = format!("{tab:?}");
+            app.active_tab = tab;
+            for _ in 0..2 {
+                app.toggle_theme();
+                let shown = draw(&mut app);
+                assert!(
+                    shown.contains(expected),
+                    "{name}: no '{expected}' in\n{shown}"
+                );
+                for gone in ["14129", "10913", "Guest"] {
+                    assert!(!shown.contains(gone), "{name} shows '{gone}'");
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn every_dialog_draws() -> Result<(), Box<dyn std::error::Error>> {
+        let mut app = app()?;
+        app.active_tab = ActiveViewTab::Journal;
+        let plain = draw(&mut app).len();
+        let mut dialogs = vec![
+            ActiveDialog::CommandPalette,
+            ActiveDialog::KeyboardShortcuts,
+            ActiveDialog::LicensesNotices,
+            ActiveDialog::About,
+            ActiveDialog::Preferences,
+            ActiveDialog::ImportRegionPack,
+        ];
+        dialogs.extend(HelpCenterTab::ALL.map(ActiveDialog::HelpCenter));
+        for dialog in dialogs {
+            app.active_dialog = Some(dialog);
+            assert!(draw(&mut app).len() > plain + 40);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn publishing_is_offered_only_with_a_hub() -> Result<(), Box<dyn std::error::Error>> {
+        let app = app()?;
+        let url = |a: &TravelCraftApp| {
+            connections_view::ConnectionsState::url(&a.engine, INTEL_HUB_SETTING)
+        };
+        assert_eq!(url(&app), None);
+        app.engine
+            .setting_set(INTEL_HUB_SETTING, "http://hub.test")?;
+        assert_eq!(url(&app).as_deref(), Some("http://hub.test"));
+        Ok(())
+    }
 }

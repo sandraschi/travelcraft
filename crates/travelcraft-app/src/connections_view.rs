@@ -1,6 +1,7 @@
 //! Optional servers the person has connected. Empty means off: nothing is contacted.
 
 use eframe::egui;
+use travelcraft_core::fleet::{setting_key, COMPANIONS};
 use travelcraft_core::publish::INTEL_HUB_SETTING;
 use travelcraft_core::TravelCraftEngine;
 
@@ -24,6 +25,12 @@ impl ConnectionsState {
             local_default: "http://127.0.0.1:11027",
             value: String::new(),
         }];
+        rows.extend(COMPANIONS.iter().map(|c| Row {
+            key: setting_key(c.id),
+            label: format!("{} ({})", c.repo, c.role),
+            local_default: c.default_base,
+            value: String::new(),
+        }));
         for row in &mut rows {
             row.value = engine
                 .setting_get(&row.key)
@@ -47,7 +54,8 @@ impl ConnectionsState {
             .filter(|v| !v.is_empty())
     }
 
-    fn save(&mut self, engine: &TravelCraftEngine) {
+    /// Saves every row, or none when one of them is not an address. True when saved.
+    fn save(&mut self, engine: &TravelCraftEngine) -> bool {
         for row in &self.rows {
             let value = row.value.trim();
             if !value.is_empty() && !value.starts_with("http://") && !value.starts_with("https://")
@@ -56,20 +64,27 @@ impl ConnectionsState {
                     "Not saved: {} must start with http:// or https://",
                     row.label
                 );
-                return;
+                return false;
             }
         }
         for row in &self.rows {
             if let Err(e) = engine.setting_set(&row.key, row.value.trim()) {
                 self.note = format!("Not saved: {e}");
-                return;
+                return false;
             }
         }
         self.note = "Saved.".to_string();
+        true
     }
 }
 
-pub fn ui_connections(ui: &mut egui::Ui, engine: &TravelCraftEngine, state: &mut ConnectionsState) {
+/// Draws the section. Returns true when addresses were saved.
+pub fn ui_connections(
+    ui: &mut egui::Ui,
+    engine: &TravelCraftEngine,
+    state: &mut ConnectionsState,
+) -> bool {
+    let mut saved = false;
     egui::CollapsingHeader::new("Connections (optional)").show(ui, |ui| {
         ui.label("TravelCraft works without any of these. An empty field means off.");
         egui::Grid::new("travel_connections_grid")
@@ -87,7 +102,7 @@ pub fn ui_connections(ui: &mut egui::Ui, engine: &TravelCraftEngine, state: &mut
             });
         ui.horizontal(|ui| {
             if ui.button("Save connections").clicked() {
-                state.save(engine);
+                saved = state.save(engine);
             }
             if ui.button("Fill in local defaults").clicked() {
                 for row in &mut state.rows {
@@ -98,4 +113,34 @@ pub fn ui_connections(ui: &mut egui::Ui, engine: &TravelCraftEngine, state: &mut
             ui.label(&state.note);
         });
     });
+    saved
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ConnectionsState;
+    use travelcraft_core::publish::INTEL_HUB_SETTING;
+    use travelcraft_core::{TravelCraftEngine, TravelCraftError};
+
+    #[test]
+    fn one_bad_address_saves_nothing_and_empty_means_off() -> Result<(), TravelCraftError> {
+        let engine = TravelCraftEngine::new_in_memory()?;
+        let mut state = ConnectionsState::load(&engine);
+        assert_eq!(state.rows.len(), 7);
+        state.rows[0].value = "http://hub.test".to_string();
+        state.rows[1].value = "no-scheme".to_string();
+        assert!(!state.save(&engine));
+        assert_eq!(ConnectionsState::url(&engine, INTEL_HUB_SETTING), None);
+
+        state.rows[1].value = String::new();
+        assert!(state.save(&engine));
+        assert_eq!(
+            ConnectionsState::url(&engine, INTEL_HUB_SETTING).as_deref(),
+            Some("http://hub.test")
+        );
+        state.rows[0].value = "  ".to_string();
+        assert!(state.save(&engine));
+        assert_eq!(ConnectionsState::url(&engine, INTEL_HUB_SETTING), None);
+        Ok(())
+    }
 }

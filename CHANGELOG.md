@@ -9,6 +9,9 @@
 - The iPad page opens the place you tapped. Before, every place link showed Stephansdom.
 - The route optimizer really finds a shorter order (Japan 1491 km to 1070 km).
 - Removed the remaining third-party trademark from shown text.
+- Companion servers (transit, speech and others) are off until you save their address under LLM & Settings, Connections. If you used live transit before, press "Fill in local defaults" and save once.
+- Transit requests no longer freeze the window.
+- The trip board shows all four columns. Before, the first one filled the window.
 
 ## 0.3.0 (2026-12-15)
 

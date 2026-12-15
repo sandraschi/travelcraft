@@ -283,7 +283,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             };
             println!(
                 "{}",
-                serde_json::to_string_pretty(&travelcraft_core::fleet::transit(&req)?)?
+                serde_json::to_string_pretty(&travelcraft_core::fleet::transit(&engine, &req)?)?
             );
         }
         Commands::Serve { port } => {

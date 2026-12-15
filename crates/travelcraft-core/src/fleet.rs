@@ -5,7 +5,7 @@
 //! answer carries the offline transit blob with `source: offline`.
 //! Tests use [`FleetTransport`] and never open a socket.
 
-use crate::TravelCraftError;
+use crate::{TravelCraftEngine, TravelCraftError};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::time::Duration;
@@ -60,7 +60,7 @@ pub const COMPANIONS: &[Companion] = &[
     Companion {
         id: "speech",
         repo: "speech-mcp",
-        role: "Voice out (TTS wav on :10909)",
+        role: "Voice out (TTS wav)",
         default_base: "http://127.0.0.1:10909",
         health_path: "/health",
         env: "TRAVELCRAFT_SPEECH_URL",
@@ -75,70 +75,67 @@ pub const COMPANIONS: &[Companion] = &[
     },
 ];
 
-/// Bases used for one call. [`FleetBases::from_env`] honours overrides.
-/// Tests use [`FleetBases::defaults`] so a developer env var cannot redirect them.
-#[derive(Debug, Clone)]
+/// Settings key that holds the address of one companion.
+pub fn setting_key(id: &str) -> String {
+    format!("companion_{id}")
+}
+
+/// Addresses of the companions the person has connected. Nothing is contacted without one.
+#[derive(Debug, Clone, Default)]
 pub struct FleetBases {
-    pub gtfs: String,
-    pub publictransport: String,
-    pub japanophile: String,
-    pub vienna_life: String,
-    pub speech: String,
-    pub giscraft: String,
+    urls: Vec<(&'static str, String)>,
 }
 
 impl FleetBases {
-    pub fn defaults() -> Self {
-        Self::build(false)
+    /// No companion connected.
+    pub fn none() -> Self {
+        Self::default()
     }
 
-    pub fn from_env() -> Self {
-        Self::build(true)
+    /// Every companion at its usual localhost address.
+    pub fn local_defaults() -> Self {
+        Self::collect(|c| Some(c.default_base.to_string()))
     }
 
-    fn build(use_env: bool) -> Self {
+    /// The environment variable wins over the saved setting. With neither, the companion is off.
+    pub fn load(engine: &TravelCraftEngine) -> Self {
+        Self::load_with(engine, |name| std::env::var(name).ok())
+    }
+
+    fn load_with(engine: &TravelCraftEngine, env: impl Fn(&str) -> Option<String>) -> Self {
+        let given = |value: &String| !value.trim().is_empty();
+        Self::collect(|c| {
+            env(c.env)
+                .filter(given)
+                .or_else(|| engine.setting_get(&setting_key(c.id)).ok().flatten())
+                .filter(given)
+        })
+    }
+
+    fn collect(url: impl Fn(&Companion) -> Option<String>) -> Self {
         Self {
-            gtfs: base_of_id("gtfs", use_env),
-            publictransport: base_of_id("publictransport", use_env),
-            japanophile: base_of_id("japanophile", use_env),
-            vienna_life: base_of_id("vienna_life", use_env),
-            speech: base_of_id("speech", use_env),
-            giscraft: base_of_id("giscraft", use_env),
+            urls: COMPANIONS
+                .iter()
+                .filter_map(|c| {
+                    let url = url(c)?;
+                    Some((c.id, url.trim().trim_end_matches('/').to_string()))
+                })
+                .collect(),
         }
     }
 
-    fn of(&self, id: &str) -> &str {
-        match id {
-            "gtfs" => &self.gtfs,
-            "publictransport" => &self.publictransport,
-            "japanophile" => &self.japanophile,
-            "vienna_life" => &self.vienna_life,
-            "speech" => &self.speech,
-            "giscraft" => &self.giscraft,
-            _ => "",
-        }
+    /// Address of one companion, or `None` when it is off.
+    pub fn url(&self, id: &str) -> Option<&str> {
+        self.urls
+            .iter()
+            .find(|(known, _)| *known == id)
+            .map(|(_, url)| url.as_str())
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.urls.is_empty()
     }
 }
-
-fn base_of_id(id: &str, use_env: bool) -> String {
-    let Some(c) = COMPANIONS.iter().find(|c| c.id == id) else {
-        return String::new();
-    };
-    base_of(c, use_env)
-}
-
-fn base_of(c: &Companion, use_env: bool) -> String {
-    let raw = if use_env {
-        std::env::var(c.env)
-            .ok()
-            .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| c.default_base.to_string())
-    } else {
-        c.default_base.to_string()
-    };
-    raw.trim().trim_end_matches('/').to_string()
-}
-
 /// What the caller asked for. Empty strings are treated as absent.
 #[derive(Debug, Clone)]
 pub struct TransitRequest {
@@ -293,9 +290,12 @@ impl FleetTransport for HttpFleet {
     }
 }
 
-/// Live call. Reads companion URLs from the environment.
-pub fn transit(req: &TransitRequest) -> Result<TransitReport, TravelCraftError> {
-    transit_with(req, &HttpFleet::new()?, &FleetBases::from_env())
+/// Live call to the connected companions, see [`FleetBases::load`].
+pub fn transit(
+    engine: &TravelCraftEngine,
+    req: &TransitRequest,
+) -> Result<TransitReport, TravelCraftError> {
+    transit_with(req, &HttpFleet::new()?, &FleetBases::load(engine))
 }
 
 /// Same as [`transit`] with an explicit transport and bases (tests).
@@ -340,7 +340,17 @@ fn probe_all(transport: &dyn FleetTransport, bases: &FleetBases) -> Vec<Companio
     COMPANIONS
         .iter()
         .map(|c| {
-            let base = bases.of(c.id);
+            let Some(base) = bases.url(c.id) else {
+                return CompanionProbe {
+                    id: c.id.to_string(),
+                    repo: c.repo.to_string(),
+                    role: c.role.to_string(),
+                    url: String::new(),
+                    up: false,
+                    http_status: None,
+                    note: "not connected".to_string(),
+                };
+            };
             let url = format!("{base}{}", c.health_path);
             match transport.get(&url) {
                 Ok(r) if (200..300).contains(&r.status) => CompanionProbe {
@@ -381,12 +391,15 @@ fn stops_report(
     req: &TransitRequest,
     sight: &str,
 ) -> Result<TransitReport, TravelCraftError> {
+    let Some(gtfs) = bases.url("gtfs") else {
+        return Ok(not_connected("stops", sight, "gtfs-mcp"));
+    };
     let query = required_text(req.query.as_deref(), "query")?;
     let feed = ident_or(req.feed_id.as_deref(), "default", "feed_id")?;
     let limit = bound_limit(req.limit)?;
     let url = format!(
         "{}/v1/stops/search?feed_id={}&query={}&limit={limit}",
-        bases.gtfs,
+        gtfs,
         feed,
         encode(&query)
     );
@@ -441,12 +454,15 @@ fn departures_report(
     req: &TransitRequest,
     sight: &str,
 ) -> Result<TransitReport, TravelCraftError> {
+    let Some(gtfs) = bases.url("gtfs") else {
+        return Ok(not_connected("departures", sight, "gtfs-mcp"));
+    };
     let stop_id = required_ident(req.stop_id.as_deref(), "stop_id")?;
     let feed = ident_or(req.feed_id.as_deref(), "default", "feed_id")?;
     let limit = bound_limit(req.limit)?;
     let url = format!(
         "{}/v1/stops/{stop_id}/departures?feed_id={feed}&limit={limit}",
-        bases.gtfs
+        gtfs
     );
     let reply = match transport.get(&url) {
         Ok(r) => r,
@@ -481,6 +497,9 @@ fn live_report(
     req: &TransitRequest,
     sight: &str,
 ) -> Result<TransitReport, TravelCraftError> {
+    let Some(publictransport) = bases.url("publictransport") else {
+        return Ok(not_connected("live", sight, "publictransport-mcp"));
+    };
     let limit = bound_limit(req.limit)?;
     let rbl = match req.rbl.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         Some(_) => Some(required_ident(req.rbl.as_deref(), "rbl")?),
@@ -500,7 +519,7 @@ fn live_report(
         )
     } else {
         let query = required_text(req.query.as_deref(), "query")?;
-        let url = format!("{}/api/stops/major?city=vienna", bases.publictransport);
+        let url = format!("{publictransport}/api/stops/major?city=vienna");
         let reply = match transport.get(&url) {
             Ok(r) => r,
             Err(e) => return Ok(offline("live", sight, e.to_string())),
@@ -561,7 +580,7 @@ fn live_report(
 
     let url = format!(
         "{}/api/departures?rbl={}&city=vienna",
-        bases.publictransport,
+        publictransport,
         encode(&code)
     );
     let reply = match transport.get(&url) {
@@ -598,7 +617,10 @@ fn disruptions_report(
     bases: &FleetBases,
     sight: &str,
 ) -> Result<TransitReport, TravelCraftError> {
-    let url = format!("{}/api/disruptions", bases.publictransport);
+    let Some(publictransport) = bases.url("publictransport") else {
+        return Ok(not_connected("disruptions", sight, "publictransport-mcp"));
+    };
+    let url = format!("{publictransport}/api/disruptions");
     let reply = match transport.get(&url) {
         Ok(r) => r,
         Err(e) => return Ok(offline("disruptions", sight, e.to_string())),
@@ -649,6 +671,14 @@ fn disruptions_report(
         departures: Vec::new(),
         alerts,
     })
+}
+
+fn not_connected(operation: &str, sight: &str, server: &str) -> TransitReport {
+    offline(
+        operation,
+        sight,
+        format!("{server} is not connected. Add its address under Settings, Connections."),
+    )
 }
 
 fn offline(operation: &str, sight: &str, warning: String) -> TransitReport {
@@ -884,7 +914,7 @@ mod tests {
                 sight_id: Some("at_stephansdom".to_string()),
             },
             &transport,
-            &FleetBases::defaults(),
+            &FleetBases::local_defaults(),
         )?;
         assert!(report.online);
         assert_eq!(report.source, "fleet");
@@ -902,6 +932,79 @@ mod tests {
         Ok(())
     }
 
+    /// Remembers every URL it was asked for and answers with an empty list.
+    #[derive(Default)]
+    struct Recorder {
+        urls: std::cell::RefCell<Vec<String>>,
+    }
+
+    impl FleetTransport for Recorder {
+        fn get(&self, url: &str) -> Result<HttpReply, TravelCraftError> {
+            self.urls.borrow_mut().push(url.to_string());
+            Ok(HttpReply {
+                status: 200,
+                body: "{}".to_string(),
+            })
+        }
+    }
+
+    fn request(operation: &str) -> TransitRequest {
+        TransitRequest {
+            operation: operation.to_string(),
+            query: Some("Stephansplatz".to_string()),
+            stop_id: Some("at:49:1".to_string()),
+            rbl: None,
+            feed_id: None,
+            limit: None,
+            sight_id: Some("at_stephansdom".to_string()),
+        }
+    }
+
+    #[test]
+    fn nothing_configured_makes_no_requests() -> Result<(), TravelCraftError> {
+        let transport = Recorder::default();
+        for operation in ["stops", "departures", "live", "disruptions", "status"] {
+            let report = transit_with(&request(operation), &transport, &FleetBases::none())?;
+            assert!(!report.online, "{operation}");
+            assert!(report.offline_blob.is_some(), "{operation}");
+            if operation != "status" {
+                assert_eq!(report.source, "offline");
+                assert!(report.warning.unwrap_or_default().contains("not connected"));
+            }
+        }
+        assert!(transport.urls.borrow().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn configured_companion_is_called_and_no_other() -> Result<(), TravelCraftError> {
+        let engine = TravelCraftEngine::new_in_memory()?;
+        engine.setting_set(&setting_key("publictransport"), " http://pt.test/ ")?;
+        let bases = FleetBases::load_with(&engine, |_| None);
+        let transport = Recorder::default();
+        for operation in ["live", "stops", "status"] {
+            transit_with(&request(operation), &transport, &bases)?;
+        }
+        let urls = transport.urls.borrow();
+        assert!(!urls.is_empty());
+        assert!(
+            urls.iter().all(|u| u.starts_with("http://pt.test/api/")),
+            "{urls:?}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn environment_wins_over_the_saved_setting() -> Result<(), TravelCraftError> {
+        let engine = TravelCraftEngine::new_in_memory()?;
+        engine.setting_set(&setting_key("gtfs"), "http://saved.test")?;
+        let bases = FleetBases::load_with(&engine, |name| {
+            (name == "TRAVELCRAFT_GTFS_URL").then(|| "http://env.test".to_string())
+        });
+        assert_eq!(bases.url("gtfs"), Some("http://env.test"));
+        assert_eq!(bases.url("speech"), None);
+        Ok(())
+    }
     #[test]
     fn stops_parse_gtfs_array() -> Result<(), TravelCraftError> {
         let transport = Scripted {
@@ -924,7 +1027,7 @@ mod tests {
                 sight_id: None,
             },
             &transport,
-            &FleetBases::defaults(),
+            &FleetBases::local_defaults(),
         )?;
         assert!(report.online);
         assert_eq!(report.stops.len(), 1);
@@ -949,7 +1052,7 @@ mod tests {
                 sight_id: None,
             },
             &Scripted { hits: vec![] },
-            &FleetBases::defaults(),
+            &FleetBases::local_defaults(),
         );
         assert!(bad.is_err());
 
@@ -973,7 +1076,7 @@ mod tests {
                 sight_id: None,
             },
             &transport,
-            &FleetBases::defaults(),
+            &FleetBases::local_defaults(),
         )?;
         assert_eq!(report.departures.len(), 1);
         assert_eq!(
@@ -1015,7 +1118,7 @@ mod tests {
                 sight_id: Some("at_stephansdom".to_string()),
             },
             &transport,
-            &FleetBases::defaults(),
+            &FleetBases::local_defaults(),
         )?;
         assert!(report.online);
         assert_eq!(report.source, "publictransport");
@@ -1047,7 +1150,7 @@ mod tests {
                 sight_id: Some("at_stephansdom".to_string()),
             },
             &transport,
-            &FleetBases::defaults(),
+            &FleetBases::local_defaults(),
         )?;
         assert!(!report.online);
         assert_eq!(report.source, "offline");
@@ -1074,7 +1177,7 @@ mod tests {
                 sight_id: None,
             },
             &transport,
-            &FleetBases::defaults(),
+            &FleetBases::local_defaults(),
         )?;
         assert_eq!(report.alerts.len(), 1);
         let title = report
@@ -1092,7 +1195,7 @@ mod tests {
 
     #[test]
     fn unknown_operation_and_bad_limit_are_invalid() {
-        let bases = FleetBases::defaults();
+        let bases = FleetBases::local_defaults();
         let transport = Scripted { hits: vec![] };
         let bad_op = transit_with(
             &TransitRequest {

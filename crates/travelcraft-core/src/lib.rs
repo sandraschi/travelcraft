@@ -515,7 +515,7 @@ impl TravelCraftEngine {
             .map(|v| v.len())
             .unwrap_or(0);
         format!(
-            "MAP qgiscraft Z{zoom} tile {}/{}/{} ({lat:.5},{lon:.5}) OSM: {url} | scale {scale_m:.0}m = {scale_px:.0}px ({mpp:.1} m/px) | Z8 tiles in bbox: {nearby}. Offline vector fallback + live tiles via qgiscraft :11254.",
+            "MAP Z{zoom} tile {}/{}/{} ({lat:.5},{lon:.5}) OSM: {url} | scale {scale_m:.0}m = {scale_px:.0}px ({mpp:.1} m/px) | Z8 tiles in bbox: {nearby}. Map data (c) OpenStreetMap contributors.",
             tile.x, tile.y, tile.z
         )
     }

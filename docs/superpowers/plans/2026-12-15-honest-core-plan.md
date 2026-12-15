@@ -2,7 +2,14 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** PROPOSED 2026-12-15. No code written. Waiting for Sandra's go.
+**Status:** Phase 1 and Task 12 done 2026-12-15, waiting for Sandra's review before Phase 2. The check boxes below are left as written; git log has the commits.
+
+**Changes while building Phase 1:**
+- `order_stops` and real route ordering moved from Task 11 into Task 4, so the optimizer label became true instead of being renamed twice. Task 11 keeps the itinerary display and the cartridge route.
+- Tasks 2 and 3 share one commit, because both touch the same menu code.
+- Task 4 also covers MCP, chat dock and photo capture, which assumed Stephansdom or the Caravaggio too.
+- Added `cargo xtask names`, a test that the documents list every MCP tool, and headless tests that draw every tab and dialog.
+- `cargo deny` still fails on `zip` 7.4.0 from giscraft. The gate is `cargo xtask ci` with `XTASK_CI_SKIP=deny` until giscraft is fixed.
 
 **Goal:** Every control in TravelCraft does what it says, every installed place works in every feature, and the planner produces days a person could actually travel.
 
@@ -213,7 +220,11 @@ New table `cartridge_origins(cartridge_id TEXT PRIMARY KEY, shipped_payload TEXT
 
 Lookup order: exact id, country code, title (case-insensitive), then aliases (`austria`, `japan`, `wien`, `vienna`, `tokyo`). More than one match gives `Invalid` with the candidate ids.
 
+Trip cities: Tokyo, Kyoto, London, Paris and Berlin. Berlin is new and needs a country cartridge as well: `germany_country_cartridge()` with id `de` and `berlin_city_cartridge()` with id `de-berlin`, in `packs_germany.rs`. Kyoto, London and Paris exist with 5, 4 and 3 waypoints and grow to the Tokyo level. If this makes the task too large, split it: lookup plus Vienna and Tokyo first, then one commit per city.
+
 Content rules:
+- Same floor for all trip cities: 10 waypoints in 4 zones, 8 places to eat, transit from the airport, and a phrasebook.
+- Events carry dates and go stale, so each one needs `start_date`, `end_date` and `source_url`. Past ones are not shown.
 - Keep existing ids (`at_stephansdom`, `jp_nihonbashi`, ...), so journal entries still match.
 - Extents: Vienna 48.12 to 48.33 N, 16.18 to 16.58 E. Tokyo 35.53 to 35.82 N, 139.60 to 139.92 E.
 - First move over what the catalogue already has, including cafes and restaurants with addresses from the knowledge trees.
@@ -225,7 +236,7 @@ Content rules:
   - `resolve_unknown_is_not_found`: `Atlantis`.
   - `ambiguous_title_lists_ids`: a user cartridge titled `Vienna` with id `my-vienna`; the error contains `at-vienna` and `my-vienna`.
   - `builtin_cities_are_inside_their_bbox`, for every city cartridge.
-  - `vienna_and_tokyo_meet_the_content_floor`: waypoint and zone counts above.
+  - `trip_cities_meet_the_content_floor`: the counts above for Vienna, Tokyo, Kyoto, London, Paris and Berlin.
 - [ ] **Step 2:** Run them. Expected: FAIL.
 - [ ] **Step 3:** Implement. `list_countries`, `get_country` and `get_knowledge_tree` read cartridges and keep their response shape. A country without a curated route gets one route named "Highlights" from its waypoints. A cartridge without a knowledge tree returns `not_found`.
 - [ ] **Step 4:** Run the gates. Commit `feat(places): vienna and tokyo cartridges, one place lookup`.
@@ -336,8 +347,8 @@ Phase 1, review, Phase 2, review, Phase 3, review. Tasks 2 and 3 can swap. Every
 
 Final check before calling it done: fresh clone into a temp folder, `cargo xtask ci`, `--smoke`, an MCP stdio probe that plans `IT`, `at-vienna` and `Atlantis`, and a copy of Sandra's real database opened by the new build with journal, board and cartridge counts compared before and after.
 
-## Decisions for Sandra
+## Decided by Sandra, 2026-12-15
 
-1. Remove Undo, Redo, Cut, Copy, Paste and Select All from the menu until they work, against the menu bar standard. Proposed: yes.
-2. Remove the login. Proposed: yes.
-3. Storytold beta or a real trip first. This plan serves both. For a trip, the place you are going to gets its content in Task 7, next to Vienna and Tokyo.
+1. Undo, Redo, Cut, Copy, Paste and Select All leave the menu until they work.
+2. The login goes.
+3. Beta first, so Task 12 moved ahead of Phase 2. Also trips to Tokyo, Kyoto, London, Paris and Berlin, see Task 7.

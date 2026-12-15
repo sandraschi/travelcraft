@@ -94,7 +94,7 @@ pub fn show(
     egui::ScrollArea::horizontal()
         .id_salt("kanban-board")
         .show(ui, |ui| {
-            ui.horizontal(|ui| {
+            ui.horizontal_top(|ui| {
                 ui.set_min_height(height);
                 for column in kanban::KANBAN_COLUMNS {
                     let frame = egui::Frame::new()
@@ -103,31 +103,37 @@ pub fn show(
                         .corner_radius(egui::CornerRadius::same(6))
                         .inner_margin(egui::Margin::same(8));
                     let (_zone, dropped) = ui.dnd_drop_zone::<String, _>(frame, |ui| {
-                        ui.set_min_width(240.0);
-                        ui.set_min_height(height - 12.0);
-                        let count = cards.iter().filter(|c| c.column_id == column).count();
-                        ui.label(
-                            egui::RichText::new(format!(
-                                "{}  ({count})",
-                                kanban::column_label(column)
-                            ))
-                            .strong()
-                            .size(16.0)
-                            .color(INK),
-                        );
-                        egui::ScrollArea::vertical()
-                            .id_salt(("kanban-col", column))
-                            .max_height(height - 48.0)
-                            .show(ui, |ui| {
-                                let mut any = false;
-                                for card in cards.iter().filter(|c| c.column_id == column) {
-                                    any = true;
-                                    draw_card(ui, card, &mut act, &mut jump);
-                                }
-                                if !any {
-                                    ui.label(egui::RichText::new("Drop a card here").color(GOLD));
-                                }
-                            });
+                        // The board is a row, so a column has to ask for its own top-down layout.
+                        ui.vertical(|ui| {
+                            // Without a maximum the first column fills the window and hides the rest.
+                            ui.set_width(240.0);
+                            ui.set_min_height(height - 12.0);
+                            let count = cards.iter().filter(|c| c.column_id == column).count();
+                            ui.label(
+                                egui::RichText::new(format!(
+                                    "{}  ({count})",
+                                    kanban::column_label(column)
+                                ))
+                                .strong()
+                                .size(16.0)
+                                .color(INK),
+                            );
+                            egui::ScrollArea::vertical()
+                                .id_salt(("kanban-col", column))
+                                .max_height(height - 48.0)
+                                .show(ui, |ui| {
+                                    let mut any = false;
+                                    for card in cards.iter().filter(|c| c.column_id == column) {
+                                        any = true;
+                                        draw_card(ui, card, &mut act, &mut jump);
+                                    }
+                                    if !any {
+                                        ui.label(
+                                            egui::RichText::new("Drop a card here").color(GOLD),
+                                        );
+                                    }
+                                });
+                        });
                     });
                     if act.is_none() {
                         if let Some(payload) = dropped {

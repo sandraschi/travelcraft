@@ -26,6 +26,7 @@ Features:
 - **SightLens Camera**: Point laptop at Stephansdom and click Identify, or load an Immich export. Offline GPS + hint matching (Stephansdom, KHM Caravaggio Rosenkranzmadonna, Klimt Kiss, Bruegel Tower) renders a beautiful dossier and logs it with GPS source.
 - **Sight Chat (text + voice)**: After identifying the Caravaggio, ask anything. Grounded in info blob + qgiscraft map blob + GTFS transit blob; online via Ollama `:11434` when reachable, else OFFLINE BLOB extractive answer. Voice out via Windows SAPI Speak or speech-mcp `:10909` TTS wav.
 - **Maps + Transit**: qgiscraft slippy tiles (`:11254`) plus a preloaded Wiener Linien/JR snapshot. Live schedules via gtfs-mcp `:10913` and Vienna departures via publictransport-mcp `:11170` (`travel_transit`, Transit tab). Companion status also covers japanophile-mcp and vienna-life-assistant.
+- **Companion servers are optional**: TravelCraft contacts none until you save an address under LLM & Settings, Connections ("Fill in local defaults" enters the usual ones), or set the matching `TRAVELCRAFT_*_URL`. Same for the Intel Hub in the app.
 - **High-Contrast Map**: Mouse-wheel zoom + drag pan, large type, ink/paper palette.
 - **MCP server**: stdio only. It opens no port.
 - **Cartridges**: Offline guides for Austria, Japan, Italy, the UK and France, and for Salzburg, Kyoto, Venice, London and Paris (Cartridges tab, `travel_cartridge`). Route, itinerary, map and trip board use only Austria and Japan so far.
@@ -62,7 +63,7 @@ Travelcraft is an offline, agent-native travel primer. The point is not a better
 | "What am I looking at near Stephansplatz?" | `travel_identify_sight` | Sight dossier from the offline catalogue |
 | "How do I get to the Caravaggio in the KHM?" | `travel_sight_chat` | Grounded answer plus map and the offline transit snapshot |
 | "Next trams at Stephansplatz" | `travel_transit` (`live`) | Live Vienna departures from publictransport-mcp when it is running, otherwise the offline blob |
-| "Which fleet transit servers are up?" | `travel_transit` (`status`) | Up or down for gtfs, publictransport, japanophile, vienna-life, speech, giscraft |
+| "Which fleet transit servers are up?" | `travel_transit` (`status`) | Not connected, up or down for gtfs, publictransport, japanophile, vienna-life, speech, giscraft |
 | "I photographed the Klimt Kiss, log it" | `travel_sightlens_capture` | Identification plus a durable journal entry |
 | "Log: Cafe Berg, rain, Melange" | `travel_journal_add` | Saved entry id |
 | "Show my last 10 journal entries" | `travel_journal_list` | Entries, newest first |

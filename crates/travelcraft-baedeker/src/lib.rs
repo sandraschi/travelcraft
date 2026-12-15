@@ -1474,16 +1474,16 @@ impl BaedekerCatalog {
 /// Full live departures: gtfs-mcp backend :10913.
 pub fn transit_blob_for_sight(sight_id: &str) -> String {
     match sight_id {
-        s if s.contains("stephansdom") => "TRANSIT Stephansdom/Stephansplatz (1010 Wien): U1+U3 Stephansplatz (elevators), buses 1A/2A Singerstrasse, trams 1/2/D Kaeerntner Ring (5 min walk). Day ticket EUR 8. Live: gtfs-mcp :10913 /v1/stops/search?q=Stephansplatz.".to_string(),
-        s if s.contains("khm") || s.contains("caravaggio") || s.contains("bruegel") || s.contains("rosenkranz") || s.contains("david") => "TRANSIT KHM/Maria-Theresien-Platz (1010 Wien): U3 Volkstheater, trams D/1/2/71 Burgring, U2 Museumsquartier. Dome cafe break. Live: gtfs-mcp :10913 stops near 48.2039,16.3619.".to_string(),
-        s if s.contains("belvedere") || s.contains("kuss") || s.contains("klimt") => "TRANSIT Belvedere (1030 Wien): tram D/71 + S Hauptbahnhof, bus 69A. Gardens free dawn-dusk. Live: gtfs-mcp :10913 stops near 48.1915,16.3809.".to_string(),
-        s if s.contains("schoenbrunn") => "TRANSIT Schoenbrunn (1130 Wien): U4 Schoenbrunn/Hietzing, trams 10/58, bus 10A. Live: gtfs-mcp :10913 stops near 48.1858,16.3122.".to_string(),
-        s if s.contains("hofburg") => "TRANSIT Hofburg/Heldenplatz: U3 Herrengasse, trams D/1/2/71 Burgring, bus 2A. Combine with KHM across Ring. Live: gtfs-mcp :10913.".to_string(),
-        s if s.contains("kaffeehaus") || s.contains("berg") => "TRANSIT Cafe Berg/Alsergrund: U4 Friedensbruecke, trams D/5/33 Julius-Tandler-Platz. Live: gtfs-mcp :10913.".to_string(),
+        s if s.contains("stephansdom") => "TRANSIT Stephansdom/Stephansplatz (1010 Wien): U1+U3 Stephansplatz (elevators), buses 1A/2A Singerstrasse, trams 1/2/D Kaeerntner Ring (5 min walk). Day ticket EUR 8.".to_string(),
+        s if s.contains("khm") || s.contains("caravaggio") || s.contains("bruegel") || s.contains("rosenkranz") || s.contains("david") => "TRANSIT KHM/Maria-Theresien-Platz (1010 Wien): U3 Volkstheater, trams D/1/2/71 Burgring, U2 Museumsquartier. Dome cafe break.".to_string(),
+        s if s.contains("belvedere") || s.contains("kuss") || s.contains("klimt") => "TRANSIT Belvedere (1030 Wien): tram D/71 + S Hauptbahnhof, bus 69A. Gardens free dawn-dusk.".to_string(),
+        s if s.contains("schoenbrunn") => "TRANSIT Schoenbrunn (1130 Wien): U4 Schoenbrunn/Hietzing, trams 10/58, bus 10A.".to_string(),
+        s if s.contains("hofburg") => "TRANSIT Hofburg/Heldenplatz: U3 Herrengasse, trams D/1/2/71 Burgring, bus 2A. Combine with KHM across Ring.".to_string(),
+        s if s.contains("kaffeehaus") || s.contains("berg") => "TRANSIT Cafe Berg/Alsergrund: U4 Friedensbruecke, trams D/5/33 Julius-Tandler-Platz.".to_string(),
         s if s.contains("hallstatt") => "TRANSIT Hallstatt: OBB rail Attnang-Puchheim + ferry across lake, bus 543/544. Salt mine funicular. Live: OBB Scotty (no GTFS in blob).".to_string(),
         s if s.contains("wachau") => "TRANSIT Wachau: OBB Krems/Melk, Danube bike 39km, DDSG boat Apr-Oct. Live: OBB.".to_string(),
         s if s.starts_with("jp_") => "TRANSIT Japan hub: JR Pass 7/14/21d, IC Suica/Pasmo, Hyperdia. Nihonbashi: Ginza/Tozai/Hanzomon Mitsukoshimae. Fushimi Inari: JR Nara line Inari. Nara: JR/Kintetsu Nara. Osaka: Midosuji Namba. Hiroshima: JR tram. Kanazawa: Hokuriku Shinkansen. Nikko: Tobu from Asakusa.".to_string(),
-        _ => "TRANSIT: Vienna day ticket EUR 8 (Wiener Linien U1/U2/U3/U4, D/1/2/71). Japan: JR Pass + IC. Live departures: gtfs-mcp :10913.".to_string(),
+        _ => "TRANSIT: Vienna day ticket EUR 8 (Wiener Linien U1/U2/U3/U4, D/1/2/71). Japan: JR Pass + IC.".to_string(),
     }
 }
 

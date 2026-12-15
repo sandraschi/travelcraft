@@ -21,7 +21,7 @@ TravelCraft already has the right architectural bone (`CARTRIDGE_AND_NOTEBOOK_SP
   - Created `docs/feature-names.md` documenting the naming audit (internal `travelcraft-baedeker` crate symbol noted as residual internal only).
 - [ ] **Decouple personal Vienna/fleet companions**
   - Move Austria, Japan, and Venice out of hardcoded `TravelCity::{Vienna, Tokyo}` into standard bundled `.tcpack.json` reference cartridges (loaded through the exact same BYOC pipeline as user cartridges).
-  - Remove hardcoded localhost fleet companion status (`gtfs-mcp :10913`, `publictransport-mcp :11170`, `speech-mcp :10909`, `japanophile-mcp`, `vienna-life-assistant`, `FastMCP :14129`) from the default UI; keep MCP on stdio only and optional external integrations behind user-configured settings.
+  - [x] (2026-12-15) Remove hardcoded localhost fleet companion status (`gtfs-mcp :10913`, `publictransport-mcp :11170`, `speech-mcp :10909`, `japanophile-mcp`, `vienna-life-assistant`, `FastMCP :14129`) from the default UI; keep MCP on stdio only and optional external integrations behind user-configured settings.
 - [ ] **Legal & governance files**
   - [x] `LICENSE-MIT` and `LICENSE-APACHE` present.
   - [x] Add `NOTICE` (explicit non-affiliation disclaimer + OpenStreetMap ODbL attribution notice).
