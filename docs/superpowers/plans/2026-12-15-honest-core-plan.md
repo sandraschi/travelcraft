@@ -312,6 +312,24 @@ Algorithm:
 
 ---
 
+### Task 12: Companion servers become opt-in
+
+Independent of the other tasks; can move ahead of Phase 2 if the beta comes first. Source: P0 in `docs/STORYTOLD_BETA_TODO.md` and item 2 in `HANDOVER.md`.
+
+**Files:** Modify `crates/travelcraft-core/src/fleet.rs`, app `main.rs`, `settings_view.rs`, mcp `main.rs`, `cli.rs`, `docs/TOOLS.md`.
+
+**Produces:** `FleetBases` with `Option<String>` per companion; `FleetBases::load(engine: &TravelCraftEngine) -> Self`, where an environment variable wins over a saved setting and neither means `None`.
+
+- [ ] **Step 1: Write failing tests** with the fake `FleetTransport`:
+  - `nothing_configured_makes_no_requests`: `live` returns `source == "offline"` and the fake records 0 calls.
+  - `configured_companion_is_called`: with only the publictransport URL set, `live` makes calls to that URL only.
+- [ ] **Step 2:** Run `cargo test -p travelcraft-core fleet`. Expected: FAIL, the localhost defaults are called.
+- [ ] **Step 3:** Implement. Settings gets one field per companion, with a "Use local defaults" button that fills in today's URLs.
+- [ ] **Step 4:** With nothing configured, hide the Transit tab's live buttons and the speech-mcp button, and drop port numbers from the default UI text. The offline transit notes stay visible.
+- [ ] **Step 5:** Run the gates. Commit `feat(fleet): companion servers are opt-in`.
+
+---
+
 ## Order and checkpoints
 
 Phase 1, review, Phase 2, review, Phase 3, review. Tasks 2 and 3 can swap. Everything in Phase 3 depends on Task 7.
