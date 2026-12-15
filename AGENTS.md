@@ -17,7 +17,7 @@ so tools that write files must emit LF. After bulk writes, check:
 |---|---|---|
 | `travelcraft-baedeker` | data | Editions (JP, AT), knowledge trees, itineraries, sight catalogue, chat grounding text |
 | `travelcraft-core` | L1 | `TravelCraftEngine`: routing, itineraries, SightLens, durable SQLite state (journal, chat log, settings) via rusqlite. Uses giscraft-core |
-| `travelcraft-mcp` | L2 | `travelcraft-mcp` binary: MCP 2026-07-28 stdio server, 14 tools (docs/TOOLS.md) |
+| `travelcraft-mcp` | L2 | `travelcraft-mcp` binary: MCP 2026-07-28 stdio server, 20 tools (docs/TOOLS.md) |
 | `travelcraft-app` | L3 | `travelcraft` egui desktop app and `travelcraft-cli` (clap) |
 
 Sibling path dependency: `../giscraft` (giscraft-core, formerly qgiscraft). Renaming or moving it breaks the build here.
@@ -29,11 +29,14 @@ not yet a shared `Command` bus.
 ## Rules
 
 - Workspace lints deny `unwrap_used`, `expect_used`, `panic`, `unimplemented`, `todo`.
-  Baedeker, core and mcp opt in. `travelcraft-app` does not yet (it has unwrap and expect
-  debt); do not add new ones there, and do not opt other crates out.
+  Every crate opts in. Do not opt any out.
 - stdout of `travelcraft-mcp` is 100% JSON-RPC. Logs go to stderr. A stray `println!` breaks hosts.
 - Errors are `{success:false,error,error_type}`. No silent fallbacks to a different sight.
 - Treat tool arguments as hostile: validate, bound, no direct slice indexing.
+- No control that only claims success. A button or menu item acts, or it does not exist.
+  `cargo xtask fake-ui` enforces this in CI.
+- An unknown place, sight or country is an error. Never answer with a default one.
+- "Baedeker" is a live trademark: internal symbols only, never in shown text (`cargo xtask names`).
 - No stubs presented as features. Say what the catalogue lacks; do not invent sights.
 - Mock data must be labelled. Offline demo geocoder output is labelled `demo`.
 - Secrets: never read, print, log, store or ask for an API key value.
@@ -42,13 +45,13 @@ not yet a shared `Command` bus.
 - Realistic AI-assisted timelines (days, not weeks) in all docs.
 - Offline first: nothing in the core path may require a network or a running service. Two tools are opt-in and labelled online: `travel_nearby` (Overpass, cached in SQLite, stale fallback) and `travel_transit` (local companions only: gtfs-mcp, publictransport-mcp, plus status probes for japanophile-mcp, vienna-life-assistant, speech-mcp, and giscraft). When a companion is down, `travel_transit` returns the offline transit blob with `source: offline`. Tests must never hit the network by default: use a fake `OverpassTransport` or `FleetTransport`.
 - Durable state: anything the user would be annoyed to lose (journal, chat history, settings) goes through the engine into the SQLite file, never only into UI memory or a process-local Vec. SQL is parameterised, never formatted. Opening the database must fail loudly; the MCP server and CLI never fall back to memory. `new_in_memory` is for tests and `--smoke` only. Journal ids come from `new_entry_id`, never from a counter or a length.
-- Known debt: `cargo clippy --workspace` fails on dead tile-map code in `travelcraft-app` (unused map fields, `focus_selected`, `section_heading`, `epoch_color`). Fix or delete it; do not `allow(dead_code)` it away.
+- Known debt: `cargo deny check` fails on eight advisories for `zip` 7.4.0, pulled in by giscraft-core through gtfs-structures. Fix it in giscraft; do not add ignores here.
 
 ## Gates (all green before commit)
 
 `just fmt-check`, `just check` (clippy `-D warnings`), `just test`, `just build-release`,
 then a stdio probe of `travelcraft-mcp` (`initialize`, `tools/list`, one `tools/call`).
-`just ci` runs the first three. Update the `CHANGELOG.md` checkpoint line. Commit `Cargo.lock`.
+`just ci` runs the first three; `cargo xtask ci` adds fake-ui, names, assets, layers, wasm and deny. Update the `CHANGELOG.md` checkpoint line. Commit `Cargo.lock`.
 No `*.bak`, `*.exe`, `dist/` or `target/` in `git status`.
 
 ## Git and branch hygiene

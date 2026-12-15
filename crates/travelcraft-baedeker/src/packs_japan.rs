@@ -173,7 +173,7 @@ pub fn kyoto_city_cartridge() -> Cartridge {
         country_code: "JP".to_string(),
         title: "Kyoto".to_string(),
         subtitle: "Imperial Capital - Temples, Machiya Lanes & Autumn Maples".to_string(),
-        description: "Offline Baedeker city cartridge for Kyoto: 6 historic districts, chrono-waypoints, Zen gardens & interiors, tiered ryokans/hotels and dining, rail-first transit against bus gridlock, and Nov 2026 autumn night illuminations.".to_string(),
+        description: "Offline city cartridge for Kyoto: 6 historic districts, chrono-waypoints, Zen gardens & interiors, tiered ryokans/hotels and dining, rail-first transit against bus gridlock, and Nov 2026 autumn night illuminations.".to_string(),
         version: "1.0.0".to_string(),
         schema_version: CARTRIDGE_SCHEMA_VERSION,
         currency: String::new(), // inherited from `jp`

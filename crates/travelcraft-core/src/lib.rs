@@ -1,6 +1,6 @@
 //! TravelCraft Core Engine
 //!
-//! Integrates Baedeker 2030 chrono-cartography, offline vector tiles,
+//! Integrates chrono-cartography, offline vector tiles,
 //! and a durable travel journal (SQLite, WAL, synchronous=FULL).
 
 pub mod cartridges;

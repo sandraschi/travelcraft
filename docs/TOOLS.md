@@ -13,17 +13,23 @@ fall back to memory.
 | `travel_status` | none | editions, persistence flag, db path, journal count, vendored source list |
 | `travel_countries` | none | all country editions (large, about 14 KB) |
 | `travel_inspect` | `country` (AT, JP) | one edition: waypoints, atmosphere, curated routes |
-| `travel_knowledge_tree` | `country` | primer topic tree (large, about 18 KB for JP) |
-| `travel_plan_route` | `country` | chrono-optimised route: legs, distance, hours, carbon, map tiles |
+| `travel_knowledge_tree` | `country` (AT, JP; others are `not_found`) | primer topic tree (large, about 18 KB for JP) |
+| `travel_plan_route` | `country` | the stops in a shorter order starting at the first, `total_distance_km`, `curated_distance_km` (guide order), hours, carbon, `assumptions` |
 | `travel_itinerary` | `country`, `days` (1, 2, 3, 5, 7, 14; default 3) | day-by-day plan |
-| `travel_identify_sight` | `lat`, `lon`, `hint` (all optional) | sight or artwork from the offline catalogue |
-| `travel_sight_chat` | `question`; optional `about`, `lat`, `lon` | offline answer plus system prompt, map blob, transit blob |
-| `travel_sightlens_capture` | `photo`; optional `gps_source`, `lat`, `lon`, `hint` | identification plus a durable journal entry |
+| `travel_identify_sight` | `lat` and `lon`, or `hint`, or all three; none is an `invalid` error | sight or artwork from the offline catalogue |
+| `travel_sight_chat` | `question`, and `about` (hint, sight id or name) or `lat` and `lon` | offline answer plus system prompt, map blob, transit blob |
+| `travel_sightlens_capture` | `photo`, and `hint` or `lat` and `lon`; optional `gps_source` | identification plus a durable journal entry; no position is recorded when none was given |
 | `travel_journal_add` | `reflection`; optional `sensory_notes`, `waypoint_id`, `photo`, `lat`, `lon`, `gps_source` | new entry id; text capped at 16000 chars |
 | `travel_journal_list` | optional `limit` (1 to 1000, default 20) | entries, newest first |
 | `travel_geocode` | `query` | offline demo geocoder hit (giscraft-core); echoes the query at a fixed Wien point, not a place index |
 | `travel_nearby` | `category` or `key`+`value`; `lat`+`lon` or `place` (major AT/JP city); optional `radius_m` (50 to 5000, default 1500), `limit` (1 to 50, default 15), `refresh` | **online, opt-in.** Places from OpenStreetMap via Overpass, nearest first, with OSM and edit links, raw opening_hours, `missing_tags`, ODbL attribution, and `source` (overpass, cache, stale_cache) |
 | `travel_transit` | `operation` (`status`, `stops`, `departures`, `live`, `disruptions`); optional `query`, `stop_id`, `rbl`, `feed_id` (default `default`), `limit` (1 to 20, default 8), `sight_id` | **online, opt-in, localhost only.** `stops` and `departures` call gtfs-mcp `:10913`. `live` and `disruptions` call publictransport-mcp `:11170` (Vienna). `status` also probes japanophile-mcp `:11193`, vienna-life-assistant `:10922`, speech-mcp `:10909`, and giscraft `:11254`. If the needed companion is down, `source` is `offline` and `offline_blob` is the curated transit note. |
+| `travel_cartridge` | `operation` (`list`, `get`, `resolve`, `create`, `update`, `delete`, `import`, `export`, `seed_venice`, `seed_japan`, `seed_all`, `tile_plan`, `item_upsert`, `item_remove`) plus the fields each one needs | offline country and city guides; a city inherits from its country. Seeding replaces your edits to the built-in ones |
+| `travel_trip` | `operation` (`list`, `get`, `create`, `update`, `delete`, `export_markdown`) | trips and a Markdown travelogue |
+| `travel_notebook` | `operation` (`add`, `get`, `update`, `delete`, `query`) | notes, filtered by trip, city or country |
+| `travel_lens` | `operation` (`status`, `identify`); `photo_path` for `identify` | what a photo shows, from a local Ollama vision model, matched against a cartridge |
+| `travel_translate` | `operation` (`phrases`, `translate`) | offline phrasebook entries, or a translation by a local Ollama model |
+| `travelcraft_skill_read` | `name` | one bundled skill text |
 
 Network: `travel_nearby` calls public Overpass mirrors. `travel_transit` calls only the local companion URLs above (override with `TRAVELCRAFT_GTFS_URL`, `TRAVELCRAFT_PT_URL`, `TRAVELCRAFT_JAPANOPHILE_URL`, `TRAVELCRAFT_VIENNA_LIFE_URL`, `TRAVELCRAFT_SPEECH_URL`, `TRAVELCRAFT_GISCRAFT_URL`). Categories: bicycle_repair, bicycle_rental, pharmacy, doctors, hospital, atm, cafe, restaurant, bakery, supermarket, toilets, drinking_water, ev_charging, post_office, museum, viewpoint, hotel, train_station; or any fenced OSM key and value. No raw Overpass QL is accepted. OSM text is untrusted data: control characters are stripped and fields capped at 200 chars. Answers are cached 24 h in the database; if the live query fails, the last cached answer comes back with `stale: true` and a warning, and with no cache the call fails with `error_type: offline`. Public mirrors are tried in order (overpass.openstreetmap.fr, overpass-api.de, kumi.systems, private.coffee); `TRAVELCRAFT_OVERPASS_URL` pins one endpoint. `truncated: true` means Overpass hit the 300-element fetch cap, so shrink the radius. Opening hours are returned raw and never evaluated.
 

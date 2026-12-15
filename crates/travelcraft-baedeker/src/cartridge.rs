@@ -518,7 +518,7 @@ pub fn italy_country_cartridge() -> Cartridge {
         parent_id: None,
         country_code: "IT".to_string(),
         title: "Italy".to_string(),
-        subtitle: "Baedeker Country Cartridge - Survival, Rail & Culture".to_string(),
+        subtitle: "Country Cartridge - Survival, Rail & Culture".to_string(),
         description: "National practical kit, rail rules, coffee/coperto etiquette, and phrasebook inherited by Italian city cartridges.".to_string(),
         version: "1.0.0".to_string(),
         schema_version: CARTRIDGE_SCHEMA_VERSION,
@@ -716,7 +716,7 @@ pub fn venice_city_cartridge() -> Cartridge {
         country_code: "IT".to_string(),
         title: "Venice".to_string(),
         subtitle: "A Week in Venice - Six Sestieri & the Lagoon".to_string(),
-        description: "Offline Baedeker city cartridge for a 7-day stay in Venice: sestieri zones, chrono-waypoints, Tintoretto/Titian/Carpaccio artworks, bacari/cicchetti spots, ACTV vaporetto transit, and acqua alta gotchas.".to_string(),
+        description: "Offline city cartridge for a 7-day stay in Venice: sestieri zones, chrono-waypoints, Tintoretto/Titian/Carpaccio artworks, bacari/cicchetti spots, ACTV vaporetto transit, and acqua alta gotchas.".to_string(),
         version: "1.0.0".to_string(),
         schema_version: CARTRIDGE_SCHEMA_VERSION,
         currency: String::new(), // inherited from `it`

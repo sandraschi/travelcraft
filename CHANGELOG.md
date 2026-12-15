@@ -1,5 +1,15 @@
 # Changelog
 
+## Next (after 0.3.0)
+
+- Removed controls that only claimed to work: Undo, Redo, Cut, Copy, Paste, Select All, Tune Route Weights, Use current sight, Add Waypoint, Add Custom Sight, Edit Waypoint Notes, and a login that accepted anything. `cargo xtask fake-ui` keeps new ones out.
+- Publishing a sight is real in the app, and the CLI no longer sends the Caravaggio page for an unknown sight.
+- New Nearby tab with OpenStreetMap places around the selected stop.
+- Unknown countries and missing positions are errors. Before, they became Japan, Stephansdom or the Caravaggio, and a photo without GPS was logged at Stephansdom.
+- The iPad page opens the place you tapped. Before, every place link showed Stephansdom.
+- The route optimizer really finds a shorter order (Japan 1491 km to 1070 km).
+- Removed the remaining third-party trademark from shown text.
+
 ## 0.3.0 (2026-12-15)
 
 - Decoupled all 3 sibling `path` dependencies (`giscraft-core`, `lenscraft-core`, `craft-ai-core`) to pinned public GitHub commits for standalone fresh-clone builds.

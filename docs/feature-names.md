@@ -7,6 +7,8 @@
 
 All user-facing UI labels, window titles, tooltips, CLI `--help` descriptions, MCP tool descriptions, `README.md`, `HELP.md`, and `mcpb/manifest.json` have been scrubbed of third-party publishing trademarks (`Baedeker`, Karl Baedeker Verlag / MairDumont).
 
+The first pass missed 36 lines: tab labels and buttons in four languages, edition and knowledge tree titles, cartridge texts, both chat system prompts, the iPad page and two skills. They were fixed later the same day. `cargo xtask names` now checks this in CI.
+
 ## Replacements
 
 | Previous Term | Neutral Replacement | Scope |

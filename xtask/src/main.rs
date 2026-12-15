@@ -13,6 +13,7 @@
 )]
 
 mod fake_ui;
+mod names;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -21,8 +22,9 @@ const USAGE: &str = "\
 usage: cargo xtask <command>
 
 commands:
-  ci              fmt --check, clippy -D warnings, test, fake-ui, assets, layers, wasm, deny
+  ci              fmt --check, clippy -D warnings, test, fake-ui, names, assets, layers, wasm, deny
   fake-ui         fail on buttons that only set a status text or do nothing
+  names           fail on a third-party trademark in text people see
   assets          check that every icon/image/asset is attributed in ATTRIBUTION.md
   layers          enforce downward crate dependency layering (no egui/eframe in core/store/mcp)
   wasm            cargo check --target wasm32-unknown-unknown for wasm-safe crates
@@ -44,6 +46,7 @@ fn main() -> ExitCode {
     let res = match args.first().map(String::as_str) {
         Some("ci") | None => cmd_ci(),
         Some("fake-ui") => cmd_fake_ui(&root()),
+        Some("names") => cmd_names(&root()),
         Some("assets") => cmd_assets(&root()),
         Some("layers") => cmd_layers(),
         Some("wasm") => cmd_wasm(),
@@ -352,6 +355,7 @@ fn cmd_ci() -> Result<(), String> {
         ),
         ("test", Box::new(cmd_test)),
         ("fake-ui", Box::new(|| cmd_fake_ui(&root()))),
+        ("names", Box::new(|| cmd_names(&root()))),
         ("assets", Box::new(|| cmd_assets(&root()))),
         ("layers", Box::new(cmd_layers)),
         ("wasm", Box::new(cmd_wasm)),
@@ -503,6 +507,44 @@ fn cmd_fake_ui(repo_root: &Path) -> Result<(), String> {
     }
     Err(format!(
         "{} handler(s) only claim to work:\n{}",
+        hits.len(),
+        hits.join("\n")
+    ))
+}
+
+/// Rust sources plus the documents that ship with the app.
+fn cmd_names(repo_root: &Path) -> Result<(), String> {
+    let mut todo = vec![repo_root.join("crates"), repo_root.join("skills")];
+    let mut files = vec![
+        repo_root.join("README.md"),
+        repo_root.join("HELP.md"),
+        repo_root.join("mcpb/manifest.json"),
+    ];
+    while let Some(dir) = todo.pop() {
+        let entries = std::fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        for path in entries.flatten().map(|e| e.path()) {
+            if path.is_dir() {
+                todo.push(path);
+            } else if matches!(path.extension().and_then(|e| e.to_str()), Some("rs" | "md")) {
+                files.push(path);
+            }
+        }
+    }
+    let mut hits = Vec::new();
+    for path in files {
+        let text =
+            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let is_rust = path.extension().and_then(|e| e.to_str()) == Some("rs");
+        for line in names::trademark_lines(&text, is_rust) {
+            hits.push(format!("  {}:{line}", path.display()));
+        }
+    }
+    if hits.is_empty() {
+        println!("names: no third-party trademark in shown text");
+        return Ok(());
+    }
+    Err(format!(
+        "{} line(s) show a third-party trademark:\n{}",
         hits.len(),
         hits.join("\n")
     ))

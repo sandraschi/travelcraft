@@ -487,9 +487,9 @@ fn mobile_index(engine: &TravelCraftEngine) -> String {
     format!(
         "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">\
         <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\
-        <title>TravelCraft Baedeker 2030</title>\
+        <title>TravelCraft field guide</title>\
         <style>body{{background:#050810;color:#fff;font-family:system-ui,sans-serif;margin:0;padding:20px;font-size:19px;line-height:1.6}}h1{{font-size:32px;color:#ffcd69}}h2{{font-size:24px;color:#82f5d2}}.card{{background:#0e1422;border:2px solid #5a82b9;border-radius:10px;padding:16px;margin:14px 0}}.meta{{color:#d0e4fc;font-size:16px}}a{{color:#ffcd69;font-size:20px}}</style>\
-        </head><body><h1>TravelCraft Baedeker 2030</h1>\
+        </head><body><h1>TravelCraft field guide</h1>\
         <p>Offline dossiers for iPad. Start: <a href=\"/sight/at_stephansdom\">Stephansdom</a> - \
         <a href=\"/sight/khm_caravaggio_rosenkranz\">Caravaggio (KHM)</a></p>{cards}\
         <p class=\"meta\">Desktop app: SightLens + Sight Chat. This page: <a href=\"/health\">/health</a></p>\

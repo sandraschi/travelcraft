@@ -14,7 +14,7 @@ Use this workflow when creating a new Country or City Cartridge (e.g. `it-venice
    - **Evergreen**: history, chrono-waypoints, architectural eras, museum artworks and room numbers, licensed photos (`media`), cultural rules.
    - **Semi-volatile**: tiered hotels and restaurants (`spots` with `tier: budget | midrange | splurge`), transit passes/fares (`transit`), local traps (`gotchas`).
    - **Volatile (pre-trip)**: current exhibitions, concerts, festivals, strikes, restoration closures (`events` + `events_refreshed_at`).
-3. **Baedeker prose, zero brochure fluff.** Ban AI travel clichés ("hidden gem", "vibrant tapestry", "must-see", "bustling hub", "something for everyone"). Prefer concrete architectural periods, sensory detail, exact room numbers, best light/crowd hours, and blunt practical rules.
+3. **Guidebook prose, zero brochure fluff.** Ban AI travel clichés ("hidden gem", "vibrant tapestry", "must-see", "bustling hub", "something for everyone"). Prefer concrete architectural periods, sensory detail, exact room numbers, best light/crowd hours, and blunt practical rules.
 4. **ASCII hyphens only.** No em dashes in any cartridge JSON field.
 5. **Country -> City inheritance.** Always create or verify the parent Country cartridge (`it`, `gb`, `fr`, `at`, `jp`) first so the City cartridge inherits currency, languages, timezone, emergency numbers, rail basics, and national phrasebook without duplicating them.
 

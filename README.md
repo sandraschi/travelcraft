@@ -27,7 +27,9 @@ Features:
 - **Sight Chat (text + voice)**: After identifying the Caravaggio, ask anything. Grounded in info blob + qgiscraft map blob + GTFS transit blob; online via Ollama `:11434` when reachable, else OFFLINE BLOB extractive answer. Voice out via Windows SAPI Speak or speech-mcp `:10909` TTS wav.
 - **Maps + Transit**: qgiscraft slippy tiles (`:11254`) plus a preloaded Wiener Linien/JR snapshot. Live schedules via gtfs-mcp `:10913` and Vienna departures via publictransport-mcp `:11170` (`travel_transit`, Transit tab). Companion status also covers japanophile-mcp and vienna-life-assistant.
 - **High-Contrast Map**: Mouse-wheel zoom + drag pan, large type, ink/paper palette.
-- **FastMCP Protocol**: Port `14129`.
+- **MCP server**: stdio only. It opens no port.
+- **Cartridges**: Offline guides for Austria, Japan, Italy, the UK and France, and for Salzburg, Kyoto, Venice, London and Paris (Cartridges tab, `travel_cartridge`). Route, itinerary, map and trip board use only Austria and Japan so far.
+- **Nearby**: Cafes, toilets, pharmacies and more around a place, from OpenStreetMap (Nearby tab, `travel_nearby`). Online, only when you ask.
 
 Vendored offline sources (see `crates/travelcraft-baedeker/src/lib.rs SOURCES`):
 - `japanophile-mcp/assets/knowledge/japan/travel.html` - JR Pass, konbini, budget, etiquette, regions.
@@ -54,7 +56,9 @@ Travelcraft is an offline, agent-native travel primer. The point is not a better
 |---|---|---|
 | "Which country editions are there?" | `travel_countries` | Austria and Japan editions |
 | "Plan 3 days in Austria" | `travel_itinerary` (AT, 3) | Day-by-day plan (1, 2, 3, 5, 7 or 14 days) |
-| "Best route through Japan, oldest sight first" | `travel_plan_route` (JP) | Chrono-ordered legs, distance, hours, carbon estimate |
+| "Shorter route through Japan" | `travel_plan_route` (JP) | The stops in a shorter order, starting at the first: 1070 km instead of 1491 km. Straight-line distances, with an hours and carbon estimate |
+| "What should I know about Venice?" | `travel_cartridge` (`seed_all` once, then `resolve`, `it-venice`) | The offline Venice guide with Italy basics merged in |
+| "Which painting is in this photo?" | `travel_lens` (`identify`) | An answer from a local Ollama vision model, matched against a cartridge. Needs such a model installed |
 | "What am I looking at near Stephansplatz?" | `travel_identify_sight` | Sight dossier from the offline catalogue |
 | "How do I get to the Caravaggio in the KHM?" | `travel_sight_chat` | Grounded answer plus map and the offline transit snapshot |
 | "Next trams at Stephansplatz" | `travel_transit` (`live`) | Live Vienna departures from publictransport-mcp when it is running, otherwise the offline blob |
@@ -72,8 +76,8 @@ Travelcraft is an offline, agent-native travel primer. The point is not a better
 | You say | Why it does not work today | What it would take |
 |---|---|---|
 | "Is it open now?", prices, booking | `travel_nearby` returns the raw `opening_hours` tag but nothing evaluates it, and there is no price or booking data | An opening-hours evaluator; booking is out of scope |
-| "Another country" | Only Austria and Japan editions exist | New editions in `travelcraft-baedeker` |
-| "Which painting is in this photo?" | Identification uses GPS plus a hint, not the image | An image model; not planned |
+| "Plan 3 days in Venice" | Cartridges exist for ten places, but itinerary, route, map and trip board read only the Austria and Japan editions | Phase 2 of `docs/superpowers/plans/2026-12-15-honest-core-plan.md` |
+| "Plan 14 days in Austria" | The plan holds one stop per day and ends after day 8, and short plans can put Vienna and Hallstatt on the same day | Phase 3 of the same plan |
 | Contributing back to OpenStreetMap | Travelcraft reads OSM tiles, it does not edit OSM | A mapper workflow belongs in giscraft, not here |
 
 Network use on the MCP server is `travel_nearby` (public Overpass) and `travel_transit` (localhost companions only). Overpass data comes from public instances that are sometimes slow or down; travelcraft tries several mirrors, caches answers for 24 h and says so when it falls back to an old answer. Coverage and opening hours are only as good as OpenStreetMap. Transit answers are only as live as gtfs-mcp and publictransport-mcp on this machine.
@@ -83,7 +87,7 @@ Journal, chat history and settings live in `%LOCALAPPDATA%\travelcraft\travelcra
 
 1. `crates/travelcraft-baedeker`: Editions (`JapanCraft` 9 stops, `AustriaCraft` 8 stops), stay itineraries, SightLens identify DB (landmarks + KHM/Belvedere artworks).
 2. `crates/travelcraft-core`: Geodesic routing, itineraries, SightLens pipeline, durable SQLite journal (GPS columns), chat history and settings.
-3. `crates/travelcraft-mcp`: MCP 2026-07-28 stdio server (14 tools, see `docs/TOOLS.md`). No port; hosts start the exe.
+3. `crates/travelcraft-mcp`: MCP 2026-07-28 stdio server (20 tools, see `docs/TOOLS.md`). No port; hosts start the exe.
 4. `crates/travelcraft-app`: Native GUI (`eframe`/`egui`) + CLI (`travelcraft-cli`).
 
 ---

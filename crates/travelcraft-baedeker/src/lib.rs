@@ -1,4 +1,4 @@
-//! TravelCraft Baedeker 2030 Engine
+//! TravelCraft Engine
 //!
 //! Provides chrono-cartography, historical layer juxtaposition,
 //! and localized hyper-contextual waypoint guidance (JapanCraft & AustriaCraft).
@@ -256,7 +256,7 @@ impl BaedekerCatalog {
     pub fn get_japan_craft() -> CountryEdition {
         CountryEdition {
             country_code: "JP".to_string(),
-            title: "JapanCraft: Baedeker 2030 Edo-Kyoto-Kansai".to_string(),
+            title: "JapanCraft: Edo, Kyoto and Kansai".to_string(),
             subtitle: "Chrono-cartographic traversal from Tokaido 1832 to Neo-Tokyo Shinjuku 2030".to_string(),
             default_currency: "JPY".to_string(),
             curated_routes: vec![CuratedRoute {
@@ -317,7 +317,7 @@ impl BaedekerCatalog {
     pub fn get_austria_craft() -> CountryEdition {
         CountryEdition {
             country_code: "AT".to_string(),
-            title: "AustriaCraft: Baedeker 2030 Alpine & Imperial".to_string(),
+            title: "AustriaCraft: Alpine and Imperial".to_string(),
             subtitle: "Habsburg imperial palaces, Salzkammergut salt mines, and high alpine passes".to_string(),
             default_currency: "EUR".to_string(),
             curated_routes: vec![CuratedRoute {
@@ -679,7 +679,7 @@ impl BaedekerCatalog {
             1 => "Blitz - highlights only",
             2..=3 => "Compact - essentials at walking pace",
             4..=7 => "Classic - one base + day trips",
-            _ => "Slow Baedeker - live like a local",
+            _ => "Slow - live like a local",
         };
         let practical = if edition.country_code == "JP" {
             JAPAN_PRACTICAL.to_string()
@@ -744,7 +744,7 @@ impl BaedekerCatalog {
     pub fn get_austria_knowledge_tree() -> KnowledgeTree {
         KnowledgeTree {
             country_code: "AT".to_string(),
-            title: "AustriaCraft: Sovereign Baedeker Knowledge Tree".to_string(),
+            title: "AustriaCraft: Knowledge Tree".to_string(),
             branches: vec![
                 InfoBranch {
                     id: "at_branch_restaurants".to_string(),
@@ -1125,7 +1125,7 @@ impl BaedekerCatalog {
     pub fn get_japan_knowledge_tree() -> KnowledgeTree {
         KnowledgeTree {
             country_code: "JP".to_string(),
-            title: "JapanCraft: Sovereign Baedeker Knowledge Tree".to_string(),
+            title: "JapanCraft: Knowledge Tree".to_string(),
             branches: vec![
                 InfoBranch {
                     id: "jp_branch_transit".to_string(),
@@ -1502,7 +1502,7 @@ pub struct SightChatContext {
 impl SightChatContext {
     pub fn system_prompt(&self) -> String {
         format!(
-            "You are TravelCraft Baedeker 2030, a sovereign offline-first guide. Answer ONLY from the INFO BLOB, MAP blob, and TRANSIT blob below unless the user explicitly asks for web knowledge (then label it WEB BEYOND BLOB). Be concise, high-contrast plain text, no markdown tables. Cite practical info.\n\nSIGHT: {}\nINFO: {}\nPRACTICAL: {}\nMAP: {}\nTRANSIT: {}\nSOURCES: {}",
+            "You are TravelCraft, an offline-first guide. Answer ONLY from the INFO BLOB, MAP blob, and TRANSIT blob below unless the user explicitly asks for web knowledge (then label it WEB BEYOND BLOB). Be concise, high-contrast plain text, no markdown tables. Cite practical info.\n\nSIGHT: {}\nINFO: {}\nPRACTICAL: {}\nMAP: {}\nTRANSIT: {}\nSOURCES: {}",
             self.sight_name,
             self.info_body,
             self.practical,

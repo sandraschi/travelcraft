@@ -1206,7 +1206,7 @@ impl TravelCraftApp {
                                     });
                                     ui.group(|ui| {
                                         ui.label(egui::RichText::new("MCP Server (travelcraft-mcp, stdio JSON-RPC 2026-07-28)").strong().color(TEAL));
-                                        ui.label("• 15 tools: travel_status, travel_countries, travel_inspect, travel_knowledge_tree, travel_plan_route, travel_itinerary, travel_identify_sight, travel_sight_chat, travel_sightlens_capture, travel_journal_add, travel_journal_list, travel_geocode, travel_nearby, travel_transit, travelcraft_skill_read.");
+                                        ui.label("• 20 tools: travel_status, travel_countries, travel_inspect, travel_knowledge_tree, travel_plan_route, travel_itinerary, travel_identify_sight, travel_sight_chat, travel_sightlens_capture, travel_journal_add, travel_journal_list, travel_geocode, travel_nearby, travel_transit, travelcraft_skill_read, travel_cartridge, travel_lens, travel_translate, travel_trip, travel_notebook.");
                                         ui.label("• Resources: resources/list & resources/read serve skill://travelcraft-advisor/SKILL.md and skill://travelcraft-workflow/SKILL.md.");
                                     });
                                 }
@@ -1257,7 +1257,7 @@ impl TravelCraftApp {
                                             .color(GOLD),
                                     );
                                     let roadmap = [
-                                        ("Additional Country Editions", "Expand `travelcraft-baedeker` beyond Austria (AT) and Japan (JP) with new chrono-waypoint and sensory atmosphere editions."),
+                                        ("Every cartridge everywhere", "Italy, France, the United Kingdom and your own cartridges are stored and searchable, but route, itinerary, map and trip board still know only Austria and Japan."),
                                         ("Local `opening_hours` Evaluator", "Parse and evaluate raw OSM `opening_hours` tags locally so 'is it open now?' works offline."),
                                         ("Expanded Offline SightLens Catalogue", "Grow deterministic GPS + hint coverage for regional museums and landmarks (visual image-model classification remains out of scope)."),
                                         ("Deeper GISCraft Integration", "Richer offline vector tile styling and elevation profiles paired with `giscraft`."),
@@ -1294,7 +1294,7 @@ impl TravelCraftApp {
                                         ("HELP.md", "Comprehensive field manual: Get Started, Functions, Usage, Tips, Pitfalls & Safety, Planned Extensions, Other Crafts"),
                                         ("docs/PRD.md", "Product Requirements Document: Chrono-Cartography spirit, 3 front ends, offline sovereignty, Honest Gaps"),
                                         ("docs/TIERED_PLAN.md", "4-Tier ArtCraft delivery and verification plan"),
-                                        ("docs/TOOLS.md", "FastMCP 15-Tool specification, durable SQLite state, parameter validation, and Overpass caching"),
+                                        ("docs/TOOLS.md", "Every MCP tool with its arguments, durable SQLite state, parameter validation, and Overpass caching"),
                                         ("AGENTS.md", "Agent engineering rules: pure Rust, LF endings, zero unsafe, SQLite WAL persistence"),
                                     ];
                                     for (doc_name, doc_desc) in &docs {
@@ -1345,7 +1345,7 @@ impl TravelCraftApp {
                             ui.separator();
                             ui.label("Third-Party Safe Rust Crates & Data Sources:");
                             ui.label("• eframe / egui 0.37 (Emilk / egui contributors)");
-                            ui.label("• rusqlite 0.40 (Bundled SQLite with WAL mode & FULL synchronicity)");
+                            ui.label("• rusqlite 0.41 (Bundled SQLite with WAL mode & FULL synchronicity)");
                             ui.label("• giscraft-core (Geodesic haversine distance & WGS84 tile mathematics)");
                             ui.label("• clap 4.5 & chrono 0.4 (Command line parsing & RFC 3339 timestamps)");
                             ui.label("• japanophile-mcp & vienna-life-assistant (Optional local offline knowledge companions)");
@@ -3843,29 +3843,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             travelcraft_core::cities::places_in_city(travelcraft_core::cities::TravelCity::Tokyo)
                 .len();
 
-        let mut smoke_payload = json!({
+        // Only values this run worked out. A feature flag written as `true` proves nothing.
+        let smoke_payload = json!({
             "app": "travelcraft",
-            "version": "0.2.0",
+            "version": env!("CARGO_PKG_VERSION"),
             "status": "ready",
-            "control_port": 14129,
             "success": true,
-            "has_menu_bar": true,
-            "has_8_menu_bar": true,
-            "has_5_dialog_help_suite": true,
-            "has_10_item_help_menu": true,
-            "has_bundled_skills": true,
-            "has_help_md": true,
-            "has_command_palette": true,
-            "has_region_pack_loader": true,
-            "has_theme_toggle": true,
-            "has_basic_auth": true,
-            "has_wheel_zoom": true,
-            "has_high_contrast": true,
-            "has_itineraries": true,
-            "has_sightlens": true,
-            "has_sight_chat": true,
-            "zero_unsafe_guarantee": true,
             "jp_route_distance_km": plan.total_distance_km,
+            "jp_curated_distance_km": plan.curated_distance_km,
             "jp_waypoints_count": plan.waypoints.len(),
             "at_itinerary_days": itin.days.len(),
             "sight_name": sight.name,
@@ -3876,22 +3861,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "chat_offline_chars": chat_answer.len(),
             "map_blob": chat_ctx.map_blob,
             "transit_blob": chat_ctx.transit_blob,
-            "qgis_map_tiles_zoom8": plan.covered_map_tiles_zoom10,
-            "capabilities": ["ChronoCartography", "SensoryAtmosphere", "EdoToModern", "HabsburgToAlpine", "InteractiveJournal", "QgisGisIntegration", "StayItineraries", "SightLensIdentify", "SightChat", "DynamicRegionPacks", "CraftMenuBarStandard"]
+            "kanban_seeded": kanban_seeded,
+            "kanban_cards": kanban_cards,
+            "vienna_places": vienna_places,
+            "tokyo_places": tokyo_places,
         });
-        smoke_payload["has_city_maps"] = json!(true);
-        smoke_payload["has_kanban"] = json!(true);
-        smoke_payload["kanban_seeded"] = json!(kanban_seeded);
-        smoke_payload["kanban_cards"] = json!(kanban_cards);
-        smoke_payload["vienna_places"] = json!(vienna_places);
-        smoke_payload["tokyo_places"] = json!(tokyo_places);
-        if let Some(caps) = smoke_payload
-            .get_mut("capabilities")
-            .and_then(|v| v.as_array_mut())
-        {
-            caps.insert(0, json!("TripKanban"));
-            caps.insert(0, json!("CityMaps"));
-        }
         println!("[travelcraft] Smoke OK: {}", smoke_payload);
         return Ok(());
     }

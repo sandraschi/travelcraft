@@ -28,8 +28,8 @@
     { "name": "travel_status", "description": "Report editions, persistence status, db path, journal count, and vendored source list" },
     { "name": "travel_countries", "description": "List all sovereign country editions with curated routes" },
     { "name": "travel_inspect", "description": "Inspect a country edition: chrono-waypoints, sensory atmosphere, and routes" },
-    { "name": "travel_knowledge_tree", "description": "Retrieve hierarchical Baedeker primer topic tree for a country" },
-    { "name": "travel_plan_route", "description": "Calculate chrono-optimised route: legs, distance, hours, carbon, map tiles" },
+    { "name": "travel_knowledge_tree", "description": "Retrieve hierarchical primer topic tree for a country" },
+    { "name": "travel_plan_route", "description": "Shorter order for the stops of a route, with straight-line distance, hours and carbon estimate" },
     { "name": "travel_itinerary", "description": "Generate day-by-day itinerary plan for stays (1, 2, 3, 5, 7, 14 days)" },
     { "name": "travel_identify_sight", "description": "Identify a sight or artwork from the offline catalogue using GPS and optional hint" },
     { "name": "travel_sight_chat", "description": "Offline grounded answer plus system prompt, map blob, and transit blob" },
@@ -38,6 +38,12 @@
     { "name": "travel_journal_list", "description": "List durable journal entries, newest first" },
     { "name": "travel_geocode", "description": "Offline demo geocoder hit (giscraft-core)" },
     { "name": "travel_nearby", "description": "Look up nearby points of interest via OpenStreetMap Overpass with local caching" },
-    { "name": "travel_transit", "description": "Opt-in local transit: gtfs-mcp schedules, publictransport-mcp live Vienna departures, companion status" }
+    { "name": "travel_transit", "description": "Opt-in local transit: gtfs-mcp schedules, publictransport-mcp live Vienna departures, companion status" },
+    { "name": "travelcraft_skill_read", "description": "Read a bundled TravelCraft skill text" },
+    { "name": "travel_cartridge", "description": "Offline country and city guides: list, resolve, create, edit, import, export" },
+    { "name": "travel_lens", "description": "Identify what a photo shows with a local Ollama vision model" },
+    { "name": "travel_translate", "description": "Offline phrasebook, or translation with a local Ollama model" },
+    { "name": "travel_trip", "description": "Trips: create, edit, delete, export as Markdown" },
+    { "name": "travel_notebook", "description": "Trip notes: add, edit, delete, search" }
   ]
 }

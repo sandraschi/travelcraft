@@ -18,7 +18,7 @@ is this" questions. Sandra uses the egui app and the iPad dossier page.
 - Planning: haversine route optimiser, stay itineraries (1, 2, 3, 5, 7, 14 days).
 - SightLens: identify a sight from GPS plus a hint, log a photo to the durable
   journal (SQLite, WAL). Sight Chat: grounded offline answer, optional Ollama in the GUI.
-- Surfaces: `travelcraft` (egui), `travelcraft-cli`, `travelcraft-mcp` (14 tools,
+- Surfaces: `travelcraft` (egui), `travelcraft-cli`, `travelcraft-mcp` (20 tools,
   see TOOLS.md), `travelcraft-cli serve` (iPad dossier page), `publish` to the
   fleet Intel Hub.
 
@@ -37,7 +37,8 @@ is this" questions. Sandra uses the egui app and the iPad dossier page.
 - POI search works only through `travel_nearby` (online, public Overpass mirrors that are sometimes down). Place names resolve only for ten AT and JP cities; everything else needs lat and lon. No opening-hours evaluation.
 - Live transit is `travel_transit` plus the Transit tab. It needs gtfs-mcp (`:10913`) and publictransport-mcp (`:11170`) running locally. Voice out still needs speech-mcp (`:10909`) or Windows SAPI.
 - Offline region pack format is not designed yet.
-- egui app crate still uses unwrap and expect and is outside the deny-lints.
+- ~~egui app crate still uses unwrap and expect and is outside the deny-lints.~~ Fixed 2026-11-11.
+- Planner, map and trip board do not read cartridges yet, and day plans ignore distance. See `superpowers/plans/2026-12-15-honest-core-plan.md`.
 
 ## Next (days, not weeks)
 
@@ -51,14 +52,15 @@ In accordance with [`CRAFT_MENU_BAR_STANDARD.md`](../../mcp-central-docs/standar
 - **Pattern 2 (Viewport-Centric Craft Workstation):** Opening canvas is a street map of Vienna or Tokyo, with a trip kanban beside it. The country chrono sketch is still there, under View, out of the main row. Top quick button row acts as accelerators into the `View` menu. To add a new regional guide or routing tool:
   1. Register a visibility toggle in the `View` or `Window` menu.
   2. Add an entry in the sidebar Edition / Sights toolbox.
-  3. Wire the action directly into the universal `Command::dispatch` bus.
+  3. Call the engine from the menu item. (A `Command::dispatch` bus was planned here and never built.) `cargo xtask fake-ui` rejects items that only set a status text.
 - **Top Menu Bar Hierarchy:**
   - `File`: New Itinerary (`Ctrl+N`), Open Journal (`Ctrl+O`), Open Recent ▸, Save Journal (`Ctrl+S`), Export Dossier / HTML (`Ctrl+E`), Close (`Ctrl+W`), Quit (`Ctrl+Q`).
   - `Edit`: Undo (`Ctrl+Z`), Redo (`Ctrl+Y`), Cut, Copy, Paste, Select All, Preferences (`Ctrl+,`).
   - `View`: Vienna / Tokyo maps, Trip kanban, Chrono-Waypoint Timeline, SightLens Inspector, Travel Journal, Sight Chat, Country sketch (chrono map), Theme (`Dark`/`Light`).
   - `Insert`: Add Waypoint, Insert Photo Entry, Add Custom Sight, Import Region Pack.
   - `Modify`: Reorder Itinerary, Edit Waypoint Notes, Adjust Stay Duration, Tune Route Weights.
-  - `Commands`: Optimize Route (Haversine TSP), Resolve Nearby Sights, Query Offline Sight Chat, Publish to Intel Hub.
+  - `Commands`: Shorten route, Find nearby, Query Offline Sight Chat, Publish current sight to Intel Hub (only when a hub address is saved).
+  - Not in the menus until they work, decided by Sandra 2026-12-15: Undo, Redo, Cut, Copy, Paste, Select All. The shortcuts work in text fields.
   - `Window`: Reset Layout, Map Viewport, Sights Inspector, Dossier Drawer.
   - `Help` (Mandatory 5-Dialog Suite): `Command Palette...` (`Ctrl+K`), `Keyboard Shortcuts...` (`F1`), `Project Files & Docs...`, `Licenses & Notices...`, `About TravelCraft`.
 - **Behavioral Mechanics:** Smooth `switch_on_hover` between top-level menus, zero-unsafe immediate-mode rendering, and headless `--smoke` parity.

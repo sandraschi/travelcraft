@@ -43,5 +43,6 @@ jobs:
       - name: Fake control, layering and asset attribution checks
         run: |
           cargo xtask fake-ui
+          cargo xtask names
           cargo xtask layers
           cargo xtask assets

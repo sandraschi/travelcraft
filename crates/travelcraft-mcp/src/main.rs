@@ -983,6 +983,35 @@ mod tests {
         assert_eq!(call_is_error("travel_sight_chat", vague), Some(true));
     }
 
+    /// The published lists must name every tool, and the README must not state another count.
+    #[test]
+    fn documents_list_every_tool() {
+        let tools = tools();
+        let names: Vec<&str> = tools
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|t| t["name"].as_str())
+            .collect();
+        for (file, text) in [
+            ("docs/TOOLS.md", include_str!("../../../docs/TOOLS.md")),
+            ("HELP.md", include_str!("../../../HELP.md")),
+            (
+                "mcpb/manifest.json",
+                include_str!("../../../mcpb/manifest.json"),
+            ),
+        ] {
+            for name in &names {
+                assert!(text.contains(name), "{file} does not mention {name}");
+            }
+        }
+        let count = format!("({} tools", names.len());
+        assert!(
+            include_str!("../../../README.md").contains(&count),
+            "{count}"
+        );
+    }
+
     #[test]
     fn mcp_unknown_tool_returns_is_error_true() {
         let Ok(engine) = test_engine() else {

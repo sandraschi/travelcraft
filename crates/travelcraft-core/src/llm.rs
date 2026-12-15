@@ -222,7 +222,7 @@ pub fn chat_tool_catalog() -> Vec<Value> {
         ),
         t(
             "travel_countries",
-            "List available Baedeker country editions (AT, JP).",
+            "List available country editions.",
             json!({}),
             &[],
         ),
@@ -307,7 +307,7 @@ pub fn build_preprompt(
     active_view: &str,
     user_extra: &str,
 ) -> PrepromptParts {
-    let header = "You are the TravelCraft Baedeker 2030 Cultural & Transit Advisor. Answer in the user's language (German or English), concisely and accurately. Never invent transit departures or sightings; use tools when inspecting editions, routes, sights, or journal entries, and ask confirmation before mutating tools.\n\n";
+    let header = "You are the TravelCraft Cultural & Transit Advisor. Answer in the user's language (German or English), concisely and accurately. Never invent transit departures or sightings; use tools when inspecting editions, routes, sights, or journal entries, and ask confirmation before mutating tools.\n\n";
 
     let mut skills_txt = String::from("## Bundled Domain Skills\n");
     for s in skills_list() {
