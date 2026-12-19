@@ -811,6 +811,30 @@ fn call_tool(engine: &TravelCraftEngine, params: &Value) -> Value {
     })
 }
 
+/// Newest MCP revision this server speaks.
+const PROTOCOL_VERSION: &str = "2026-07-28";
+/// Revisions this server can answer in. On `initialize` the client's requested version is
+/// echoed when listed, else [`PROTOCOL_VERSION`] (MCP version negotiation, as in devcraft).
+/// Claude Code rejected a fixed 2026-07-28 reply ("protocol version is not supported").
+const SUPPORTED_PROTOCOL_VERSIONS: &[&str] = &[
+    PROTOCOL_VERSION,
+    "2025-11-25",
+    "2025-06-18",
+    "2025-03-26",
+    "2024-11-05",
+];
+
+fn negotiate_protocol(params: Option<&Value>) -> &'static str {
+    let asked = params
+        .and_then(|p| p.get("protocolVersion"))
+        .and_then(Value::as_str);
+    SUPPORTED_PROTOCOL_VERSIONS
+        .iter()
+        .copied()
+        .find(|v| Some(*v) == asked)
+        .unwrap_or(PROTOCOL_VERSION)
+}
+
 fn handle(engine: &TravelCraftEngine, msg: &Value) -> Option<Value> {
     // No id means notification: never reply.
     let id = msg.get("id")?.clone();
@@ -818,7 +842,7 @@ fn handle(engine: &TravelCraftEngine, msg: &Value) -> Option<Value> {
     let reply = |result: Value| json!({ "jsonrpc": "2.0", "id": id, "result": result });
     Some(match method {
         "initialize" => reply(json!({
-            "protocolVersion": "2026-07-28",
+            "protocolVersion": negotiate_protocol(msg.get("params")),
             "capabilities": { "tools": {}, "resources": { "listChanged": false } },
             "serverInfo": { "name": "travelcraft-mcp", "version": env!("CARGO_PKG_VERSION") },
         })),
@@ -904,6 +928,15 @@ mod tests {
             assert_eq!(v["result"]["protocolVersion"], "2026-07-28");
             assert_eq!(v["result"]["serverInfo"]["name"], "travelcraft-mcp");
         }
+    }
+
+    #[test]
+    fn initialize_echoes_a_supported_client_version() {
+        let p = |v: &str| json!({ "protocolVersion": v });
+        assert_eq!(negotiate_protocol(Some(&p("2024-11-05"))), "2024-11-05");
+        assert_eq!(negotiate_protocol(Some(&p("2025-06-18"))), "2025-06-18");
+        assert_eq!(negotiate_protocol(Some(&p("1999-01-01"))), PROTOCOL_VERSION);
+        assert_eq!(negotiate_protocol(None), PROTOCOL_VERSION);
     }
 
     #[test]
