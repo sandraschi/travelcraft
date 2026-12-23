@@ -415,7 +415,7 @@ impl TravelCraftApp {
                 let _ = std::fs::create_dir_all(&out_dir);
                 let path = out_dir.join(format!("dossier_{}.html", cc.to_lowercase()));
                 let mut html = String::from("<!DOCTYPE html><html><head><meta charset='utf-8'><title>TravelCraft Dossier</title><style>body{font-family:sans-serif;max-width:800px;margin:2rem auto;padding:1rem;background:#050810;color:#fff;}h1{color:#ffcd69;}h2{color:#82f5d2;}li{margin-bottom:0.5rem;}</style></head><body>");
-                html.push_str(&format!("<h1>{} — {}</h1>", ed.title, ed.subtitle));
+                html.push_str(&format!("<h1>{} - {}</h1>", ed.title, ed.subtitle));
                 html.push_str("<h2>Chrono Waypoints</h2><ul>");
                 for r in &ed.curated_routes {
                     for wp in &r.waypoints {
@@ -1265,7 +1265,7 @@ impl TravelCraftApp {
                                     let pitfalls = [
                                         ("Timezone & DST Shifts", "Austria (Europe/Vienna, CET/CEST) observes DST while Japan (Asia/Tokyo, JST) does not. Journal timestamps use RFC 3339, while offline transit blobs and raw OSM `opening_hours` reflect local wall-clock time and are never evaluated."),
                                         ("Stale Transit Schedules", "When gtfs-mcp or publictransport-mcp is down or not connected, `travel_transit` succeeds with `source: \"offline\"`. Treat offline blobs as orientation baselines, not live departure guarantees."),
-                                        ("Coordinate & Bounding-Box Swaps", "TravelCraft uses (lat, lon) WGS84 decimal degrees (e.g. Vienna 48.2085, 16.3738). Swapping to GeoJSON (lon, lat) places points in the wrong hemisphere. Note: iPhone hotspots share internet only, NOT GPS—use Immich original EXIF or manual coords."),
+                                        ("Coordinate & Bounding-Box Swaps", "TravelCraft uses (lat, lon) WGS84 decimal degrees (e.g. Vienna 48.2085, 16.3738). Swapping to GeoJSON (lon, lat) places points in the wrong hemisphere. Note: iPhone hotspots share internet only, NOT GPS - use Immich original EXIF or manual coords."),
                                         ("Offline Map & Overpass Cache", "`travel_nearby` caches for 24 h and returns `stale: true` with a warning when live mirrors fail. OSM text is untrusted (control chars stripped, capped at 200 chars). `travel_geocode` is a small offline demo geocoder."),
                                         ("SQLite Durability Gate", "SQLite uses WAL + synchronous=FULL at %LOCALAPPDATA%\\travelcraft\\travelcraft.db. If the DB cannot be opened, travelcraft-mcp exits loudly rather than falling back to in-memory storage."),
                                     ];

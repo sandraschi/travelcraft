@@ -756,10 +756,10 @@ impl BaedekerCatalog {
                             "The Golden Vienna Beisl Rules & Culture",
                             "Etiquette, ordering terminology, tipping, and the 2-alleys rule",
                             &["etiquette", "beisl", "beer", "spritzer", "tipping"],
-                            "Keine Fotokarten vor der Tür — zwei Gassen weiter essen Einheimische besser und günstiger. Ein echtes Wiener Beisl zeichnet sich durch schlichte Holztäfelung, Schanktisch, traditionelle Wiener Hausmannskost und den Stammgast-Tisch (Stammtisch) aus. Niemals an einen freien Tisch mit Stammtisch-Schild setzen. Bier-Einheiten: Ein Pfiff (0.2L, traditionell zu Trzesniewski-Brötchen), ein Seidel (0.3L), ein Krügerl (0.5L). Beim Spritzer unterscheidet man: Weißer Spritzer (1/2 Grüner Veltliner, 1/2 Sodawasser), 'Süßer Spritzer' (mit Zitronenlimonade oder Almdudler), 'Saurer Spritzer' (mit saurem Mineralwasser). Trinkgeld (Tip): 10% ist der Höflichkeitsstandard; man rundet direkt beim Kellner (Herr Ober) auf und nennt den Gesamtbetrag ('24 Euro bitte' oder 'Stimmt so').",
+                            "Keine Fotokarten vor der Tür - zwei Gassen weiter essen Einheimische besser und günstiger. Ein echtes Wiener Beisl zeichnet sich durch schlichte Holztäfelung, Schanktisch, traditionelle Wiener Hausmannskost und den Stammgast-Tisch (Stammtisch) aus. Niemals an einen freien Tisch mit Stammtisch-Schild setzen. Bier-Einheiten: Ein Pfiff (0.2L, traditionell zu Trzesniewski-Brötchen), ein Seidel (0.3L), ein Krügerl (0.5L). Beim Spritzer unterscheidet man: Weißer Spritzer (1/2 Grüner Veltliner, 1/2 Sodawasser), 'Süßer Spritzer' (mit Zitronenlimonade oder Almdudler), 'Saurer Spritzer' (mit saurem Mineralwasser). Trinkgeld (Tip): 10% ist der Höflichkeitsstandard; man rundet direkt beim Kellner (Herr Ober) auf und nennt den Gesamtbetrag ('24 Euro bitte' oder 'Stimmt so').",
                             &[
                                 "Never sit at a table marked 'Stammtisch' unless invited.",
-                                "Order 'Ein Seidel' (0.3L) or 'Ein Krügerl' (0.5L) — avoid saying just 'ein Bier'.",
+                                "Order 'Ein Seidel' (0.3L) or 'Ein Krügerl' (0.5L) - avoid saying just 'ein Bier'.",
                                 "Tip ~10% by naming the rounded sum to the waiter directly.",
                                 "Skip any place displaying photo menus or tourist boards outside."
                             ],
@@ -796,7 +796,7 @@ impl BaedekerCatalog {
                             • Gasthaus Woracziczky (Spengergasse 52, 1050 Margareten): Das Paradebeispiel des Wiener Neo-Beisls. Keine feste Karte, sondern täglich wechselnde Schiefertafel mit Marktfrische (Kalbsbries, Hirschgulasch, gefüllte Paprika). Unbedingt reservieren!\n\
                             • Glacis Beisl (Breite Gasse 4, 1070 Wien): Versteckt hinter dem MuseumsQuartier unter Schatten spendenden Walnussbäumen. Legendäre Grammelknödel auf Veltlinerkraut.\n\
                             • Plachutta Stammhaus Hietzing (Auhofstraße 1, 1130) & Wollzeile (1010): Die Pilgerstätte des Wiener Tafelspitz. Serviert im glänzenden Kupfertopf mit Rindsuppe, Markknochen auf getoastetem Schwarzbrot, Apfelkren und Schnittlauchsauce.\n\
-                            • Schachtelwirt (Judengasse 5, 1010): Hausmannskost modern interpretiert im kompostierbaren Karton — Schweinsbraten, Knödel und Krautfleckerl in Spitzenqualität to go.",
+                            • Schachtelwirt (Judengasse 5, 1010): Hausmannskost modern interpretiert im kompostierbaren Karton - Schweinsbraten, Knödel und Krautfleckerl in Spitzenqualität to go.",
                             &[
                                 "Woracziczky in the 5th requires reservation 3-5 days ahead.",
                                 "Plachutta is the benchmark for boiled beef (Tafelspitz) and bone marrow.",
@@ -830,7 +830,7 @@ impl BaedekerCatalog {
                             "Trzesniewski (Dorotheergasse 1, 1010 Wien): Gegründet 1902 von Franciszek Trzesniewski. 'Die unaussprechlich guten Brötchen' sind Wiens traditionsreichstes Fingerfood. Über 25 verschiedene, streng geheim gehaltene Aufstriche auf saftigem Vollkorn-Schwarzbrot (Klassiker: Speck mit Ei, Ei mit Pfefferoni, Krebsensalat). Traditionell bestellt man 3-4 Brötchen und trinkt dazu einen 'Pfiff' Bier (0.2L im Spezialglas).\n\n\
                             Tauber Brötchen Manufaktur: Gegründet 1987, mit 13 Standorten die moderne handwerkliche Alternative mit frischen Sandwich-Boxen und warmer Theke (Fleischlaibchen, warmer Leberkäse).",
                             &[
-                                "Trzesniewski flagship in Dorotheergasse has no chairs — stand at the brass counter.",
+                                "Trzesniewski flagship in Dorotheergasse has no chairs - stand at the brass counter.",
                                 "Order 3-4 rolls per person with a Pfiff of beer.",
                                 "Try 'Speck mit Ei' (unchanged since 1902)."
                             ],
@@ -871,9 +871,9 @@ impl BaedekerCatalog {
                             &["schnitzel", "veal", "codex", "tradition", "butterschmalz"],
                             "Nach dem Österreichischen Lebensmittelbuch darf die Bezeichnung 'Wiener Schnitzel' ausschließlich für Kalbfleisch verwendet werden (Schwein muss als 'Schnitzel nach Wiener Art' deklariert sein). Die Zubereitung ist ein strenges Handwerk:\n\
                             • Fleisch: Aus der Kalbsnuss oder der Kaiserteil-Schale, behutsam auf 3–4 mm plattiert (niemals mit scharfem Zackenklopfer zerfasert!).\n\
-                            • Panier (Wiener Panier): Mehl (glatt), geschlagenes Ei (mit einem Esslöffel Obers oder Wasser verquirlt), feine Bäcker-Semmelbrösel (niemals industrielles Paniermehl!). Die Panier darf nicht fest angedrückt werden, damit sie beim Backen 'souffliert' — d.h. wellenförmig und luftig vom Fleisch abhebt.\n\
+                            • Panier (Wiener Panier): Mehl (glatt), geschlagenes Ei (mit einem Esslöffel Obers oder Wasser verquirlt), feine Bäcker-Semmelbrösel (niemals industrielles Paniermehl!). Die Panier darf nicht fest angedrückt werden, damit sie beim Backen 'souffliert' - d.h. wellenförmig und luftig vom Fleisch abhebt.\n\
                             • Backen: Schwimmend in reichlich geklärtem Schweineschmalz oder Butterschmalz bei 160–180°C unter ständigem Schwenken (Welligkeit).\n\
-                            • Beilage: Wiener Erdäpfelsalat (mit Rindsuppe, Zwiebeln, Essig und Öl warm mariniert — Mayonnaise ist im Wiener Beisl verpönt!), Preiselbeerkompott und eine frische Zitronenspalte.",
+                            • Beilage: Wiener Erdäpfelsalat (mit Rindsuppe, Zwiebeln, Essig und Öl warm mariniert - Mayonnaise ist im Wiener Beisl verpönt!), Preiselbeerkompott und eine frische Zitronenspalte.",
                             &[
                                 "Look for soufflierte (wavy, detached) golden crust.",
                                 "Order with warm Austrian potato salad (Erdäpfelsalat), never french fries.",
@@ -889,8 +889,8 @@ impl BaedekerCatalog {
                             "Der legendäre 'Wiener Sachertortenstreit' beschäftigte über ein Vierteljahrhundert lang die Gerichte:\n\
                             1832 kreierte der 16-jährige Kochlehrling Franz Sacher am Hofe des Fürsten Metternich eine Schokoladentorte mit Marillenmarmelade. Sein Sohn Eduard Sacher vollendete die Rezeptur während seiner Ausbildung bei der K.u.K. Hofzuckerbäckerei Demel am Kohlmarkt. Nach der Pleite des Hotel Sacher in den 1930er Jahren verkaufte Eduards Sohn das Originalrezept an Demel.\n\
                             Es folgte ein erbitterter Rechtsstreit um die Namensrechte:\n\
-                            • Hotel Sacher: 'Original Sacher-Torte' — zeichnet sich durch zwei Lagen Marillenmarmelade (eine in der Mitte durchgeschnitten, eine unter der Glasur) und ein rundes Schokoladensiegel aus.\n\
-                            • Hofzuckerbäckerei Demel: 'Eduard-Sacher-Torte' (Demel's Sachertorte) — besitzt nur eine einzige Marillenschicht direkt unter der dunklen Schokoglasur und ein dreieckiges Siegel.\n\
+                            • Hotel Sacher: 'Original Sacher-Torte' - zeichnet sich durch zwei Lagen Marillenmarmelade (eine in der Mitte durchgeschnitten, eine unter der Glasur) und ein rundes Schokoladensiegel aus.\n\
+                            • Hofzuckerbäckerei Demel: 'Eduard-Sacher-Torte' (Demel's Sachertorte) - besitzt nur eine einzige Marillenschicht direkt unter der dunklen Schokoglasur und ein dreieckiges Siegel.\n\
                             Beide schmecken hervorragend, sollten jedoch traditionell stets mit einer großzügigen Portion ungesüßtem Schlagobers (Schlagsahne) serviert werden.",
                             &[
                                 "Demel's torte has one jam layer directly under glaze; Hotel Sacher's is sliced through the middle with two layers.",
@@ -920,7 +920,7 @@ impl BaedekerCatalog {
                             • Franziskaner: Melange getoppt mit Schlagobers statt Milchschaum.\n\
                             • Fiaker: Großer Mokka im Glas mit einem Schuss Kirschwasser oder Rum.",
                             &[
-                                "Never order just 'Kaffee' — specify the precise preparation.",
+                                "Never order just 'Kaffee' - specify the precise preparation.",
                                 "Every coffee is served on a silver tray with a glass of tap water and an inverted spoon on top.",
                                 "Drink a sip of water before the coffee to cleanse the palate."
                             ],
@@ -936,7 +936,7 @@ impl BaedekerCatalog {
                             &[
                                 "Address the waiter as 'Herr Ober'.",
                                 "Reading newspapers on wooden sticks is completely free.",
-                                "Take your time — rushing in a traditional Kaffeehaus is considered poor form."
+                                "Take your time - rushing in a traditional Kaffeehaus is considered poor form."
                             ],
                             None,
                         ),
@@ -970,7 +970,7 @@ impl BaedekerCatalog {
                             "Rosenkranzmadonna, David with Goliath's Head, Tower of Babel",
                             &["khm", "caravaggio", "bruegel", "renaissance"],
                             "Das KHM beherbergt eine der weltbedeutendsten Gemäldegalerien der Renaissance und des Barock:\n\
-                            • Caravaggio-Saal (Saal X): 'Rosenkranzmadonna' (1606-07) — Caravaggios letztes großes neapolitanisches Altarbild im Chiaroscuro-Dunkel mit bettelnden nackten Füßen; und 'David mit dem Haupt des Goliath' (sein Selbstporträt als geköpfter Riese).\n\
+                            • Caravaggio-Saal (Saal X): 'Rosenkranzmadonna' (1606-07) - Caravaggios letztes großes neapolitanisches Altarbild im Chiaroscuro-Dunkel mit bettelnden nackten Füßen; und 'David mit dem Haupt des Goliath' (sein Selbstporträt als geköpfter Riese).\n\
                             • Bruegel-Saal (Saal XII): Die weltgrößte Sammlung von Pieter Bruegel d. Ä., darunter 'Der Turm zu Babel' (1563), 'Die Jäger im Schnee' und 'Bauernhochzeit'.\n\
                             • Kuppelcafé: Eines der prachtvollsten Museumscafés der Welt für eine Melange-Pause unter der monumentalen Neorenaissance-Kuppel.",
                             &[
@@ -1029,7 +1029,7 @@ impl BaedekerCatalog {
                             "Schönbrunn Imperial Residence & Gloriette",
                             "1,441 Rococo rooms, Maria Theresa, Gloriette panorama, Tiergarten 1752",
                             &["schoenbrunn", "palace", "gloriette", "zoo"],
-                            "Sommerresidenz der Habsburger mit 1.441 Zimmern, prunkvollen Rokoko-Appartements Maria Theresias und des jungen Mozart im Spiegelsaal. Der weitläufige Park umfasst die Aussichtskolonnade der Gloriette und den 1752 gegründeten Tiergarten Schönbrunn — den ältesten bestehenden Zoo der Welt.",
+                            "Sommerresidenz der Habsburger mit 1.441 Zimmern, prunkvollen Rokoko-Appartements Maria Theresias und des jungen Mozart im Spiegelsaal. Der weitläufige Park umfasst die Aussichtskolonnade der Gloriette und den 1752 gegründeten Tiergarten Schönbrunn - den ältesten bestehenden Zoo der Welt.",
                             &[
                                 "Park grounds and hike to Gloriette are free.",
                                 "Pre-book Grand Tour timeslot online to skip ticket lines.",
@@ -1088,8 +1088,8 @@ impl BaedekerCatalog {
                             • Hüttenschlafsack-Pflicht: Auf Bettenlagern und Matratzenlagern ist aus hygienischen Gründen ein eigener dünner Seiden- oder Baumwollschlafsack zwingend vorgeschrieben (Hüttendecken sind vorhanden).\n\
                             • Bergschuhe ausziehen: Bergschuhe gehören sofort im Eingangsbereich in den Trockenraum (Schuhregal); in der Hütte trägt man Hüttenschuhe oder Pantoletten.\n\
                             • Hüttenruhe: Punkt 22:00 Uhr herrscht absolute Hüttenruhe. Bergsteiger brechen oft vor Sonnenaufgang (05:00 Uhr) auf.\n\
-                            • Müll mitnehmen: Auf Berghütten gibt es keine städtische Müllabfuhr — jeder Bergsteiger nimmt seinen gesamten Müll restlos wieder ins Tal.\n\
-                            • Bargeld: Viele alpine Schutzhütten haben kein Mobilfunknetz oder Kartenterminal — immer ausreichend Bargeld mitführen!\n\
+                            • Müll mitnehmen: Auf Berghütten gibt es keine städtische Müllabfuhr - jeder Bergsteiger nimmt seinen gesamten Müll restlos wieder ins Tal.\n\
+                            • Bargeld: Viele alpine Schutzhütten haben kein Mobilfunknetz oder Kartenterminal - immer ausreichend Bargeld mitführen!\n\
                             • Alpine Notrufnummer: 140 (Österreichischer Bergrettungsdienst), 112 (Euro-Notruf).",
                             &[
                                 "Pack a silk sleeping bag liner (Hüttenschlafsack).",
@@ -1168,7 +1168,7 @@ impl BaedekerCatalog {
                             &["shinkansen", "etiquette", "eki-bento", "manners"],
                             "Shinkansen-Reisen folgt einem präzisen Ritual:\n\
                             • Auf dem Bahnsteig: Linienmarkierungen auf dem Boden zeigen exakt Wagentür und Wartenummer.\n\
-                            • Im Zug: Telefongespräche sind im Passagierabteil tabu — wechsle in den Vorraum zwischen den Waggons.\n\
+                            • Im Zug: Telefongespräche sind im Passagierabteil tabu - wechsle in den Vorraum zwischen den Waggons.\n\
                             • Eki-bento: Vor der Abfahrt kauft man am Bahnhof ein kunstvolles Ekiben (Bahnhofs-Bento mit regionalen Spezialitäten) und isst es genussvoll während der Fahrt.",
                             &[
                                 "Line up strictly at your car door marking on the platform.",
@@ -1209,7 +1209,7 @@ impl BaedekerCatalog {
                             "Das geräuschvolle Schlürfen (Susuru) von Ramen und Soba ist in Japan kein Verstoß, sondern erwünscht: Es kühlt die heißen Nudeln im Mund ab, verstärkt das Aroma der Brühe und zeigt dem Koch Wertschätzung. Fast alle Ramen-Bars arbeiten mit Shokkenki (Ticketautomaten am Eingang). Man wirft Bargeld ein, drückt den Nudel-Button und gibt den Beleg am Tresen ab.",
                             &[
                                 "Buy your ticket at the machine before sitting down.",
-                                "Slurp vigorously — it cools the broth and aerates aromatics.",
+                                "Slurp vigorously - it cools the broth and aerates aromatics.",
                                 "Do not linger on your phone after finishing if people are waiting outside."
                             ],
                             None,
@@ -1222,7 +1222,7 @@ impl BaedekerCatalog {
                             "Die Izakaya ist die traditionelle japanische Kneipe:\n\
                             • Otoshi: Nach dem Hinsetzen erhält jeder Gast automatisch ein kleines Schälchen mit einer Vorspeise (Otoshi). Dies dient als gesetzlicher Sitzplatzaufschlag (ca. JPY 300–500).\n\
                             • Bestellung: Rufe laut und selbstbewusst 'Sumimasen!' (Entschuldigung) zum Servicepersonal.\n\
-                            • Einschenken: Schenke niemals dein eigenes Bierglas voll — schenke zuerst deinem Gegenüber ein; dieser revanchiert sich.",
+                            • Einschenken: Schenke niemals dein eigenes Bierglas voll - schenke zuerst deinem Gegenüber ein; dieser revanchiert sich.",
                             &[
                                 "Expect the small Otoshi cover charge on your bill.",
                                 "Say 'Kanpai!' only after everyone has been served.",
@@ -1235,7 +1235,7 @@ impl BaedekerCatalog {
                             "Kaiseki Seasonal Gastronomy (Shun Philosophy)",
                             "Seasonal washoku harmony, five flavors, and ceramic artistry",
                             &["kaiseki", "washoku", "unesco", "seasonal"],
-                            "Kaiseki-Ryori ist die Krönung der japanischen Kulinarik, verwurzelt in der Teezeremonie von Kyoto. Das Herzstück ist 'Shun' — die Verwendung von Zutaten im exakten Moment ihres jahreszeitlichen Höhepunkts (z.B. Bambussprossen im Frühling, Ayu-Süßwasserfisch im Sommer, Matsutake-Pilze im Herbst). Jedes Gericht wird auf kunstvoll abgestimmter Keramik und Lackware serviert.",
+                            "Kaiseki-Ryori ist die Krönung der japanischen Kulinarik, verwurzelt in der Teezeremonie von Kyoto. Das Herzstück ist 'Shun' - die Verwendung von Zutaten im exakten Moment ihres jahreszeitlichen Höhepunkts (z.B. Bambussprossen im Frühling, Ayu-Süßwasserfisch im Sommer, Matsutake-Pilze im Herbst). Jedes Gericht wird auf kunstvoll abgestimmter Keramik und Lackware serviert.",
                             &[
                                 "Kaiseki courses take 2 to 3 hours; savor each course slowly.",
                                 "Eat smaller side garnishes in the order presented.",
@@ -1286,7 +1286,7 @@ impl BaedekerCatalog {
                             "Footwear (Genkan) Protocol & Restroom Slippers",
                             "Raised tatami thresholds, shoe direction, and the toilet slipper trap",
                             &["genkan", "shoes", "tatami", "slippers"],
-                            "Überall dort, wo ein erhöhter Holzboden oder Tatami-Matten beginnen (Ryokan, Tempel, traditionelle Lokale), müssen Straßenschuhe zwingend ausgezogen werden. Man tritt aus den Schuhen direkt auf den Holzsteg, ohne mit den Strümpfen den Steinboden zu berühren, und dreht die Schuhe mit den Spitzen zur Tür um. In Toiletten stehen spezielle WC-Pantoletten bereit — diese niemals im Wohnbereich anlassen!",
+                            "Überall dort, wo ein erhöhter Holzboden oder Tatami-Matten beginnen (Ryokan, Tempel, traditionelle Lokale), müssen Straßenschuhe zwingend ausgezogen werden. Man tritt aus den Schuhen direkt auf den Holzsteg, ohne mit den Strümpfen den Steinboden zu berühren, und dreht die Schuhe mit den Spitzen zur Tür um. In Toiletten stehen spezielle WC-Pantoletten bereit - diese niemals im Wohnbereich anlassen!",
                             &[
                                 "Always wear clean, hole-free socks when traveling in Japan.",
                                 "Never let bare feet or socks touch the outdoor stone genkan floor.",
@@ -1353,11 +1353,11 @@ impl BaedekerCatalog {
                             "Die erhabensten historischen Spaziergänge in Kyoto:\n\
                             • Philosopher's Path (Tetsugaku no Michi): Ein 2 km langer, von Steinplatten gesäumter Fußweg entlang eines von Kirschbäumen beschatteten Kanals am Fuße der östlichen Higashiyama-Berge. Benannt nach Philosoph Nishida Kitaro, der hier täglich zur Meditation wandelte. Verbindet den Silbernen Pavillon (Ginkaku-ji) mit dem Nanzen-ji.\n\
                             • Arashiyama Bambuswald: Ein märchenhafter Hohlweg durch meterhohe, im Wind knarrende Bambusstangen. Tipp: Unbedingt vor 07:30 Uhr morgens besuchen, bevor die Ausflugsbusse eintreffen.\n\
-                            • Fushimi Inari Dämmerungspfad: Den 4 km langen Rundweg durch die 10.000 Torii-Tore nach 17:30 Uhr im Abendlicht besteigen — die Scharen schwinden, Laternen glimmen, und Steinfüchse wachen im Schatten.",
+                            • Fushimi Inari Dämmerungspfad: Den 4 km langen Rundweg durch die 10.000 Torii-Tore nach 17:30 Uhr im Abendlicht besteigen - die Scharen schwinden, Laternen glimmen, und Steinfüchse wachen im Schatten.",
                             &[
                                 "Walk Philosopher's Path from Ginkaku-ji south toward Nanzen-ji in late afternoon.",
                                 "Arashiyama bamboo grove is completely quiet only before 07:30.",
-                                "Fushimi Inari shrine never closes — climb at twilight or night with flashlights."
+                                "Fushimi Inari shrine never closes - climb at twilight or night with flashlights."
                             ],
                             Some((35.0272, 135.7953)),
                         ),
