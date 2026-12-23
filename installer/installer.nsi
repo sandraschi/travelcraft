@@ -1,5 +1,5 @@
 ; ==============================================================================
-; TravelCraft — Production NSIS Current-User Installer
+; TravelCraft - Production NSIS Current-User Installer
 ; SOTA Desktop Craft Standard: RequestExecutionLevel user (No Admin UAC required)
 ; Target install location: $LOCALAPPDATA\Programs\TravelCraft
 ; ==============================================================================
