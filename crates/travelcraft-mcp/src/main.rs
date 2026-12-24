@@ -282,6 +282,27 @@ fn tools() -> Value {
             }),
             &["operation"],
         ),
+        tool(
+            "travel_wander",
+            "Virtual Travel ('Wander') mode: browse curated global presets (Versailles Hall of Mirrors, Machu Picchu, etc.), jump to any arbitrary address (e.g. 'Hollabrunn Pfarrgasse 4', online Nominatim/Photon + Wikipedia), random jump, star, rank 1-5, and save notes. Operations: list, get, jump, random, star, rate, note.",
+            json!({
+                "operation": {
+                    "type": "string",
+                    "enum": ["list", "get", "jump", "random", "star", "rate", "note"]
+                },
+                "id": { "type": "string", "description": "Virtual place id (for get, star, rate, note)" },
+                "query": { "type": "string", "description": "Arbitrary address or preset name (for jump)" },
+                "lat": { "type": "number", "description": "Latitude for coordinate jump" },
+                "lon": { "type": "number", "description": "Longitude for coordinate jump" },
+                "label": { "type": "string", "description": "Optional label for coordinate jump" },
+                "filter": { "type": "string", "enum": ["all", "presets", "starred", "top_rated", "visited"] },
+                "sort": { "type": "string", "enum": ["rating", "visits", "name", "recent"] },
+                "starred": { "type": "boolean" },
+                "rating": { "type": "integer", "description": "0 to 5 stars" },
+                "notes": { "type": "string" },
+            }),
+            &["operation"],
+        ),
     ])
 }
 
@@ -443,6 +464,7 @@ fn dispatch(engine: &TravelCraftEngine, name: &str, args: &Value) -> Res {
         "travel_translate" => dispatch_translate(engine, args),
         "travel_trip" => dispatch_trip(engine, args),
         "travel_notebook" => dispatch_notebook(engine, args),
+        "travel_wander" => dispatch_wander(engine, args),
         other => Err(("not_found", format!("unknown tool: {other}"))),
     }
 }
@@ -791,6 +813,80 @@ fn dispatch_notebook(engine: &TravelCraftEngine, args: &Value) -> Res {
             to_json(&engine.notebook_query(&q).map_err(engine_err)?)
         }
         other => Err(("invalid", format!("unknown notebook operation: {other}"))),
+    }
+}
+
+fn dispatch_wander(engine: &TravelCraftEngine, args: &Value) -> Res {
+    use travelcraft_core::wander::{LiveWanderTransport, WanderFilter, WanderSort};
+
+    let op = str_arg(args, "operation")?;
+    match op {
+        "list" => {
+            let filter = WanderFilter::parse(opt_str(args, "filter", "all"));
+            let sort = WanderSort::parse(opt_str(args, "sort", "rating"));
+            to_json(&engine.wander_list(filter, sort).map_err(engine_err)?)
+        }
+        "get" => to_json(
+            &engine
+                .wander_get(str_arg(args, "id")?)
+                .map_err(engine_err)?,
+        ),
+        "random" => to_json(&engine.wander_random(None).map_err(engine_err)?),
+        "star" => {
+            let id = str_arg(args, "id")?;
+            let starred = args.get("starred").and_then(Value::as_bool).unwrap_or(true);
+            to_json(&engine.wander_star(id, starred).map_err(engine_err)?)
+        }
+        "rate" => {
+            let id = str_arg(args, "id")?;
+            let rating = args
+                .get("rating")
+                .and_then(Value::as_u64)
+                .and_then(|v| u8::try_from(v).ok())
+                .ok_or(("invalid", "rating must be an integer 0..=5".to_string()))?;
+            to_json(&engine.wander_rate(id, rating).map_err(engine_err)?)
+        }
+        "note" => {
+            let id = str_arg(args, "id")?;
+            let notes = opt_str(args, "notes", "");
+            to_json(&engine.wander_note(id, notes).map_err(engine_err)?)
+        }
+        "jump" => {
+            if let Some(q) = args
+                .get("query")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                let transport = LiveWanderTransport::new().map_err(engine_err)?;
+                return to_json(
+                    &engine
+                        .wander_jump_query_with(q, &transport)
+                        .map_err(engine_err)?,
+                );
+            }
+            if let (Some(lat), Some(lon)) = (num(args, "lat"), num(args, "lon")) {
+                let label = args.get("label").and_then(Value::as_str);
+                let transport = LiveWanderTransport::new().ok();
+                return to_json(
+                    &engine
+                        .wander_jump_coords_with(
+                            lat,
+                            lon,
+                            label,
+                            transport
+                                .as_ref()
+                                .map(|t| t as &dyn travelcraft_core::wander::WanderTransport),
+                        )
+                        .map_err(engine_err)?,
+                );
+            }
+            Err((
+                "invalid",
+                "jump requires either 'query' or 'lat' and 'lon'".to_string(),
+            ))
+        }
+        other => Err(("invalid", format!("unknown wander operation: {other}"))),
     }
 }
 

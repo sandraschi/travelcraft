@@ -49,3 +49,58 @@ fn no_stops_and_one_stop_are_fine() {
     assert!(order_stops(&[]).is_empty());
     assert_eq!(order_stops(&one), vec![0]);
 }
+
+#[test]
+fn geographic_itinerary_never_mixes_distant_stops_on_same_day() {
+    use travelcraft_core::planner::{distance_km, MAX_DAY_CLUSTER_KM};
+
+    let engine = TravelCraftEngine::new_in_memory().expect("engine");
+    for code in ["AT", "JP"] {
+        let edition = engine.get_country(code).expect("edition");
+        let all: Vec<_> = edition
+            .curated_routes
+            .iter()
+            .flat_map(|r| r.waypoints.iter())
+            .collect();
+        for days in [1u32, 2, 3, 5, 7, 14] {
+            let itin = engine.plan_itinerary(code, days).expect("itinerary");
+            assert_eq!(itin.source, "computed");
+            for day in &itin.days {
+                let stops: Vec<_> = day
+                    .waypoint_ids
+                    .iter()
+                    .filter_map(|id| all.iter().find(|w| &w.id == id).copied())
+                    .collect();
+                for (i, a) in stops.iter().enumerate() {
+                    for b in stops.iter().skip(i + 1) {
+                        assert!(
+                            distance_km(a, b) <= MAX_DAY_CLUSTER_KM + 1e-6,
+                            "{code} {days}d day {} mixed {} and {} ({:.1} km)",
+                            day.day,
+                            a.id,
+                            b.id,
+                            distance_km(a, b)
+                        );
+                    }
+                }
+                if stops.len() >= 2 {
+                    assert_eq!(day.legs.len(), stops.len() - 1);
+                    for leg in &day.legs {
+                        assert!(leg.duration_minutes >= 5);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn austria_14_days_reports_coverage_and_invalid_days_error() {
+    let engine = TravelCraftEngine::new_in_memory().expect("engine");
+    let itin = engine.plan_itinerary("AT", 14).expect("14d AT");
+    assert_eq!(itin.total_days, 14);
+    assert!(itin.days.len() < 14);
+    assert!(itin.coverage_note.contains("of 14 days"));
+    assert!(engine.plan_itinerary("AT", 0).is_err());
+    assert!(engine.plan_itinerary("AT", 500).is_err());
+}

@@ -44,6 +44,7 @@
     { "name": "travel_lens", "description": "Identify what a photo shows with a local Ollama vision model" },
     { "name": "travel_translate", "description": "Offline phrasebook, or translation with a local Ollama model" },
     { "name": "travel_trip", "description": "Trips: create, edit, delete, export as Markdown" },
-    { "name": "travel_notebook", "description": "Trip notes: add, edit, delete, search" }
+    { "name": "travel_notebook", "description": "Trip notes: add, edit, delete, search" },
+    { "name": "travel_wander", "description": "Virtual Travel: curated presets, arbitrary address jump, starring, 1-5 ranking, and notes" }
   ]
 }

@@ -16,6 +16,8 @@ pub mod planner;
 pub mod publish;
 pub mod skills;
 pub mod translate;
+pub mod wander;
+pub mod wander_web;
 
 use giscraft_core::geo::{haversine_m, LonLat};
 use giscraft_core::geocode::{offline_search, Hit};
@@ -279,7 +281,39 @@ impl TravelCraftEngine {
             );
             CREATE INDEX IF NOT EXISTS idx_notebook_trip ON notebook_entries(trip_id);
             CREATE INDEX IF NOT EXISTS idx_notebook_cartridge ON notebook_entries(cartridge_id);
-            CREATE INDEX IF NOT EXISTS idx_notebook_country ON notebook_entries(country_code);",
+            CREATE INDEX IF NOT EXISTS idx_notebook_country ON notebook_entries(country_code);
+            CREATE TABLE IF NOT EXISTS virtual_places (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                query TEXT NOT NULL,
+                country TEXT NOT NULL,
+                category TEXT NOT NULL,
+                lat REAL NOT NULL,
+                lon REAL NOT NULL,
+                heading REAL NOT NULL DEFAULT 0.0,
+                pitch REAL NOT NULL DEFAULT 0.0,
+                fov REAL NOT NULL DEFAULT 90.0,
+                pano_id TEXT,
+                description TEXT NOT NULL,
+                wiki_url TEXT,
+                image_url TEXT,
+                starred INTEGER NOT NULL DEFAULT 0,
+                rating INTEGER NOT NULL DEFAULT 0,
+                visit_count INTEGER NOT NULL DEFAULT 0,
+                notes TEXT NOT NULL DEFAULT '',
+                is_preset INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_virtual_places_starred ON virtual_places(starred);
+            CREATE INDEX IF NOT EXISTS idx_virtual_places_rating ON virtual_places(rating);
+            CREATE TABLE IF NOT EXISTS media_cache (
+                cache_key TEXT PRIMARY KEY,
+                mime_type TEXT NOT NULL,
+                bytes BLOB NOT NULL,
+                source TEXT NOT NULL,
+                fetched_at INTEGER NOT NULL
+            );",
         )
         .map_err(db_err)?;
         // Migration for older DBs without GPS columns; a duplicate-column error is expected.
@@ -290,6 +324,8 @@ impl TravelCraftEngine {
         ] {
             let _ = conn.execute(ddl, []);
         }
+        drop(conn);
+        self.seed_virtual_presets()?;
         Ok(())
     }
     pub fn list_countries(&self) -> Vec<CountryEdition> {
@@ -452,15 +488,14 @@ impl TravelCraftEngine {
         })
     }
 
-    /// Stay-length itinerary: 1/2/3/5/7/14-day Baedeker plans.
+    /// Stay-length itinerary: geographically clustered 1..14 day plans with leg travel times.
     pub fn plan_itinerary(
         &self,
         country_code: &str,
         days: u32,
     ) -> Result<StayItinerary, TravelCraftError> {
-        // Validate edition first so unknown codes still error.
-        let _ = self.get_country(country_code)?;
-        Ok(BaedekerCatalog::itinerary_for_stay(country_code, days))
+        let edition = self.get_country(country_code)?;
+        planner::plan_geographic_itinerary(&edition, days)
     }
 
     /// Geocode and enrich an itinerary location using QGISCraft geocoding engine
