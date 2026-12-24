@@ -78,7 +78,7 @@ pub fn ui_transmigrate_tab(
     ui.horizontal_wrapped(|ui| {
         ui.label(
             RichText::new(format!(
-                "Atlas progress: {stocked} / {TRANSMIGRATE_TARGET} stocked (Wave 2)  |  Seen: {seen_count}  |  Starred: {starred_count}"
+                "Atlas progress: {stocked} / {TRANSMIGRATE_TARGET} stocked (Wave 3)  |  Seen: {seen_count}  |  Starred: {starred_count}"
             ))
             .color(TEAL)
             .strong(),

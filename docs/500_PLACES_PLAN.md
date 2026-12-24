@@ -74,3 +74,20 @@ Wave 2 added 110 verified places across all 10 wings:
 - **Temples & Sanctuaries**: 10 / 50 (+5: Golden Temple, Sumela Monastery, Senso-ji, Shwedagon, Abu Simbel)
 - **Libraries & Architecture**: 10 / 50 (+5: Trinity Long Room, Elbphilharmonie, Guggenheim Bilbao, Vienna State Opera, Bibliotheca Alexandrina)
 - **Edge of the World**: 9 / 50 (+4: Erg Chebbi Sahara, Tromso Fjellheisen, Svalbard, Paradise Bay Antarctica)
+
+---
+
+## Wave 3 Progress (Shipped: 300 / 500)
+
+Wave 3 added 130 verified places across all 10 wings, prioritizing Lost Cities, Palaces, Extreme Earth, and Sanctuaries across Asia, Africa, South America, Europe, and Oceania:
+
+- **Lost Cities & Wonders**: 35 / 50 (+20: Mesa Verde, Palenque, Uxmal, Chan Chan, Ollantaytambo, Sacsayhuaman, Caral-Supe, Jerash, Baalbek, Ephesus, Pergamon, Delphi, Mycenae, Knossos, Herculaneum, Leptis Magna, Volubilis, Great Zimbabwe, Axum, Sigiriya)
+- **Palaces & Strongholds**: 33 / 50 (+20: Windsor Castle, Tower of London, Hampton Court, Chenonceau, Fontainebleau, Carcassonne, Burg Eltz, Wartburg, Heidelberg, Prague Castle, Buda Castle, Wawel, Bran, Corvin, Kronborg, Moscow Kremlin, Hermitage, Amber Fort, Mehrangarh, Osaka Castle)
+- **Canyons & Extreme Earth**: 34 / 50 (+20: Bryce Canyon, Zion Angels Landing, Monument Valley, Horseshoe Bend, Yosemite Tunnel View, Niagara Falls, Angel Falls, Kaieteur Falls, Colca Canyon, Blyde River Canyon, Wadi Mujib, Socotra, Jeita Grotto, Waitomo, Twelve Apostles, Uluru, Wave Rock, Zhangye Danxia, Jiuzhaigou, Geirangerfjord)
+- **Temples & Sanctuaries**: 30 / 50 (+20: Kinkaku-ji, Todai-ji, Itsukushima, Nikko Toshogu, Koyasan Okunoin, Wat Arun, Wat Rong Khun, Prambanan, Tanah Lot, Ulun Danu, Swayambhunath, Boudhanath, Ellora Kailasa, Ajanta Caves, Meenakshi, Khajuraho, Rila, Ostrog, Montserrat, Rock of Cashel)
+- **Iconic Streets & Cities**: 27 / 50 (+16: French Quarter New Orleans, Lombard Street, Omoide Yokocho, Dotonbori, Gamcheon, Bukchon, Hoi An, George Town Penang, Cartagena, Caminito, Valparaiso, Old Havana, Dubrovnik Stradun, Kotor, Bruges, Colmar)
+- **Libraries & Architecture**: 24 / 50 (+14: Strahov Library, Wiblingen Library, Joanina Library, Vasconcelos, Tianjin Binhai, Oodi Helsinki, Seattle Central Library, Heydar Aliyev Center, Burj Khalifa, Marina Bay Sands, Petronas Towers, Lotus Temple, La Scala, Walt Disney Concert Hall)
+- **Edge of the World**: 23 / 50 (+14: Cape Horn, Ushuaia, South Georgia, Ilulissat, Scoresby Sund, Lofoten Reine, Nordkapp, Gasadalur, Lake Baikal, Gobi Flaming Cliffs, Empty Quarter, White Desert, Dallol, Skeleton Coast)
+- **Sensational Interiors**: 32 / 50 (+2: Abbey Library of Saint Gall, Borgund Stave Church)
+- **Active Volcanoes & Calderas**: 32 / 50 (+2: Mount Erebus Antarctica, Mount Meru Crater)
+- **High Peaks & Alpine**: 30 / 50 (+2: Ben Nevis, Nevado Alpamayo)
