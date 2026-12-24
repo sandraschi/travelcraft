@@ -8,6 +8,8 @@ use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 use eframe::egui::{self, Color32, RichText, Sense, Vec2};
+use travelcraft_core::i18n::AppLocale;
+use travelcraft_core::i18n_pages::tr;
 use travelcraft_core::wander::{
     step_coords, LiveWanderTransport, StreetViewFrameMeta, VirtualPlace, WanderFilter, WanderSort,
 };
@@ -241,6 +243,7 @@ pub fn ui_wander_tab(
     ui: &mut egui::Ui,
     engine: &TravelCraftEngine,
     panel: &mut WanderPanel,
+    locale: AppLocale,
 ) -> Option<(f64, f64, String)> {
     if !panel.initialized {
         panel.initialized = true;
@@ -267,7 +270,7 @@ pub fn ui_wander_tab(
     // Top Jump & WebXR Bar
     ui.horizontal_wrapped(|ui| {
         ui.label(
-            RichText::new("Virtual Travel (Wander)")
+            RichText::new(tr("Virtual Travel (Wander)", locale))
                 .strong()
                 .size(18.0)
                 .color(pal.accent),
@@ -280,27 +283,30 @@ pub fn ui_wander_tab(
         );
         let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         let jump_clicked = ui
-            .add_enabled(!panel.loading_jump, egui::Button::new("Jump"))
+            .add_enabled(!panel.loading_jump, egui::Button::new(tr("Jump", locale)))
             .clicked();
         if (enter || jump_clicked) && !panel.query_input.trim().is_empty() {
             let q = panel.query_input.trim().to_string();
             panel.start_jump_query(engine, q);
         }
-        if ui.button("Surprise Me").clicked() {
+        if ui.button(tr("Surprise Me", locale)).clicked() {
             if let Ok(place) = engine.wander_random(None) {
                 panel.refresh_list(engine);
                 panel.select_place(engine, &place);
             }
         }
         ui.separator();
-        ui.label(RichText::new("Viewer:").strong().color(pal.muted));
+        ui.label(RichText::new(tr("Viewer:", locale)).strong().color(pal.muted));
         let mut target_mode: Option<ViewerMode> = None;
         for (mode, lbl) in [
             (ViewerMode::DesktopNative, "Desktop (egui)"),
             (ViewerMode::DesktopBrowser, "Browser (60fps)"),
             (ViewerMode::PicoVrLan, "Pico VR (LAN)"),
         ] {
-            if ui.selectable_label(panel.viewer_mode == mode, lbl).clicked() {
+            if ui
+                .selectable_label(panel.viewer_mode == mode, tr(lbl, locale))
+                .clicked()
+            {
                 target_mode = Some(mode);
             }
         }
@@ -432,14 +438,17 @@ pub fn ui_wander_tab(
                         ("Top", WanderFilter::TopRated),
                         ("Visited", WanderFilter::Visited),
                     ] {
-                        if ui.selectable_label(panel.filter == f, lbl).clicked() {
+                        if ui
+                            .selectable_label(panel.filter == f, tr(lbl, locale))
+                            .clicked()
+                        {
                             panel.filter = f;
                             panel.refresh_list(engine);
                         }
                     }
                 });
                 ui.horizontal_wrapped(|ui| {
-                    ui.label("Sort:");
+                    ui.label(tr("Sort:", locale));
                     for (lbl, s) in [
                         ("Rank", WanderSort::Rating),
                         ("Visits", WanderSort::Visits),
@@ -581,25 +590,25 @@ pub fn ui_wander_tab(
                 ui.add_space(6.0);
                 let mut refetch = false;
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button("Load View").clicked() {
+                    if ui.button(tr("Load View", locale)).clicked() {
                         refetch = true;
                     }
-                    if ui.button("<- Left").clicked() {
+                    if ui.button(tr("<- Left", locale)).clicked() {
                         panel.heading = (panel.heading - 45.0).rem_euclid(360.0);
                         refetch = true;
                     }
-                    if ui.button("Right ->").clicked() {
+                    if ui.button(tr("Right ->", locale)).clicked() {
                         panel.heading = (panel.heading + 45.0).rem_euclid(360.0);
                         refetch = true;
                     }
-                    if ui.button("Step Forward").clicked() {
+                    if ui.button(tr("Step Forward", locale)).clicked() {
                         let (nlat, nlon) =
                             step_coords(panel.cur_lat, panel.cur_lon, panel.heading, 25.0);
                         panel.cur_lat = nlat;
                         panel.cur_lon = nlon;
                         refetch = true;
                     }
-                    if ui.button("Step Back").clicked() {
+                    if ui.button(tr("Step Back", locale)).clicked() {
                         let (nlat, nlon) = step_coords(
                             panel.cur_lat,
                             panel.cur_lon,
@@ -677,21 +686,21 @@ pub fn ui_wander_tab(
 
                     ui.horizontal_wrapped(|ui| {
                         let star_text = if p.starred {
-                            "Unstar"
+                            tr("Unstar", locale)
                         } else {
-                            "Star Destination"
+                            tr("Star Destination", locale)
                         };
                         if ui.button(star_text).clicked() {
                             let _ = engine.wander_star(&p.id, !p.starred);
                             panel.refresh_list(engine);
                         }
-                        if ui.button("Show on Map").clicked() {
+                        if ui.button(tr("Show on Map", locale)).clicked() {
                             open_on_map = Some((panel.cur_lat, panel.cur_lon, p.name.clone()));
                         }
                     });
 
                     ui.horizontal(|ui| {
-                        ui.label("Rank:");
+                        ui.label(tr("Rank:", locale));
                         for r in 1..=5u8 {
                             let lbl = if r <= p.rating {
                                 format!("[{r}*]")
@@ -717,16 +726,16 @@ pub fn ui_wander_tab(
                             ui.label(&p.description);
                         });
                     if let Some(ref wiki) = p.wiki_url {
-                        ui.hyperlink_to("Wikipedia article", wiki);
+                        ui.hyperlink_to(tr("Wikipedia article", locale), wiki);
                     }
                     ui.separator();
-                    ui.label(RichText::new("Personal Notes").strong());
+                    ui.label(RichText::new(tr("Personal Notes", locale)).strong());
                     ui.add(
                         egui::TextEdit::multiline(&mut panel.notes_draft)
                             .desired_rows(4)
                             .desired_width(f32::INFINITY),
                     );
-                    if ui.button("Save Notes").clicked()
+                    if ui.button(tr("Save Notes", locale)).clicked()
                         && engine.wander_note(&p.id, &panel.notes_draft).is_ok()
                     {
                         panel.refresh_list(engine);

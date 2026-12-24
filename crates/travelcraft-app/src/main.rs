@@ -2584,6 +2584,7 @@ impl eframe::App for TravelCraftApp {
                         &self.selected_country_code,
                         &wps,
                         self.selected_waypoint_id.as_deref(),
+                        self.locale,
                     ) {
                         match act {
                             chrono_map::ChronoMapAction::SelectWaypoint(id) => {
@@ -2668,6 +2669,7 @@ impl eframe::App for TravelCraftApp {
                             &wp,
                             &all_wps,
                             &mut self.waypoint_dossier,
+                            self.locale,
                         ) {
                             match act {
                                 waypoint_view::WaypointDossierAction::ShowOnMap => {
@@ -2697,7 +2699,10 @@ impl eframe::App for TravelCraftApp {
                 }
 
                 ActiveViewTab::SensoryAtmosphere => {
-                    big_heading(ui, "Sensory Atmosphere Profile");
+                    big_heading(
+                        ui,
+                        travelcraft_core::i18n_pages::tr("Sensory Atmosphere Profile", self.locale),
+                    );
                     if let Some(wp) = self.current_waypoint() {
                         let s = &wp.sensory_profile;
                         ui.group(|ui| {
@@ -2716,8 +2721,14 @@ impl eframe::App for TravelCraftApp {
                 }
 
                 ActiveViewTab::RoutePlanner => {
-                    big_heading(ui, "Route");
-                    body_text(ui, "A shorter order for the stops of the main route, starting at the first one.");
+                    big_heading(ui, travelcraft_core::i18n_pages::tr("Route", self.locale));
+                    body_text(
+                        ui,
+                        travelcraft_core::i18n_pages::tr(
+                            "A shorter order for the stops of the main route, starting at the first one.",
+                            self.locale,
+                        ),
+                    );
                     ui.add_space(8.0);
                     if let Some(route) = &self.optimized_route {
                         ui.group(|ui| {
@@ -2741,6 +2752,7 @@ impl eframe::App for TravelCraftApp {
                         self.itinerary.as_ref(),
                         self.stay_days,
                         &mut self.itinerary_photos,
+                        self.locale,
                     ) {
                         match act {
                             itinerary_view::ItineraryAction::StayDaysChanged(d) => {
@@ -2762,7 +2774,13 @@ impl eframe::App for TravelCraftApp {
                 }
 
                 ActiveViewTab::SightLens => {
-                    big_heading(ui, "SightLens - Point, Click, Identify");
+                    big_heading(
+                        ui,
+                        travelcraft_core::i18n_pages::tr(
+                            "SightLens - Point, Click, Identify",
+                            self.locale,
+                        ),
+                    );
                     body_text(ui, "Laptop camera or photo file + GPS -> offline identify -> beautiful dossier. Stephansdom + KHM Caravaggio built in.");
                     ui.group(|ui| {
                         ui.label(egui::RichText::new("1. Photo source").size(15.0).strong().color(GOLD));
@@ -2835,7 +2853,10 @@ impl eframe::App for TravelCraftApp {
                 }
 
                 ActiveViewTab::SightChat => {
-                    big_heading(ui, "Sight Chat - Ask About This Sight (Text + Voice)");
+                    big_heading(
+                        ui,
+                        travelcraft_core::i18n_pages::tr("Sight Chat", self.locale),
+                    );
                     // Context pill: what we are grounded in.
                     let ctx_name = self.chat_sight().name;
                     ui.group(|ui| {
@@ -2944,7 +2965,10 @@ impl eframe::App for TravelCraftApp {
                 }
 
                 ActiveViewTab::Journal => {
-                    big_heading(ui, "Travel Journal (local SQLite file)");
+                    big_heading(
+                        ui,
+                        travelcraft_core::i18n_pages::tr("Travel Journal", self.locale),
+                    );
                     ui.group(|ui| {
                         ui.label(egui::RichText::new("New reflection:").size(15.0).strong().color(GOLD));
                         ui.text_edit_multiline(&mut self.new_reflection);
@@ -3048,7 +3072,10 @@ impl eframe::App for TravelCraftApp {
                     });
                 }
                 ActiveViewTab::Nearby => {
-                    big_heading(ui, "Nearby");
+                    big_heading(
+                        ui,
+                        travelcraft_core::i18n_pages::tr("Nearby", self.locale),
+                    );
                     let center = self.current_waypoint().map(|w| nearby_view::NearbyCenter {
                         name: w.name,
                         lat: w.lat,
@@ -3061,7 +3088,7 @@ impl eframe::App for TravelCraftApp {
                 }
                 ActiveViewTab::VirtualTravel => {
                     if let Some((lat, lon, name)) =
-                        wander_view::ui_wander_tab(ui, &self.engine, &mut self.wander)
+                        wander_view::ui_wander_tab(ui, &self.engine, &mut self.wander, self.locale)
                     {
                         self.open_on_map(lat, lon, &name);
                     }
@@ -3071,6 +3098,7 @@ impl eframe::App for TravelCraftApp {
                         ui,
                         &self.engine,
                         &mut self.transmigrate,
+                        self.locale,
                     ) {
                         match act {
                             transmigrate_view::TransmigrateAction::Teleport(place) => {
@@ -3100,7 +3128,7 @@ impl eframe::App for TravelCraftApp {
         });
 
         let readiness = welcome::WelcomeReadiness::from_engine(&self.engine);
-        if let Some(act) = welcome::draw(&ctx, &mut self.welcome, &readiness) {
+        if let Some(act) = welcome::draw(&ctx, &mut self.welcome, &readiness, self.locale) {
             match act {
                 welcome::WelcomeAction::OpenTransmigrate500 => {
                     self.active_tab = ActiveViewTab::Transmigrate500;

@@ -7,6 +7,7 @@ pub mod cartridges;
 pub mod cities;
 pub mod fleet;
 pub mod i18n;
+pub mod i18n_pages;
 pub mod kanban;
 pub mod lens;
 pub mod llm;

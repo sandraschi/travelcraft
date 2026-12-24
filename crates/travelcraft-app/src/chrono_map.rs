@@ -10,6 +10,8 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 use eframe::egui::{self, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, StrokeKind};
 use giscraft_core::tiles::{self, Tile};
 use travelcraft_baedeker::ChronoWaypoint;
+use travelcraft_core::i18n::AppLocale;
+use travelcraft_core::i18n_pages::tr;
 
 const PAPER_BG: Color32 = Color32::from_rgb(232, 226, 214);
 const GOLD: Color32 = Color32::from_rgb(255, 205, 105);
@@ -125,20 +127,22 @@ pub fn ui_chrono_map_tab(
     country_code: &str,
     waypoints: &[ChronoWaypoint],
     selected_waypoint_id: Option<&str>,
+    locale: AppLocale,
 ) -> Option<ChronoMapAction> {
     let pal = palette_from_ui(ui);
     let mut action: Option<ChronoMapAction> = None;
 
     ui.label(
-        RichText::new("Chrono-Cartographic Map (OpenStreetMap)")
+        RichText::new(tr("Chrono-Cartographic Map (OpenStreetMap)", locale))
             .strong()
             .size(20.0)
             .color(pal.accent),
     );
     ui.label(
-        RichText::new(
+        RichText::new(tr(
             "Real OpenStreetMap tiles with chronological route corridors and era-colored waypoints. Drag to pan, scroll to zoom, click any pin to inspect.",
-        )
+            locale,
+        ))
         .color(pal.muted),
     );
     ui.add_space(4.0);
@@ -153,7 +157,7 @@ pub fn ui_chrono_map_tab(
             let cam = canvas.cam_mut(country_code);
             cam.zoom = (cam.zoom - 1.0).clamp(5.0, 16.0);
         }
-        if ui.button("Fit Country").clicked() {
+        if ui.button(tr("Fit Country", locale)).clicked() {
             canvas.reset_country(country_code);
         }
         if ui.button("Zoom +").clicked() {
@@ -190,7 +194,10 @@ pub fn ui_chrono_map_tab(
         }
         if let Some(w) = selected_wp {
             ui.separator();
-            if ui.button("Visit Selected in Virtual Travel").clicked() {
+            if ui
+                .button(tr("Visit Selected in Virtual Travel", locale))
+                .clicked()
+            {
                 action = Some(ChronoMapAction::VisitVirtual {
                     lat: w.lat,
                     lon: w.lon,

@@ -12,6 +12,8 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
 use travelcraft_baedeker::{transit_blob_for_sight, ChronoWaypoint};
+use travelcraft_core::i18n::AppLocale;
+use travelcraft_core::i18n_pages::tr;
 use travelcraft_core::planner::{estimate_leg, format_duration_minutes};
 use travelcraft_core::wander::LiveWanderTransport;
 use travelcraft_core::TravelCraftEngine;
@@ -123,6 +125,7 @@ pub fn ui_waypoint_dossier(
     wp: &ChronoWaypoint,
     all_waypoints: &[ChronoWaypoint],
     state: &mut WaypointDossierState,
+    locale: AppLocale,
 ) -> Option<WaypointDossierAction> {
     state.poll(ui.ctx());
     let pal = palette_from_ui(ui);
@@ -193,7 +196,12 @@ pub fn ui_waypoint_dossier(
 
                             ui.add_space(10.0);
                             ui.horizontal_wrapped(|ui| {
-                                if ui.button("Visit in Virtual Travel (Street View / VR)").clicked()
+                                if ui
+                                    .button(tr(
+                                        "Visit in Virtual Travel (Street View / VR)",
+                                        locale,
+                                    ))
+                                    .clicked()
                                 {
                                     action = Some(WaypointDossierAction::VisitVirtual {
                                         lat: wp.lat,
@@ -201,13 +209,13 @@ pub fn ui_waypoint_dossier(
                                         name: wp.name.clone(),
                                     });
                                 }
-                                if ui.button("Show on Map").clicked() {
+                                if ui.button(tr("Show on Map", locale)).clicked() {
                                     action = Some(WaypointDossierAction::ShowOnMap);
                                 }
-                                if ui.button("Ask Sight Chat").clicked() {
+                                if ui.button(tr("Ask Sight Chat", locale)).clicked() {
                                     action = Some(WaypointDossierAction::OpenSightChat);
                                 }
-                                if ui.button("Nearby (OSM)").clicked() {
+                                if ui.button(tr("Nearby (OSM)", locale)).clicked() {
                                     action = Some(WaypointDossierAction::OpenNearby);
                                 }
                             });
@@ -220,7 +228,7 @@ pub fn ui_waypoint_dossier(
                                         egui::Button::new(if is_loading {
                                             "Loading Wikimedia photo & essay..."
                                         } else {
-                                            "Load Photo & Wikipedia Essay"
+                                            tr("Load Photo & Wikipedia Essay", locale)
                                         }),
                                     )
                                     .clicked()
@@ -238,7 +246,12 @@ pub fn ui_waypoint_dossier(
             ui.add_space(12.0);
 
             // 2. Editorial Historical Narrative + Wikipedia Essay
-            section_card(ui, &pal, "Historical Narrative & Chrono Context", pal.accent, |ui| {
+            section_card(
+                ui,
+                &pal,
+                tr("Historical Narrative & Chrono Context", locale),
+                pal.accent,
+                |ui| {
                 ui.label(
                     RichText::new(&wp.historic_narrative)
                         .size(16.0)
@@ -263,7 +276,7 @@ pub fn ui_waypoint_dossier(
                     ui.add_space(10.0);
                     ui.separator();
                     ui.label(
-                        RichText::new("Encyclopedic Background (Wikipedia)")
+                        RichText::new(tr("Encyclopedic Background (Wikipedia)", locale))
                             .strong()
                             .color(pal.ok),
                     );
@@ -276,19 +289,58 @@ pub fn ui_waypoint_dossier(
 
             // 3. 2x2 Detail Grid: Sensory Atmosphere | Transit & Connections
             ui.columns(2, |cols| {
-                section_card(&mut cols[0], &pal, "Sensory Atmosphere Profile", pal.ok, |ui| {
-                    kv_row(ui, &pal, "Architectural Era", &wp.sensory_profile.architectural_era);
-                    kv_row(ui, &pal, "Acoustic Profile", &wp.sensory_profile.acoustic_profile);
-                    kv_row(ui, &pal, "Olfactory Notes", &wp.sensory_profile.olfactory_notes);
-                    kv_row(ui, &pal, "Light Condition", &wp.sensory_profile.light_condition);
-                });
+                section_card(
+                    &mut cols[0],
+                    &pal,
+                    tr("Sensory Atmosphere Profile", locale),
+                    pal.ok,
+                    |ui| {
+                        kv_row(
+                            ui,
+                            &pal,
+                            tr("Architectural Era", locale),
+                            &wp.sensory_profile.architectural_era,
+                        );
+                        kv_row(
+                            ui,
+                            &pal,
+                            tr("Acoustic Profile", locale),
+                            &wp.sensory_profile.acoustic_profile,
+                        );
+                        kv_row(
+                            ui,
+                            &pal,
+                            tr("Olfactory Notes", locale),
+                            &wp.sensory_profile.olfactory_notes,
+                        );
+                        kv_row(
+                            ui,
+                            &pal,
+                            tr("Light Condition", locale),
+                            &wp.sensory_profile.light_condition,
+                        );
+                    },
+                );
 
-                section_card(&mut cols[1], &pal, "Getting There & Nearby Waypoints", pal.accent, |ui| {
-                    let transit = transit_blob_for_sight(&wp.id);
-                    ui.label(RichText::new("Transit orientation:").strong().color(pal.ok));
-                    ui.label(RichText::new(transit).small().color(pal.muted));
-                    ui.add_space(8.0);
-                    ui.label(RichText::new("Nearest edition waypoints:").strong().color(pal.ok));
+                section_card(
+                    &mut cols[1],
+                    &pal,
+                    tr("Getting There & Nearby Waypoints", locale),
+                    pal.accent,
+                    |ui| {
+                        let transit = transit_blob_for_sight(&wp.id);
+                        ui.label(
+                            RichText::new(tr("Transit orientation:", locale))
+                                .strong()
+                                .color(pal.ok),
+                        );
+                        ui.label(RichText::new(transit).small().color(pal.muted));
+                        ui.add_space(8.0);
+                        ui.label(
+                            RichText::new(tr("Nearest edition waypoints:", locale))
+                                .strong()
+                                .color(pal.ok),
+                        );
 
                     let mut neighbors: Vec<(&ChronoWaypoint, f64, u32, String)> = all_waypoints
                         .iter()
@@ -324,19 +376,30 @@ pub fn ui_waypoint_dossier(
 
             // 4. 2x2 Detail Grid (Row 2): Visitor Practicals | Culinary Heritage
             ui.columns(2, |cols| {
-                section_card(&mut cols[0], &pal, "Visitor Practicals & Timing", pal.warn, |ui| {
-                    ui.label(RichText::new(&wp.visitor_info).size(15.0).color(pal.text));
-                    ui.add_space(6.0);
-                    ui.label(
-                        RichText::new(
-                            "Tip: Check seasonal hours locally; click 'Nearby (OSM)' above for live cafes, pharmacies, and drinking water around this coordinate.",
-                        )
-                        .small()
-                        .color(pal.muted),
-                    );
-                });
+                section_card(
+                    &mut cols[0],
+                    &pal,
+                    tr("Visitor Practicals & Timing", locale),
+                    pal.warn,
+                    |ui| {
+                        ui.label(RichText::new(&wp.visitor_info).size(15.0).color(pal.text));
+                        ui.add_space(6.0);
+                        ui.label(
+                            RichText::new(
+                                "Tip: Check seasonal hours locally; click 'Nearby (OSM)' above for live cafes, pharmacies, and drinking water around this coordinate.",
+                            )
+                            .small()
+                            .color(pal.muted),
+                        );
+                    },
+                );
 
-                section_card(&mut cols[1], &pal, "Culinary Heritage & Local Table", pal.accent, |ui| {
+                section_card(
+                    &mut cols[1],
+                    &pal,
+                    tr("Culinary Heritage & Local Table", locale),
+                    pal.accent,
+                    |ui| {
                     if wp.culinary_specialty.is_empty() {
                         ui.label(RichText::new("No specialties catalogued yet.").color(pal.muted));
                     } else {

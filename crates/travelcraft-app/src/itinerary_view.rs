@@ -9,6 +9,8 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 use crate::skins::palette_from_ui;
 use eframe::egui::{self, RichText, Vec2};
 use travelcraft_baedeker::{ChronoWaypoint, CountryEdition, StayItinerary};
+use travelcraft_core::i18n::AppLocale;
+use travelcraft_core::i18n_pages::tr;
 use travelcraft_core::planner::{
     enrich_itinerary_live_times, format_duration_minutes, LiveGoogleRoutesTransport,
 };
@@ -156,6 +158,7 @@ pub fn ui_itineraries_tab(
     itinerary: Option<&StayItinerary>,
     stay_days: u32,
     photos: &mut ItineraryPhotoState,
+    locale: AppLocale,
 ) -> Option<ItineraryAction> {
     let pal = palette_from_ui(ui);
     let mut action: Option<ItineraryAction> = photos
@@ -163,15 +166,16 @@ pub fn ui_itineraries_tab(
         .map(|it| ItineraryAction::ReplaceItinerary(Box::new(it)));
 
     ui.label(
-        RichText::new("Stay-Length Itineraries")
+        RichText::new(tr("Stay-Length Itineraries", locale))
             .strong()
             .size(22.0)
             .color(pal.accent),
     );
     ui.label(
-        RichText::new(
+        RichText::new(tr(
             "Geographically clustered days (max 25 km radius per day), leg-by-leg travel times, Wikimedia photos, and direct Virtual Travel previews.",
-        )
+            locale,
+        ))
         .color(pal.muted),
     );
 
@@ -205,7 +209,7 @@ pub fn ui_itineraries_tab(
                 egui::Button::new(if photos.loading {
                     "Loading photos..."
                 } else {
-                    "Load Waypoint Photos (Wikimedia)"
+                    tr("Load Waypoint Photos (Wikimedia)", locale)
                 }),
             )
             .clicked()
@@ -222,7 +226,7 @@ pub fn ui_itineraries_tab(
                 egui::Button::new(if photos.loading_routes {
                     "Fetching live times..."
                 } else if google_key.is_some() {
-                    "Live Transit/Walk Times (Google)"
+                    tr("Live Transit/Walk Times (Google)", locale)
                 } else {
                     "Live Transit Times (needs Google key)"
                 }),
@@ -307,7 +311,9 @@ pub fn ui_itineraries_tab(
                                                 .strong()
                                                 .size(15.0),
                                             );
-                                            if ui.small_button("Visit in Virtual Travel").clicked()
+                                            if ui
+                                                .small_button(tr("Visit in Virtual Travel", locale))
+                                                .clicked()
                                             {
                                                 action = Some(ItineraryAction::VisitVirtual {
                                                     lat: w.lat,
@@ -315,7 +321,8 @@ pub fn ui_itineraries_tab(
                                                     name: w.name.clone(),
                                                 });
                                             }
-                                            if ui.small_button("Show on Map").clicked() {
+                                            if ui.small_button(tr("Show on Map", locale)).clicked()
+                                            {
                                                 action = Some(ItineraryAction::ShowOnMap {
                                                     lat: w.lat,
                                                     lon: w.lon,
@@ -368,7 +375,7 @@ pub fn ui_itineraries_tab(
             }
             ui.add_space(6.0);
             ui.label(
-                RichText::new("Practical")
+                RichText::new(tr("Practical", locale))
                     .size(15.0)
                     .strong()
                     .color(pal.accent),

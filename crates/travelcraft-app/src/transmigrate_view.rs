@@ -10,6 +10,8 @@ use eframe::egui::{self, RichText};
 use travelcraft_baedeker::{
     transmigrate_500, TransmigratePlace, TRANSMIGRATE_TARGET, TRANSMIGRATE_WINGS,
 };
+use travelcraft_core::i18n::AppLocale;
+use travelcraft_core::i18n_pages::tr;
 use travelcraft_core::wander::{VirtualPlace, WanderFilter, WanderSort};
 use travelcraft_core::TravelCraftEngine;
 
@@ -44,6 +46,7 @@ pub fn ui_transmigrate_tab(
     ui: &mut egui::Ui,
     engine: &TravelCraftEngine,
     panel: &mut TransmigratePanel,
+    locale: AppLocale,
 ) -> Option<TransmigrateAction> {
     let pal = palette_from_ui(ui);
     let mut action: Option<TransmigrateAction> = None;
@@ -68,10 +71,13 @@ pub fn ui_transmigrate_tab(
         .count();
 
     ui.label(
-        RichText::new("500 Places You Must See Before You Transmigrate")
-            .strong()
-            .size(22.0)
-            .color(pal.accent),
+        RichText::new(tr(
+            "500 Places You Must See Before You Transmigrate",
+            locale,
+        ))
+        .strong()
+        .size(22.0)
+        .color(pal.accent),
     );
     ui.horizontal_wrapped(|ui| {
         ui.label(
@@ -92,15 +98,15 @@ pub fn ui_transmigrate_tab(
 
     // Search + toggles
     ui.horizontal_wrapped(|ui| {
-        ui.label("Search:");
+        ui.label(tr("Search:", locale));
         ui.add(
             egui::TextEdit::singleline(&mut panel.search)
                 .desired_width(240.0)
                 .hint_text("Versailles, Fuji, Grossglockner, caldera..."),
         );
-        ui.checkbox(&mut panel.only_starred, "Starred only");
-        ui.checkbox(&mut panel.only_unseen, "Unseen only");
-        if ui.button("Random Pick").clicked() {
+        ui.checkbox(&mut panel.only_starred, tr("Starred only", locale));
+        ui.checkbox(&mut panel.only_unseen, tr("Unseen only", locale));
+        if ui.button(tr("Random Pick", locale)).clicked() {
             if let Ok(p) = engine.wander_random(None) {
                 action = Some(TransmigrateAction::Teleport(Box::new(p)));
             }
@@ -112,7 +118,7 @@ pub fn ui_transmigrate_tab(
         if ui
             .selectable_label(
                 panel.selected_wing.is_none(),
-                format!("All Wings ({stocked})"),
+                format!("{} ({stocked})", tr("All", locale)),
             )
             .clicked()
         {
@@ -121,8 +127,9 @@ pub fn ui_transmigrate_tab(
         for wing in TRANSMIGRATE_WINGS {
             let count = panel.catalog.iter().filter(|p| p.wing == *wing).count();
             let active = panel.selected_wing.as_deref() == Some(*wing);
+            let wing_lbl = tr(wing, locale);
             if ui
-                .selectable_label(active, format!("{wing} ({count}/50)"))
+                .selectable_label(active, format!("{wing_lbl} ({count}/50)"))
                 .clicked()
             {
                 panel.selected_wing = Some((*wing).to_string());
@@ -160,7 +167,10 @@ pub fn ui_transmigrate_tab(
         .collect();
 
     if filtered.is_empty() {
-        ui.label(RichText::new("No matching places for the current filter.").color(pal.muted));
+        ui.label(
+            RichText::new(tr("No matching places for the current filter.", locale))
+                .color(pal.muted),
+        );
         return action;
     }
 
@@ -215,23 +225,30 @@ pub fn ui_transmigrate_tab(
                         ui.add_space(4.0);
 
                         ui.horizontal_wrapped(|ui| {
-                            if ui.button("Teleport (Street View / VR)").clicked() {
+                            if ui
+                                .button(tr("Teleport (Street View / VR)", locale))
+                                .clicked()
+                            {
                                 if let Ok(vp) = engine.wander_record_visit(&item.id) {
                                     action = Some(TransmigrateAction::Teleport(Box::new(vp)));
                                 }
                             }
-                            if ui.button("Show on Map").clicked() {
+                            if ui.button(tr("Show on Map", locale)).clicked() {
                                 action = Some(TransmigrateAction::ShowOnMap {
                                     lat: item.lat,
                                     lon: item.lon,
                                     name: item.name.clone(),
                                 });
                             }
-                            let star_lbl = if is_starred { "Unstar" } else { "Star" };
+                            let star_lbl = if is_starred {
+                                tr("Unstar", locale)
+                            } else {
+                                tr("Star", locale)
+                            };
                             if ui.button(star_lbl).clicked() {
                                 let _ = engine.wander_star(&item.id, !is_starred);
                             }
-                            ui.label("Rank:");
+                            ui.label(tr("Rank:", locale));
                             for r in 1..=5u8 {
                                 let lbl = if r <= rating {
                                     format!("[{r}*]")
@@ -242,7 +259,7 @@ pub fn ui_transmigrate_tab(
                                     let _ = engine.wander_rate(&item.id, r);
                                 }
                             }
-                            if visits == 0 && ui.small_button("Mark Seen").clicked() {
+                            if visits == 0 && ui.small_button(tr("Mark Seen", locale)).clicked() {
                                 let _ = engine.wander_record_visit(&item.id);
                             }
                         });

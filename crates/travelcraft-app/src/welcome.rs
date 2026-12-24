@@ -8,6 +8,8 @@ use std::path::PathBuf;
 
 use eframe::egui::{self, Align2, Color32, CornerRadius, FontId, RichText, Stroke, Vec2};
 use travelcraft_baedeker::{transmigrate_500, TRANSMIGRATE_TARGET};
+use travelcraft_core::i18n::AppLocale;
+use travelcraft_core::i18n_pages::tr;
 use travelcraft_core::{data_dir, TravelCraftEngine};
 
 const HIDE_FLAG_FILE: &str = "welcome_hide.flag";
@@ -134,6 +136,7 @@ pub fn draw(
     ctx: &egui::Context,
     state: &mut WelcomeState,
     readiness: &WelcomeReadiness,
+    locale: AppLocale,
 ) -> Option<WelcomeAction> {
     if !state.open {
         return None;
@@ -203,9 +206,10 @@ pub fn draw(
                             .color(text_col),
                     );
                     ui.label(
-                        RichText::new(
+                        RichText::new(tr(
                             "Offline-first travel atlas, Virtual Travel (Street View + Pico VR), and geographic itinerary planner.",
-                        )
+                            locale,
+                        ))
                         .color(muted_col),
                     );
                 });
@@ -222,9 +226,12 @@ pub fn draw(
                     accent_col,
                     text_col,
                     muted_col,
-                    "500 Places Atlas",
-                    "Explore 500 curated wonders across 10 wings: Versailles, Angkor Wat, Mount Fuji, Grossglockner, active volcano calderas, and sensational interiors.",
-                    "Open 500 Places",
+                    tr("500 Places Atlas", locale),
+                    tr(
+                        "Explore 500 curated wonders across 10 wings: Versailles, Angkor Wat, Mount Fuji, Grossglockner, active volcano calderas, and sensational interiors.",
+                        locale,
+                    ),
+                    tr("Open 500 Places", locale),
                     || action = Some(WelcomeAction::OpenTransmigrate500),
                 );
                 draw_starter_card(
@@ -234,9 +241,12 @@ pub fn draw(
                     accent_col,
                     text_col,
                     muted_col,
-                    "Virtual Travel (Wander)",
-                    "Teleport to any preset or arbitrary address (e.g. Hollabrunn Pfarrgasse 4). Works keyless via KartaView/Wikimedia, or with Google Street View + Pico VR.",
-                    "Start Wandering",
+                    tr("Virtual Travel (Wander)", locale),
+                    tr(
+                        "Teleport to any preset or arbitrary address (e.g. Hollabrunn Pfarrgasse 4). Works keyless via KartaView/Wikimedia, or with Google Street View + Pico VR.",
+                        locale,
+                    ),
+                    tr("Start Wandering", locale),
                     || action = Some(WelcomeAction::OpenVirtualTravel),
                 );
                 draw_starter_card(
@@ -246,9 +256,12 @@ pub fn draw(
                     accent_col,
                     text_col,
                     muted_col,
-                    "Real Itineraries",
-                    "Geographically clustered day plans (max 25 km/day) with leg-by-leg travel times, cached Wikimedia photos, and direct Virtual Travel previews.",
-                    "Plan an Itinerary",
+                    tr("Real Itineraries", locale),
+                    tr(
+                        "Geographically clustered day plans (max 25 km/day) with leg-by-leg travel times, cached Wikimedia photos, and direct Virtual Travel previews.",
+                        locale,
+                    ),
+                    tr("Plan an Itinerary", locale),
                     || action = Some(WelcomeAction::OpenItineraries),
                 );
             });
@@ -284,28 +297,34 @@ pub fn draw(
 
             ui.add_space(6.0);
             ui.label(
-                RichText::new("Press Esc to close anytime. Reopen via Help -> Welcome Screen...")
-                    .small()
-                    .color(muted_col),
+                RichText::new(tr(
+                    "Press Esc to close anytime. Reopen via Help -> Welcome Screen...",
+                    locale,
+                ))
+                .small()
+                .color(muted_col),
             );
             ui.separator();
 
             // 4. Footer
             ui.horizontal(|ui| {
                 if ui
-                    .checkbox(&mut state.show_on_startup, "Show this welcome screen on startup")
+                    .checkbox(
+                        &mut state.show_on_startup,
+                        tr("Show this welcome screen on startup", locale),
+                    )
                     .changed()
                 {
                     state.persist_preference();
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("Enter TravelCraft").clicked() {
+                    if ui.button(tr("Enter TravelCraft", locale)).clicked() {
                         action = Some(WelcomeAction::EnterApp);
                     }
-                    if ui.button("Google API Key Guide").clicked() {
+                    if ui.button(tr("Google API Key Guide", locale)).clicked() {
                         action = Some(WelcomeAction::OpenApiKeySetup);
                     }
-                    if ui.button("Help").clicked() {
+                    if ui.button(tr("Help", locale)).clicked() {
                         action = Some(WelcomeAction::OpenHelp);
                     }
                 });
@@ -428,7 +447,12 @@ mod tests {
             });
             let mut state = WelcomeState::new_for_test(true);
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-                let _ = draw(ui.ctx(), &mut state, &readiness);
+                let _ = draw(
+                    ui.ctx(),
+                    &mut state,
+                    &readiness,
+                    travelcraft_core::i18n::AppLocale::En,
+                );
             });
             out.textures_delta.clear();
             assert!(state.open);
