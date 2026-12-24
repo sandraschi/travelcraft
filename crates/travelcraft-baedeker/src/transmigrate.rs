@@ -48,19 +48,21 @@ pub fn transmigrate_500() -> Vec<TransmigratePlace> {
 
 #[cfg(test)]
 mod tests {
-    use super::{transmigrate_500, TRANSMIGRATE_WINGS};
-    use std::collections::HashSet;
+    use super::{transmigrate_500, TRANSMIGRATE_TARGET, TRANSMIGRATE_WINGS};
+    use std::collections::{HashMap, HashSet};
 
     #[test]
     fn catalog_parses_with_unique_ids_valid_coords_and_known_wings() {
         let items = transmigrate_500();
-        assert!(
-            items.len() >= 300,
-            "expected Wave 3 (>= 300), got {}",
+        assert_eq!(
+            items.len(),
+            TRANSMIGRATE_TARGET,
+            "expected complete 500-place atlas, got {}",
             items.len()
         );
         let mut ids = HashSet::new();
         let mut ranks = HashSet::new();
+        let mut wing_counts: HashMap<&str, usize> = HashMap::new();
         for p in &items {
             assert!(ids.insert(p.id.as_str()), "duplicate id: {}", p.id);
             assert!(ranks.insert(p.rank), "duplicate rank: {}", p.rank);
@@ -72,7 +74,24 @@ mod tests {
                 p.wing,
                 p.id
             );
-            assert!(!p.description.trim().is_empty());
+            assert!(
+                p.description.trim().len() >= 60,
+                "annotation too short on {}",
+                p.id
+            );
+            assert!(
+                !p.wiki_title.trim().is_empty(),
+                "empty wiki_title on {}",
+                p.id
+            );
+            *wing_counts.entry(p.wing.as_str()).or_insert(0) += 1;
+        }
+        for wing in TRANSMIGRATE_WINGS {
+            assert_eq!(
+                wing_counts.get(wing).copied().unwrap_or(0),
+                50,
+                "wing '{wing}' should have exactly 50 entries"
+            );
         }
         // Signature anchors requested by user
         for must_have in [
