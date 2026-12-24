@@ -1,0 +1,286 @@
+{
+  "editions": {
+    "AT": {
+      "title": "奥地利行纪：阿尔卑斯与帝国",
+      "subtitle": "哈布斯堡皇家宫殿、萨尔茨卡默古特盐矿与高山山口",
+      "route_title": "从帝国维也纳到大格洛克纳高山公路",
+      "practical": "咖啡：阿尔泽格伦德 Cafe Berg 自家烘焙米朗琪配清水。音乐：国家歌剧院站票开演前约80分钟发售（10-15欧元）。博物馆：艺术史博物馆(KHM)+利奥波德。交通：U1/U3 斯蒂芬广场站，日票8欧元。传统小酒馆(Beisl)原则：避开门前摆照片菜单的游客店，往巷子深处走。"
+    },
+    "JP": {
+      "title": "日本行纪：江户、京都与关西",
+      "subtitle": "从1832年东海道到2030年新宿新东京的时空穿越",
+      "route_title": "东海道五十三次（广重时空路线）",
+      "practical": "JR Pass（7/14/21日）坐2-3次新干线即回本。市区用 Suica/Pasmo 交通卡。便利店饭团+咖啡300-500日元，19-20点寿司常半价。商务酒店5000-8000日元。进室内脱鞋，公共场合勿大声擤鼻涕。自来水可直饮。"
+    }
+  },
+  "trees": {
+    "AT": "奥地利知识树",
+    "JP": "日本知识树"
+  },
+  "branches": {
+    "at_branch_restaurants": "维也纳传统小酒馆与菜馆",
+    "at_branch_coffee": "维也纳咖啡馆文化",
+    "at_branch_art": "艺术、博物馆与音乐",
+    "at_branch_imperial": "哈布斯堡皇室遗产",
+    "at_branch_transit": "维也纳公交与奥地利铁路",
+    "at_branch_alpine": "阿尔卑斯、瓦豪与湖区",
+    "jp_branch_transit": "新干线与交通IC卡",
+    "jp_branch_dining": "美食、便利店与居酒屋",
+    "jp_branch_culture": "礼仪、神社与温泉",
+    "jp_branch_regions": "地区指南：关东、关西与日本阿尔卑斯"
+  },
+  "waypoints": {
+    "at_stephansdom": {
+      "name": "圣斯蒂芬大教堂与广场",
+      "region": "维也纳（内城区）",
+      "historic_narrative": "自1147年起的维也纳心脏，136米高的哥特式南塔傲视全城。普默林大钟由奥斯曼火炮青铜铸造，23万块琉璃瓦拼出哈布斯堡双头鹰屋顶，地下墓穴安放着皇室骨灰瓮。",
+      "acoustic_profile": "普默林钟声、鹅卵石上的马车蹄声、咖啡馆低语",
+      "architectural_era": "盛期哥特式+罗马式巨人门+巴洛克礼拜堂",
+      "olfactory_notes": "现磨米朗琪咖啡、温热萨赫蛋糕、蜂蜡清香",
+      "light_condition": "幽暗中殿透出彩绘玻璃光束，黄金时刻屋顶熠熠生辉",
+      "visitor_info": "中殿免费，南塔6.50欧元，地下墓穴12欧元。傍晚18点登南塔拍屋顶最佳。"
+    },
+    "at_hofburg": {
+      "name": "霍夫堡皇宫与帝国珍宝馆",
+      "region": "维也纳（内城区）",
+      "historic_narrative": "哈布斯堡王朝六百余年的冬宫。珍宝馆藏有神圣罗马帝国皇冠（约962年）、圣枪与金羊毛骑士团勋章，紧邻茜茜公主博物馆与英雄广场。",
+      "acoustic_profile": "庭院碎石声、西班牙骑术学校利皮扎白马蹄声",
+      "architectural_era": "中世纪核心外围的巴洛克与环城大道历史主义建筑",
+      "olfactory_notes": "蜂蜡、古旧丝绒、马具皮革",
+      "light_condition": "正午庭院明亮，展厅内为柔和展柜灯光",
+      "visitor_info": "珍宝馆14欧元，周二闭馆。适合与环城大道对面的KHM联游。"
+    },
+    "at_khm": {
+      "name": "维也纳艺术史博物馆 (KHM)",
+      "region": "维也纳（环城大道）",
+      "historic_narrative": "弗朗茨·约瑟夫皇帝的艺术宫殿：楼梯间克里姆特壁画、全球最大勃鲁盖尔收藏（巴别塔）及卡拉瓦乔厅的《玫瑰圣母》（1606-07）。穹顶咖啡厅小憩堪称绝配。",
+      "acoustic_profile": "大理石回响、静谧展厅、穹顶咖啡厅杯盏轻碰",
+      "architectural_era": "森佩尔与哈泽瑙尔设计的新文艺复兴宫殿",
+      "olfactory_notes": "古画清漆、大理石气息、穹顶咖啡香",
+      "light_condition": "天窗自然采光画廊，正午穹顶最为明亮",
+      "visitor_info": "21欧元，周四至周二开放。卡拉瓦乔位于十号厅。周四晚间人少清静。"
+    },
+    "at_belvedere": {
+      "name": "美景宫与克里姆特《吻》",
+      "region": "维也纳（兰德大街）",
+      "historic_narrative": "欧根亲王的夏宫，由上宫、下宫与阶梯花园组成。上宫珍藏克里姆特名作《吻》（1908-09）及席勒、柯克西卡画作，也是1955年奥地利国家条约签署地。",
+      "acoustic_profile": "花园砾石小径、喷泉水声、肃穆宫廷大厅",
+      "architectural_era": "盛期巴洛克宫殿与阶梯式巴洛克花园",
+      "olfactory_notes": "修剪黄杨、地板蜡、夏日椴树花香",
+      "light_condition": "《吻》展厅侧光柔和，花园面向日落余晖",
+      "visitor_info": "联票16.90欧元。花园清晨至黄昏免费开放。"
+    },
+    "at_schoenbrunn": {
+      "name": "美泉宫与皇家花园",
+      "region": "维也纳（希青）",
+      "historic_narrative": "拥有1441间房间的哈布斯堡夏宫与凯旋门山丘全景，园内坐落着世界最古老的动物园（1752年）。童年莫扎特曾在镜厅为玛丽亚·特蕾莎演奏。",
+      "acoustic_profile": "孔雀鸣叫、凯旋门山风、宫殿钟声",
+      "architectural_era": "巴洛克宫殿、洛可可内饰与法式园林",
+      "olfactory_notes": "新割草坪、蜂蜡、动物园干草",
+      "light_condition": "17-19点凯旋门观全景光线最美",
+      "visitor_info": "花园免费，大游览票24欧元（需预约时段）。动物园另购26欧元。"
+    },
+    "at_kaffeehaus": {
+      "name": "贝尔格咖啡馆与老城咖啡街",
+      "region": "维也纳（阿尔泽格伦德）",
+      "historic_narrative": "纯正维也纳咖啡馆文化：大理石桌、托内特曲木椅、报架报纸、米朗琪配清水。临近U4地铁站，深受作家与读报常客喜爱。",
+      "acoustic_profile": "瓷杯轻响、翻报沙沙声、窗外有轨电车声",
+      "architectural_era": "格林德时代街角建筑、曲木椅与大理石",
+      "olfactory_notes": "自家烘焙咖啡豆、苹果卷肉桂香",
+      "light_condition": "大窗晨光明亮，入夜琥珀灯温暖",
+      "visitor_info": "米朗琪5-6欧元，现金与刷卡均可。"
+    },
+    "at_hallstatt": {
+      "name": "哈尔施塔特凯尔特盐矿",
+      "region": "萨尔茨卡默古特",
+      "historic_narrative": "铁器时代哈尔施塔特文化发源地。延续七千年的高山盐矿坑道，俯瞰倒映着达赫施泰因冰川的澄澈湖泊。",
+      "acoustic_profile": "地下卤水滴落、矿工木滑梯吱呀声、山谷回音",
+      "architectural_era": "史前盐矿坑道与十六世纪湖畔木屋",
+      "olfactory_notes": "高山松脂、岩盐矿味、清冽冰川空气",
+      "light_condition": "晨曦散开镜面湖泊上的薄雾",
+      "visitor_info": "盐矿门票36欧元（含滑梯与矿车），建议提前预约。"
+    },
+    "at_wachau": {
+      "name": "瓦豪河谷：梅尔克修道院与多瑙河梯田",
+      "region": "瓦豪",
+      "historic_narrative": "俯瞰多瑙河弯道的巴洛克本笃会修道院，周边遍布杏林与雷司令石砌葡萄梯田。沿河39公里骑行道经迪恩施泰因古堡直抵克雷姆斯。",
+      "acoustic_profile": "多瑙河拍岸、修道院钟声、河畔单车声",
+      "architectural_era": "盛期巴洛克修道院与中世纪迪恩施泰因古堡遗址",
+      "olfactory_notes": "四月杏花、十月新酒发酵香、河风",
+      "light_condition": "18点葡萄梯田泛金，图书馆10-14点采光最佳",
+      "visitor_info": "修道院14.50欧元，梅尔克与克雷姆斯均可租车。"
+    },
+    "jp_nihonbashi": {
+      "name": "日本桥道路元标",
+      "region": "东京 / 江户",
+      "historic_narrative": "德川家康确立的五街道起点。1832年曾是鱼市云集的木桥，如今高架路凌空跨越，计划于2035年前改入地下。",
+      "acoustic_profile": "远处车流低鸣、河水回响与都市钟声",
+      "architectural_era": "江户地基之上的明治晚期石拱桥",
+      "olfactory_notes": "柴鱼高汤、桧木香、东京湾海风",
+      "light_condition": "玻璃高楼折射的柔和晨光",
+      "visitor_info": "免费开放，黎明时分车少最宜拍摄。地铁三越前站。"
+    },
+    "jp_hakone": {
+      "name": "箱根关所",
+      "region": "神奈川",
+      "historic_narrative": "江户幕府盘查枪械与过客的险要山关，四周硫磺温泉谷蒸腾着白色烟雾。",
+      "acoustic_profile": "柳杉林山风、硫磺泉涌动声",
+      "architectural_era": "黑漆杉木哨所与传统木瓦屋檐",
+      "olfactory_notes": "火山硫磺、湿润杉树皮、炭火烟气",
+      "light_condition": "傍晚芦之湖山雾散开的霞光",
+      "visitor_info": "500日元，箱根周游券通用。晨雾多在10点前后散去。"
+    },
+    "jp_fushimi": {
+      "name": "伏见稻荷大社千本鸟居",
+      "region": "京都",
+      "historic_narrative": "祈愿五谷丰登与商业兴隆的稻荷总社。自江户时代起商户敬献的万座朱红鸟居盘山而上，傍晚登行最避人潮。",
+      "acoustic_profile": "蝉鸣、石阶木屐声、远处摇铃声",
+      "architectural_era": "沿山脊层叠排布的朱漆木造鸟居群",
+      "olfactory_notes": "线香、杉木、油豆腐香气",
+      "light_condition": "透过鸟居缝隙的琥珀光影，17点后最佳",
+      "visitor_info": "免费全天开放，JR奈良线稻荷站，环线2-3小时。"
+    },
+    "jp_nara": {
+      "name": "奈良东大寺大佛殿",
+      "region": "奈良",
+      "historic_narrative": "圣武天皇敕建的宏伟古刹，世界最大木结构殿堂内供奉15米高青铜大佛，奈良公园梅花鹿会鞠躬讨鹿饼。",
+      "acoustic_profile": "古寺梵钟、鹿鸣、千年古松风声",
+      "architectural_era": "奈良时代大佛样巨型木构建筑",
+      "olfactory_notes": "焚香、古木、雨后青苔",
+      "light_condition": "上午9点侧窗阳光斜照大佛面容",
+      "visitor_info": "600日元，JR奈良站步行可达，鹿饼200日元。"
+    },
+    "jp_gion": {
+      "name": "京都三条大桥与祇园白川",
+      "region": "京都",
+      "historic_narrative": "东海道西端终点，青铜桥头仍留有幕末刀痕。垂柳运河畔灯笼映照石板小巷与传统町家。",
+      "acoustic_profile": "鸭川流水、格子门后隐约三味线声",
+      "architectural_era": "江户时代京町家与石板小路",
+      "olfactory_notes": "京都线香、现打抹茶、榻榻米草香",
+      "light_condition": "暖色纸灯笼倒映在运河水面",
+      "visitor_info": "免费漫步。18点后游祇园请保持安静，勿用三脚架。"
+    },
+    "jp_osaka": {
+      "name": "大阪道顿堀美食街",
+      "region": "大阪",
+      "historic_narrative": "始于1935年的格力高跑男霓虹与运河美食长廊，章鱼烧、炸串与猪肉包摊位比邻而立。",
+      "acoustic_profile": "运河水声、章鱼烧铁板滋滋声、商店街喧闹",
+      "architectural_era": "大正剧场立面上的昭和霓虹招牌",
+      "olfactory_notes": "章鱼烧酱汁、热油、河岸湿气",
+      "light_condition": "19点后水面双重霓虹倒影",
+      "visitor_info": "难波步行免费游览，小吃摊建议备500-1000日元现金。"
+    },
+    "jp_hiroshima": {
+      "name": "广岛和平纪念公园",
+      "region": "广岛",
+      "historic_narrative": "原样留存1945年8月6日原爆穹顶遗迹，资料馆记录河口三角洲城市的重建，汇聚全球千纸鹤。",
+      "acoustic_profile": "河水轻吟、有轨电车铃声、肃穆展厅",
+      "architectural_era": "1915年钢骨穹顶遗构与战后纪念公园",
+      "olfactory_notes": "河畔清风、新剪草坪",
+      "light_condition": "柔和阴天光线最契合肃穆氛围",
+      "visitor_info": "公园免费，资料馆200日元，广岛站乘电车直达。"
+    },
+    "jp_kanazawa": {
+      "name": "金泽兼六园与东茶屋街",
+      "region": "石川",
+      "historic_narrative": "日本三大名园之一，冬季雪吊松树堪称奇观；东茶屋街保留江户格子门茶屋与金箔工艺。",
+      "acoustic_profile": "园内曲水、茶屋木屐声、寺庙鼓声",
+      "architectural_era": "前田家回游式庭园与传统茶屋建筑",
+      "olfactory_notes": "松脂、抹茶、和果子甜香",
+      "light_condition": "早7点开园池面晨雾缭绕",
+      "visitor_info": "兼六园320日元，北陆新干线直达，雪吊11月至3月。"
+    },
+    "jp_nikko": {
+      "name": "日光东照宫",
+      "region": "栃木",
+      "historic_narrative": "四百年古杉林间的德川家康灵庙，阳明门雕有五百余尊雕像与睡猫名雕，上方中禅寺湖秋枫绚烂。",
+      "acoustic_profile": "古杉松涛、神社鼓声、华严瀑布远响",
+      "architectural_era": "权现造重彩漆金建筑",
+      "olfactory_notes": "杉木树脂、线香、湖畔雾气",
+      "light_condition": "晨光穿透古杉林，11月红叶最盛",
+      "visitor_info": "联票1300日元，浅草乘东武线，建议9点前到达。"
+    }
+  },
+  "cartridges": {
+    "it": {
+      "title": "意大利",
+      "subtitle": "国家攻略卡 - 实用、铁路与文化",
+      "description": "意大利全国铁路规则、吧台站立喝咖啡礼仪、餐位费(Coperto)与常用短语。",
+      "tipping_and_cover": "餐位费(1.5-4欧元)已含面包与座位，小费自愿（凑整或5-10%）。",
+      "transit_basics": "Trenitalia 与 Italo 高铁建议提前购票；纸质区域慢车票上车前务必在站台打票机打孔。",
+      "general_notes": "吧台站着喝浓缩咖啡(al banco)常比入座便宜一半。许多博物馆周一闭馆。"
+    },
+    "it-venice": {
+      "title": "威尼斯",
+      "subtitle": "威尼斯一周 - 六大城区与泻湖",
+      "description": "六大城区、文艺复兴名画、小酒馆 Bacari、水上巴士与外岛离线攻略。",
+      "tipping_and_cover": "小酒馆吧台无需小费；正餐厅注意核对餐位费。",
+      "transit_basics": "ACTV 水上巴士乘3次以上买日票更划算，登船前务必刷黄色读卡器。",
+      "general_notes": "清晨与18点后游客散去最迷人；全城400多座桥，轻装出行最省力。"
+    },
+    "at": {
+      "title": "奥地利",
+      "subtitle": "国家攻略卡 - 阿尔卑斯、ÖBB铁路与咖啡馆",
+      "description": "ÖBB 铁路、维也纳咖啡馆与小酒馆礼仪、周日歇业规定及紧急电话。",
+      "tipping_and_cover": "结账时直接报出含5-10%小费的整数金额，不要把钱留在桌上。",
+      "transit_basics": "ÖBB Railjet 串联维也纳、萨尔茨堡与因斯布鲁克，早鸟票 Sparschiene 优惠大。",
+      "general_notes": "周日除火车站与面包店外大多商店歇业；自来水为阿尔卑斯山泉水可直饮。"
+    },
+    "at-salzburg": {
+      "title": "萨尔茨堡",
+      "subtitle": "巴洛克老城、萨尔茨堡要塞与莫扎特",
+      "description": "老城与新城、霍亨萨尔茨堡要塞、大教堂区、传统啤酒馆与无轨电车指南。",
+      "tipping_and_cover": "结账凑整加5-10%；奥古斯丁啤酒屋为自助点餐。",
+      "transit_basics": "老城完全适合步行，往返火车站与海尔布伦宫可乘 Obus 无轨电车。",
+      "general_notes": "萨尔茨堡卡含要塞缆车，逛2-3个景点即可回本。"
+    },
+    "gb": {
+      "title": "英国",
+      "subtitle": "国家攻略卡 - 铁路、免费博物馆与实用贴士",
+      "description": "全境非接触支付、G型三脚插座、铁路早鸟票、酒吧礼仪与免费国立博物馆。",
+      "tipping_and_cover": "餐厅账单常含12.5%服务费；酒吧吧台点酒无需小费。",
+      "transit_basics": "城际火车提前买 Advance 票；伦敦市内刷非接触银行卡或手机最省心。",
+      "general_notes": "大英博物馆、国家美术馆、泰特等国家级博物馆常设展免费。"
+    },
+    "gb-london": {
+      "title": "伦敦",
+      "subtitle": "博物馆、泰晤士河漫步与历史街区",
+      "description": "六大核心区、免费博物馆、传统酒吧、地铁与伊丽莎白线及泰晤士河路线。",
+      "tipping_and_cover": "结账先看是否已含可选服务费，避免重复支付。",
+      "transit_basics": "非接触银行卡或 Apple/Google Pay 乘地铁公交自动享每日封顶。",
+      "general_notes": "乘扶梯靠右站立、左侧通行；伦敦公交拒收现金。"
+    },
+    "fr": {
+      "title": "法国",
+      "subtitle": "国家攻略卡 - SNCF高铁、礼仪与美食",
+      "description": "Bonjour 问候礼仪、含服务费餐饮、SNCF TGV 购票与法语短语。",
+      "tipping_and_cover": "法律规定账单已含服务费(service compris)，服务极佳时可略微凑整。",
+      "transit_basics": "通过 SNCF Connect 提前预订 TGV 高铁，须对号入座。",
+      "general_notes": "进店开口先说 Bonjour。许多国立博物馆周二闭馆。"
+    },
+    "fr-paris": {
+      "title": "巴黎",
+      "subtitle": "博物馆、左岸林荫道与小酒馆文化",
+      "description": "五大历史街区、卢浮宫、奥赛、圣礼拜堂、小酒馆与地铁 Navigo 指南。",
+      "tipping_and_cover": "已含服务费，在小酒馆留1-2欧元即可。",
+      "transit_basics": "地铁与 RER 推荐使用 Navigo Easy 或手机电子票。",
+      "general_notes": "卢浮宫与圣礼拜堂务必提前网上预约入场时段。"
+    },
+    "jp": {
+      "title": "日本",
+      "subtitle": "国家攻略卡 - 新干线、礼仪与日常",
+      "description": "交通IC卡、新干线、便利店妙用、温泉礼仪与离线日语短语。",
+      "tipping_and_cover": "日本无小费习惯，优质服务已包含在标价中。",
+      "transit_basics": "市区用 Suica/Pasmo/ICOCA，新干线可用 SmartEX 预订。",
+      "general_notes": "街头垃圾桶很少请自备小袋；小型神社和拉面机建议备少量现金。"
+    },
+    "jp-kyoto": {
+      "title": "京都",
+      "subtitle": "千年古都 - 禅寺、町家小巷与红叶",
+      "description": "六大历史街区、禅宗庭园、温泉旅馆、优先轨道避开拥堵公交及夜间赏枫。",
+      "tipping_and_cover": "无需小费，传统旅馆费用已含服务费。",
+      "transit_basics": "优先乘地铁、JR、京阪与阪急电车，避开高峰期拥挤的市区巴士。",
+      "general_notes": "伏见稻荷、清水寺与岚山建议早8点前或傍晚前往。"
+    }
+  }
+}

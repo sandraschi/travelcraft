@@ -14,6 +14,7 @@
 //! SOURCES is the attribution contract. Keep it updated when re-vendoring.
 
 pub mod cartridge;
+pub mod pack_i18n;
 pub mod packs_europe;
 pub mod packs_japan;
 pub mod presets;

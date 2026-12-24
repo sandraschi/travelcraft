@@ -1,0 +1,286 @@
+{
+  "editions": {
+    "AT": {
+      "title": "AustriaCraft : Alpes et Empire",
+      "subtitle": "Palais impériaux des Habsbourg, mines de sel du Salzkammergut et cols alpins",
+      "route_title": "De Vienne impériale au haut col du Grossglockner",
+      "practical": "Café : torréfaction maison au Café Berg (Alsergrund), Melange + verre d'eau. Musique : places debout à la Staatsoper ~80 min avant le spectacle (10-15 EUR). Musées : KHM + Leopold (Schiele/Klimt). Transports : Wiener Linien U1/U3 Stephansplatz, trams D/1/71. Règle du Beisl : évitez les menus illustrés devant la porte. Pass journée 8 EUR."
+    },
+    "JP": {
+      "title": "JapanCraft : Edo, Kyoto et Kansai",
+      "subtitle": "Traversée chrono-cartographique du Tokaido de 1832 au Néo-Tokyo de 2030",
+      "route_title": "Les 53 stations du Tokaido (parcours Hiroshige)",
+      "practical": "JR Pass 7/14/21 jours rentable dès 2-3 trajets en Shinkansen. Carte IC Suica/Pasmo en ville. Konbini : onigiri + café 300-500 JPY, sushis à moitié prix vers 19-20h. Hôtel d'affaires 5000-8000 JPY. Retirer ses chaussures à l'intérieur, ne pas se moucher en public. Eau du robinet potable."
+    }
+  },
+  "trees": {
+    "AT": "Arbre de connaissances - Autriche",
+    "JP": "Arbre de connaissances - Japon"
+  },
+  "branches": {
+    "at_branch_restaurants": "Beisls & auberges viennoises",
+    "at_branch_coffee": "Culture des cafés viennois",
+    "at_branch_art": "Art, musées & musique",
+    "at_branch_imperial": "Patrimoine impérial",
+    "at_branch_transit": "Wiener Linien & ÖBB",
+    "at_branch_alpine": "Alpes, Wachau & Salzkammergut",
+    "jp_branch_transit": "Shinkansen & cartes IC",
+    "jp_branch_dining": "Gastronomie, konbini & izakaya",
+    "jp_branch_culture": "Étiquette, sanctuaires & onsen",
+    "jp_branch_regions": "Régions : Kanto, Kansai & Alpes"
+  },
+  "waypoints": {
+    "at_stephansdom": {
+      "name": "Cathédrale Saint-Étienne (Stephansdom)",
+      "region": "Vienne (Innere Stadt)",
+      "historic_narrative": "Cœur de Vienne depuis 1147, dominé par la flèche gothique sud de 136 m. La cloche Pummerin fut fondue dans le bronze des canons ottomans. Ses 230 000 tuiles vernissées dessinent l'aigle des Habsbourg.",
+      "acoustic_profile": "Résonance de la Pummerin, sabots des fiacres sur les pavés, murmure des cafés",
+      "architectural_era": "Gothique flamboyant, portail roman et chapelles baroques",
+      "olfactory_notes": "Café Melange torréfié, Sachertorte chaude, cire d'abeille",
+      "light_condition": "Rayons polychromes dans la nef sombre ; toiture dorée au coucher du soleil",
+      "visitor_info": "Nef gratuite, tour sud 6,50 EUR, catacombes 12 EUR. Photo de la toiture vers 18h."
+    },
+    "at_hofburg": {
+      "name": "Palais de la Hofburg & Trésor impérial",
+      "region": "Vienne (Innere Stadt)",
+      "historic_narrative": "Résidence d'hiver des Habsbourg pendant plus de 600 ans. Le Trésor conserve la couronne du Saint-Empire (v. 962), la Sainte Lance et l'Ordre de la Toison d'or. Musée Sisi et Neue Burg juste à côté.",
+      "acoustic_profile": "Gravier des cours, sabots des lipizzans de l'École espagnole d'équitation",
+      "architectural_era": "Ailes baroques et historicistes autour d'un noyau médiéval",
+      "olfactory_notes": "Cire d'abeille, velours ancien, cuir d'équitation",
+      "light_condition": "Cours lumineuses à midi ; éclairage tamisé dans les salles du Trésor",
+      "visitor_info": "Trésor 14 EUR, fermé le mardi. À combiner avec le KHM de l'autre côté du Ring."
+    },
+    "at_khm": {
+      "name": "Kunsthistorisches Museum (KHM)",
+      "region": "Vienne (Ring)",
+      "historic_narrative": "Palais des arts de l'empereur François-Joseph : fresques de Klimt dans l'escalier, plus grande collection mondiale de Bruegel (La Tour de Babel) et salle Caravage avec La Madone du Rosaire (1606-07). Pause Melange sous la coupole.",
+      "acoustic_profile": "Écho du marbre, silence feutré des galeries, cliquetis des tasses sous la coupole",
+      "architectural_era": "Néo-Renaissance du Ring par Semper et Hasenauer",
+      "olfactory_notes": "Vernis ancien, marbre, arôme de café de la coupole",
+      "light_condition": "Galeries éclairées par le haut ; coupole éclatante à midi",
+      "visitor_info": "21 EUR, jeu-mar. Caravage : escalier I, salle X. Jeudi soir très calme."
+    },
+    "at_belvedere": {
+      "name": "Palais du Belvédère & Le Baiser de Klimt",
+      "region": "Vienne (Landstraße)",
+      "historic_narrative": "Palais d'été du prince Eugène composé du Haut et du Bas Belvédère et de jardins en terrasses. Abrite Le Baiser de Klimt (1908-09), Schiele et Kokoschka. Lieu de signature du traité d'État de 1955.",
+      "acoustic_profile": "Allées de gravier, fontaines, silence des salles d'apparat",
+      "architectural_era": "Haut baroque et jardins paysagers en terrasses",
+      "olfactory_notes": "Buis taillés, cire de parquet, tilleuls en été",
+      "light_condition": "Lumière latérale dans la salle du Baiser ; jardins superbes au couchant",
+      "visitor_info": "16,90 EUR combiné. Jardins gratuits de l'aube au crépuscule."
+    },
+    "at_schoenbrunn": {
+      "name": "Château de Schönbrunn & Jardins",
+      "region": "Vienne (Hietzing)",
+      "historic_narrative": "Résidence d'été des Habsbourg de 1 441 pièces dominée par la Gloriette. Abrite le plus vieux zoo du monde (1752). Le jeune Mozart joua ici devant Marie-Thérèse.",
+      "acoustic_profile": "Cris des paons, vent sur la Gloriette, carillons du palais",
+      "architectural_era": "Palais baroque, intérieurs rococo et jardins à la française",
+      "olfactory_notes": "Pelouse coupée, cire d'abeille, foin du parc zoologique",
+      "light_condition": "Panorama de la Gloriette idéal entre 17h et 19h",
+      "visitor_info": "Parc gratuit, Grand Tour 24 EUR (créneau à réserver). Zoo 26 EUR."
+    },
+    "at_kaffeehaus": {
+      "name": "Café Berg & Cafés d'Alsergrund",
+      "region": "Vienne (Alsergrund)",
+      "historic_narrative": "Institution viennoise : tables en marbre, chaises Thonet, journaux sur porte-revues, Melange servi avec un verre d'eau. Fréquenté par les écrivains et lecteurs près du métro U4 Friedensbrücke.",
+      "acoustic_profile": "Tasses en porcelaine, bruissement des journaux, tramway au-dehors",
+      "architectural_era": "Immeuble d'angle Gründerzeit, bois courbé et marbre",
+      "olfactory_notes": "Café torréfié maison, cannelle de l'Apfelstrudel, papier journal",
+      "light_condition": "Grandes baies claires le matin, lampes ambrées le soir",
+      "visitor_info": "Melange 5-6 EUR. Espèces et carte acceptées."
+    },
+    "at_hallstatt": {
+      "name": "Mines de sel de Hallstatt (Salzwelten)",
+      "region": "Salzkammergut",
+      "historic_narrative": "Berceau de la civilisation celtique de Hallstatt. 7 000 ans d'extraction du sel dans des galeries alpines dominant le reflet du glacier du Dachstein sur le lac.",
+      "acoustic_profile": "Gouttes de saumure, toboggans en bois des mineurs, écho alpin",
+      "architectural_era": "Galeries protohistoriques et maisons de bois du XVIe siècle",
+      "olfactory_notes": "Résine de pin, sel minéral, air vif des glaciers",
+      "light_condition": "Soleil matinal levant la brume sur le lac-miroir",
+      "visitor_info": "Mine 36 EUR avec toboggan et train. Réservation conseillée."
+    },
+    "at_wachau": {
+      "name": "Wachau : Abbaye de Melk & terrasses du Danube",
+      "region": "Wachau",
+      "historic_narrative": "Abbaye bénédictine baroque dominant le Danube, entourée de vergers d'abricotiers et de terrasses de Riesling et Grüner Veltliner. Piste cyclable de 39 km jusqu'à Krems via les ruines de Dürnstein.",
+      "acoustic_profile": "Clapotis du Danube, cloches de l'abbaye, vélos sur le chemin de halage",
+      "architectural_era": "Abbaye haut-baroque et forteresse médiévale de Dürnstein",
+      "olfactory_notes": "Fleurs d'abricotier en avril, moût en octobre, air du fleuve",
+      "light_condition": "Terrasses dorées vers 18h ; bibliothèque lumineuse de 10h à 14h",
+      "visitor_info": "Abbaye 14,50 EUR. Location de vélos à Melk et Krems."
+    },
+    "jp_nihonbashi": {
+      "name": "Borne zéro de Nihonbashi",
+      "region": "Tokyo / Edo",
+      "historic_narrative": "Point de départ des Cinq Routes créées par Tokugawa Ieyasu. En 1832, les poissonniers s'y pressaient ; l'autoroute surélevée qui la surplombe sera enfouie d'ici 2035.",
+      "acoustic_profile": "Rumeur lointaine du trafic, eau du canal et cloches urbaines",
+      "architectural_era": "Arches de pierre Meiji sur fondations d'Edo",
+      "olfactory_notes": "Bouillon dashi, cèdre hinoki, brise de la baie de Tokyo",
+      "light_condition": "Lumière matinale diffuse reflétée par les tours de verre",
+      "visitor_info": "Gratuit, plein air. Idéal à l'aube. Métro Mitsukoshimae."
+    },
+    "jp_hakone": {
+      "name": "Poste de contrôle de Hakone (Sekisho)",
+      "region": "Kanagawa",
+      "historic_narrative": "Poste de garde du shogunat contrôlant les armes et voyageurs sur le col. Des fumerolles de soufre s'élèvent des vallées thermales voisines.",
+      "acoustic_profile": "Vent dans les cèdres cryptomeria, sources sulfureuses",
+      "architectural_era": "Postes de garde en cèdre noirci et toits de bardeaux",
+      "olfactory_notes": "Soufre volcanique, écorce humide, fumée de charbon",
+      "light_condition": "Brume montagnarde s'ouvrant au coucher du soleil sur le lac Ashi",
+      "visitor_info": "500 JPY. Couvert par le Hakone Freepass. Brume levée vers 10h."
+    },
+    "jp_fushimi": {
+      "name": "Fushimi Inari et les mille torii",
+      "region": "Kyoto",
+      "historic_narrative": "Sanctuaire shinto dédié au riz et à la prospérité. Dix mille portiques vermillon offerts par les marchands depuis Edo. L'ascension en soirée évite la foule.",
+      "acoustic_profile": "Chant des cigales, sandales en bois sur la pierre, clochettes de prière",
+      "architectural_era": "Portiques en bois laqué vermillon étagés sur la montagne",
+      "olfactory_notes": "Encens, cèdre, offrandes de tofu frit aburaage",
+      "light_condition": "Lumière ambrée filtrée par les torii, magique après 17h",
+      "visitor_info": "Gratuit, 24h/24. Ligne JR Nara station Inari. Boucle de 2-3h."
+    },
+    "jp_nara": {
+      "name": "Grand Bouddha du Todai-ji de Nara",
+      "region": "Nara",
+      "historic_narrative": "Grand temple oriental de l'empereur Shomu abritant un Bouddha de bronze de 15 m dans la plus grande salle en bois du monde. Les daims du parc s'inclinent pour des biscuits.",
+      "acoustic_profile": "Gongs du temple, daims, vent dans les pins millénaires",
+      "architectural_era": "Charpente monumentale de l'époque de Nara (daibutsuyo)",
+      "olfactory_notes": "Encens, vieux bois, pluie sur la mousse",
+      "light_condition": "Fenêtres latérales illuminant le visage du Bouddha vers 9h",
+      "visitor_info": "600 JPY. Gare JR Nara + marche. Biscuits pour daims 200 JPY."
+    },
+    "jp_gion": {
+      "name": "Sanjo Ohashi & Gion Shirakawa",
+      "region": "Kyoto",
+      "historic_narrative": "Terminus occidental du Tokaido, portant encore des entailles de sabres sur ses bronzes. Ruelles pavées éclairées de lanternes le long des canaux bordés de saules.",
+      "acoustic_profile": "Rivière Kamo, notes de shamisen derrière les treillis de bois",
+      "architectural_era": "Maisons machiya d'Edo et ruelles pavées",
+      "olfactory_notes": "Encens de Kyoto, matcha fouetté, tatami",
+      "light_condition": "Lueur chaude des lanternes en papier reflétée sur le canal",
+      "visitor_info": "Accès libre. Flâner à Gion après 18h dans le calme, sans trépied."
+    },
+    "jp_osaka": {
+      "name": "Osaka Dotonbori & Kuidaore",
+      "region": "Osaka",
+      "historic_narrative": "Promenade gastronomique au bord du canal : enseigne lumineuse Glico depuis 1935, takoyaki, kushikatsu et brioches au porc côte à côte.",
+      "acoustic_profile": "Clapotis du canal, plaques de takoyaki crépitantes, arcades",
+      "architectural_era": "Néons Showa sur façades de théâtres Taisho",
+      "olfactory_notes": "Sauce takoyaki, huile chaude, humidité du canal",
+      "light_condition": "Double éclat des néons après 19h reflétés sur l'eau",
+      "visitor_info": "Accès libre depuis Namba. Prévoir des espèces (500-1000 JPY/stand)."
+    },
+    "jp_hiroshima": {
+      "name": "Mémorial de la Paix d'Hiroshima",
+      "region": "Hiroshima",
+      "historic_narrative": "Squelette du dôme de Genbaku préservé tel quel depuis le 6 août 1945. Le musée retrace l'histoire de la ville reconstruite autour du delta, entourée de grues en papier.",
+      "acoustic_profile": "Murmure du fleuve, cloches de tramway, recueillement des salles",
+      "architectural_era": "Coupole métallique de 1915 et parc mémorial d'après-guerre",
+      "olfactory_notes": "Air du fleuve, herbe fraîchement tondue",
+      "light_condition": "Lumière douce de ciel couvert adaptée au recueillement",
+      "visitor_info": "Parc gratuit, musée 200 JPY. Tramway depuis la gare."
+    },
+    "jp_kanazawa": {
+      "name": "Kenroku-en & Higashi Chaya",
+      "region": "Ishikawa",
+      "historic_narrative": "L'un des trois plus beaux jardins du Japon, célèbre pour ses cordages hivernaux yukitsuri. Le quartier de Higashi Chaya conserve ses maisons de thé d'Edo et son artisanat à la feuille d'or.",
+      "acoustic_profile": "Ruisseaux du jardin, socques de bois dans les ruelles, tambours",
+      "architectural_era": "Jardin de promenade du clan Maeda et maisons de thé chaya",
+      "olfactory_notes": "Résine de pin, matcha, pâtisseries",
+      "light_condition": "Brume sur l'étang dès l'ouverture à 7h",
+      "visitor_info": "Jardin 320 JPY. Shinkansen Hokuriku. Yukitsuri de nov. à mars."
+    },
+    "jp_nikko": {
+      "name": "Sanctuaire Toshogu de Nikko",
+      "region": "Tochigi",
+      "historic_narrative": "Mausolée de Tokugawa Ieyasu sous des cèdres quadricentenaires. La porte Yomeimon compte plus de 500 sculptures dont le chat endormi (Nemuri-neko). Feuillages d'automne au lac Chuzenji.",
+      "acoustic_profile": "Vent dans les cèdres, tambours du sanctuaire, cascade de Kegon",
+      "architectural_era": "Style Gongen-zukuri laqué et doré à la feuille",
+      "olfactory_notes": "Résine de cèdre, encens, brume du lac",
+      "light_condition": "Soleil matinal filtré par les cèdres ; pic d'automne en novembre",
+      "visitor_info": "1300 JPY combiné. Ligne Tobu depuis Asakusa. Arriver avant 9h."
+    }
+  },
+  "cartridges": {
+    "it": {
+      "title": "Italie",
+      "subtitle": "Cartouche Pays - Pratique, Rail & Culture",
+      "description": "Kit national : règles ferroviaires, étiquette du café et du coperto, et guide de conversation hérité par les villes italiennes.",
+      "tipping_and_cover": "Le coperto (1,50-4 EUR) couvre pain et couvert ; pourboire facultatif (arrondir ou 5-10 %).",
+      "transit_basics": "Trenitalia et Italo pour la grande vitesse (réserver tôt). Oblitérez impérativement les billets régionaux papier avant de monter.",
+      "general_notes": "Un espresso au comptoir (al banco) coûte souvent moitié moins qu'en salle. Musées souvent fermés le lundi."
+    },
+    "it-venice": {
+      "title": "Venise",
+      "subtitle": "Une semaine à Venise - Six sestieri & la lagune",
+      "description": "Cartouche hors ligne pour Venise : 6 sestieri, chefs-d'œuvre, bacari et cicchetti, vaporetto et îles de la lagune.",
+      "tipping_and_cover": "Pas de pourboire aux bacari ; vérifiez le coperto au restaurant.",
+      "transit_basics": "Pass vaporetto ACTV rentables dès 3 trajets ; validez avant chaque embarquement.",
+      "general_notes": "Tôt le matin et après 18h, la ville retrouve son calme. Plus de 400 ponts : voyagez léger."
+    },
+    "at": {
+      "title": "Autriche",
+      "subtitle": "Cartouche Pays - Alpes, ÖBB & Cafés",
+      "description": "Kit national pour l'Autriche : trains ÖBB, étiquette des cafés et Beisls, commerces fermés le dimanche.",
+      "tipping_and_cover": "5 à 10 % directement au moment de payer (annoncer le total arrondi).",
+      "transit_basics": "Trains ÖBB Railjet entre Vienne, Salzbourg, Innsbruck et Graz ; tarifs Sparschiene en avance.",
+      "general_notes": "Magasins fermés le dimanche sauf gares et boulangeries. Eau du robinet d'origine alpine."
+    },
+    "at-salzburg": {
+      "title": "Salzbourg",
+      "subtitle": "Vieille ville baroque, Hohensalzburg & Mozart",
+      "description": "Cartouche hors ligne pour Salzbourg : Altstadt, forteresse Hohensalzburg, DomQuartier, auberges et trolleybus.",
+      "tipping_and_cover": "Arrondir de 5 à 10 % ; libre-service à l'Augustiner Bräustübl.",
+      "transit_basics": "Centre entièrement piéton ; réseau Obus pour la gare et Hellbrunn.",
+      "general_notes": "La Salzburg Card est rentable dès 2-3 visites avec le funiculaire."
+    },
+    "gb": {
+      "title": "Royaume-Uni",
+      "subtitle": "Cartouche Pays - Rail, Musées & Pratique",
+      "description": "Kit national britannique : paiement sans contact, prises type G, National Rail, pubs et musées nationaux gratuits.",
+      "tipping_and_cover": "Frais de service de 12,5 % souvent inclus au restaurant ; pas de pourboire au comptoir des pubs.",
+      "transit_basics": "Réservez les billets National Rail Advance tôt ; paiement sans contact à Londres.",
+      "general_notes": "Les grands musées nationaux (British Museum, National Gallery, Tate) sont gratuits."
+    },
+    "gb-london": {
+      "title": "Londres",
+      "subtitle": "Musées, balades sur la Tamise & quartiers historiques",
+      "description": "Cartouche hors ligne pour Londres : 6 quartiers clés, musées gratuits, pubs, métro et Elizabeth Line.",
+      "tipping_and_cover": "Vérifiez si le service charge est déjà inclus sur l'addition.",
+      "transit_basics": "Carte bancaire sans contact ou smartphone avec plafond journalier sur métro et bus.",
+      "general_notes": "Restez à droite dans les escalators. Les bus n'acceptent pas les espèces."
+    },
+    "fr": {
+      "title": "France",
+      "subtitle": "Cartouche Pays - SNCF, Étiquette & Gastronomie",
+      "description": "Kit national pour la France : politesse du Bonjour, service compris, TGV SNCF et guide pratique.",
+      "tipping_and_cover": "Service compris par la loi ; petit arrondi apprécié pour un excellent service.",
+      "transit_basics": "Réservez les TGV à l'avance sur SNCF Connect ; réservation obligatoire.",
+      "general_notes": "Commencez toujours par « Bonjour ». Beaucoup de musées nationaux ferment le mardi."
+    },
+    "fr-paris": {
+      "title": "Paris",
+      "subtitle": "Musées, Rive gauche & culture bistrot",
+      "description": "Cartouche hors ligne pour Paris : 5 quartiers, Louvre, Orsay, Sainte-Chapelle, bistrots et Métro/Navigo.",
+      "tipping_and_cover": "Service compris ; laisser 1-2 EUR au bistrot est amplement suffisant.",
+      "transit_basics": "Navigo Easy ou titre sur smartphone pour métro et RER.",
+      "general_notes": "Réservation de créneau indispensable pour le Louvre et la Sainte-Chapelle."
+    },
+    "jp": {
+      "title": "Japon",
+      "subtitle": "Cartouche Pays - Shinkansen, Étiquette & Quotidien",
+      "description": "Kit national pour le Japon : cartes IC, Shinkansen, konbini, règles des onsen et guide de conversation.",
+      "tipping_and_cover": "Pas de pourboire au Japon : un service irréprochable est la norme.",
+      "transit_basics": "Suica/Pasmo/ICOCA pour les transports urbains ; SmartEX pour le Shinkansen.",
+      "general_notes": "Peu de poubelles publiques : gardez un petit sac. Ayez des espèces pour les petits sanctuaires."
+    },
+    "jp-kyoto": {
+      "title": "Kyoto",
+      "subtitle": "Ancienne capitale impériale - Temples, machiya & érables",
+      "description": "Cartouche hors ligne pour Kyoto : 6 quartiers historiques, jardins zen, ryokans et priorité au rail sur les bus.",
+      "tipping_and_cover": "Aucun pourboire ; tout est compris dans les séjours en ryokan.",
+      "transit_basics": "Privilégiez métro, JR et lignes Keihan/Hankyu pour éviter les bus saturés.",
+      "general_notes": "Visitez Fushimi Inari, Kiyomizu-dera et Arashiyama avant 8h ou en soirée."
+    }
+  }
+}

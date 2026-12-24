@@ -1,0 +1,286 @@
+{
+  "editions": {
+    "AT": {
+      "title": "오스트리아 크래프트: 알프스와 제국",
+      "subtitle": "합스부르크 황실 궁전, 잘츠카머구트 소금광산, 알프스 고개",
+      "route_title": "제국 도시 빈에서 그로스글로크너 알프스 고개까지",
+      "practical": "커피: 알저그룬트 Cafe Berg의 하우스 로스팅 멜랑주 + 물 한 잔. 음악: 빈 국립오페라 입석(공연 80분 전, 10-15유로). 미술관: 미술사박물관(KHM) + 레오폴트. 교통: U1/U3 슈테판스플라츠, 1일권 8유로. 문 앞에 사진 메뉴가 붙은 곳은 피하고 골목 안쪽 바이스(Beisl)를 찾으세요."
+    },
+    "JP": {
+      "title": "재팬 크래프트: 에도, 교토, 간사이",
+      "subtitle": "1832년 도카이도에서 2030년 신주쿠 네오도쿄까지의 시공간 여정",
+      "route_title": "도카이도 53역 (히로시게 크로노 루트)",
+      "practical": "JR 패스(7/14/21일)는 신칸센 2-3회 탑승 시 유리. 도심은 Suica/Pasmo IC카드. 편의점 오니기리+커피 300-500엔, 19-20시 스시 할인. 비즈니스호텔 5000-8000엔. 실내 신발 벗기, 공공장소에서 코 풀지 않기. 수돗물 음용 가능."
+    }
+  },
+  "trees": {
+    "AT": "오스트리아 지식 트리",
+    "JP": "일본 지식 트리"
+  },
+  "branches": {
+    "at_branch_restaurants": "빈 바이스(Beisl) & 전통 선술집",
+    "at_branch_coffee": "빈 커피하우스 문화",
+    "at_branch_art": "미술, 박물관 & 음악",
+    "at_branch_imperial": "합스부르크 황실 유산",
+    "at_branch_transit": "빈 대중교통 & ÖBB 철도",
+    "at_branch_alpine": "알프스, 바하우 & 잘츠카머구트",
+    "jp_branch_transit": "신칸센 & IC 카드",
+    "jp_branch_dining": "미식, 편의점 & 이자카야",
+    "jp_branch_culture": "에티켓, 신사 & 온천",
+    "jp_branch_regions": "지역 안내: 간토, 간사이 & 알프스"
+  },
+  "waypoints": {
+    "at_stephansdom": {
+      "name": "슈테판 대성당 & 슈테판 광장",
+      "region": "빈 (내성 지구)",
+      "historic_narrative": "1147년부터 빈의 심장이 되어온 고딕 대성당. 136m 남탑과 23만 장의 유약 기와로 그린 합스부르크 쌍두독수리 지붕이 압권이며, 푸메린 대종은 오스만 대포 청동으로 주조되었습니다.",
+      "acoustic_profile": "푸메린 종소리, 조약돌 위 마차 말발굽 소리, 카페의 낮은 대화",
+      "architectural_era": "성기 고딕 + 로마네스크 거인의 문 + 바로크 예배당",
+      "olfactory_notes": "볶은 멜랑주 커피, 따뜻한 자허토르테, 밀랍 향",
+      "light_condition": "어두운 신도석의 스테인드글라스 빛, 골든아워에 빛나는 지붕",
+      "visitor_info": "본당 무료, 남탑 6.50유로, 카타콤 12유로. 오후 6시경 남탑 전망 추천."
+    },
+    "at_hofburg": {
+      "name": "호프부르크 왕궁 & 황실 보물관",
+      "region": "빈 (내성 지구)",
+      "historic_narrative": "600년 넘게 합스부르크 가문의 겨울 궁전이었던 곳. 보물관에는 신성로마제국 제관(962년경)과 성창이 보관되어 있으며, 시시 박물관과 신왕궁이 이어집니다.",
+      "acoustic_profile": "안뜰 자갈 밟는 소리, 스페인 승마학교 리피차너 말발굽 소리",
+      "architectural_era": "중세 핵심부 주변의 바로크 및 링슈트라세 역사주의 건축",
+      "olfactory_notes": "밀랍, 오래된 벨벳, 승마용 가죽",
+      "light_condition": "정오에는 눈부신 안뜰, 실내는 차분한 진열장 조명",
+      "visitor_info": "보물관 14유로, 화요일 휴관. 길 건너 KHM과 함께 관람하기 좋습니다."
+    },
+    "at_khm": {
+      "name": "빈 미술사 박물관 (KHM)",
+      "region": "빈 (링슈트라세)",
+      "historic_narrative": "프란츠 요제프 황제의 예술 궁전. 계단의 클림트 벽화, 세계 최대 브뤼헐 컬렉션(바벨탑), 카라바조의 <묵주기도의 성모>(1606-07)를 소장하며 돔 카페가 유명합니다.",
+      "acoustic_profile": "대리석 홀 울림, 고요한 전시실, 돔 카페 찻잔 소리",
+      "architectural_era": "젬퍼와 하제나우어가 설계한 네오 르네상스 궁전",
+      "olfactory_notes": "오래된 유화 바니시, 대리석, 돔 카페 커피 향",
+      "light_condition": "천창 자연광 갤러리, 정오의 돔이 가장 화사함",
+      "visitor_info": "21유로, 목-화 개관. 카라바조는 10번 전시실. 목요일 저녁이 한산함."
+    },
+    "at_belvedere": {
+      "name": "벨베데레 궁전 & 클림트의 키스",
+      "region": "빈 (란트슈트라세)",
+      "historic_narrative": "오이겐 공의 여름 궁전으로 상궁·하궁과 계단식 정원으로 이루어집니다. 클림트의 <키스>(1908-09), 실레, 코코슈카 작품을 소장하며 1955년 국가조약이 체결되었습니다.",
+      "acoustic_profile": "정원 자갈길, 분수 물소리, 고요한 궁전 홀",
+      "architectural_era": "성기 바로크 궁전과 바로크 정원",
+      "olfactory_notes": "회양목 울타리, 마루 왁스, 여름 피나무 꽃",
+      "light_condition": "<키스> 전시실의 측면광, 석양에 물드는 정원",
+      "visitor_info": "통합권 16.90유로. 정원은 새벽부터 해질녘까지 무료."
+    },
+    "at_schoenbrunn": {
+      "name": "쇤브룬 궁전 & 정원",
+      "region": "빈 (히칭)",
+      "historic_narrative": "1,441개 방을 지닌 합스부르크 여름 궁전과 글로리에테 언덕 전망. 세계에서 가장 오래된 동물원(1752)이 있으며 어린 모차르트가 마리아 테레지아 앞에서 연주했습니다.",
+      "acoustic_profile": "공작새 울음, 글로리에테 바람, 궁전 시계종",
+      "architectural_era": "바로크 궁전, 로코코 실내, 프랑스식 정원",
+      "olfactory_notes": "갓 깎은 잔디, 밀랍, 동물원 건초",
+      "light_condition": "글로리에테 전망은 17-19시가 가장 아름다움",
+      "visitor_info": "정원 무료, 그랜드 투어 24유로(시간 지정 예약). 동물원 별도 26유로."
+    },
+    "at_kaffeehaus": {
+      "name": "카페 베르크 & 알저그룬트 커피하우스 거리",
+      "region": "빈 (알저그룬트)",
+      "historic_narrative": "대리석 테이블, 토네트 의자, 신문 거치대, 물 한 잔과 함께 나오는 멜랑주로 대표되는 빈 커피하우스 문화. U4 프리덴스브뤼케 인근의 문인과 단골들의 아지트.",
+      "acoustic_profile": "도자기 찻잔 소리, 신문 넘기는 소리, 바깥 트램 소음",
+      "architectural_era": "그륀더차이트 코너 건물, 곡목 의자와 대리석",
+      "olfactory_notes": "하우스 로스팅 원두, 아펠슈트루델 시나몬 향",
+      "light_condition": "큰 창으로 드는 아침 햇살, 저녁의 호박색 조명",
+      "visitor_info": "멜랑주 5-6유로. 현금·카드 모두 가능."
+    },
+    "at_hallstatt": {
+      "name": "할슈타트 켈트 소금광산 (잘츠벨텐)",
+      "region": "잘츠카머구트",
+      "historic_narrative": "철기시대 할슈타트 문화의 요람. 7,000년 역사의 알프스 소금 갱도에서 다흐슈타인 빙하가 비치는 호수를 내려다볼 수 있습니다.",
+      "acoustic_profile": "지하 소금물 떨어지는 소리, 광부 나무 미끄럼틀, 알프스 메아리",
+      "architectural_era": "선사시대 갱도와 16세기 호숫가 목조 가옥",
+      "olfactory_notes": "알프스 소나무 송진, 암염, 차가운 빙하 공기",
+      "light_condition": "거울 같은 호수 위 아침 안개를 걷어내는 햇살",
+      "visitor_info": "광산 36유로(미끄럼틀·갱도 열차 포함). 사전 예약 권장."
+    },
+    "at_wachau": {
+      "name": "바하우: 멜크 수도원 & 도나우 계단식 포도밭",
+      "region": "바하우",
+      "historic_narrative": "도나우강 굽이 위에 우뚝 선 바로크 베네딕토회 수도원. 살구밭과 리슬링·그뤼너 벨트리너 포도밭이 펼쳐지며 뒤른슈타인 성터를 지나 크렘스까지 39km 자전거 길이 이어집니다.",
+      "acoustic_profile": "도나우강 물결, 수도원 종소리, 강변 자전거 바퀴 소리",
+      "architectural_era": "성기 바로크 수도원과 중세 뒤른슈타인 성터",
+      "olfactory_notes": "4월 살구꽃, 10월 햇포도주 발효 향, 강바람",
+      "light_condition": "오후 6시에 빛나는 포도밭, 도서관은 10-14시가 가장 밝음",
+      "visitor_info": "수도원 14.50유로. 멜크·크렘스에서 자전거 대여 가능."
+    },
+    "jp_nihonbashi": {
+      "name": "니혼바시 도로원표",
+      "region": "도쿄 / 에도",
+      "historic_narrative": "도쿠가와 이에야스가 정한 오가도의 기점. 1832년 생선 시장으로 붐비던 목교 위를 현재 고속도로가 덮고 있으나 2035년 지하화될 예정입니다.",
+      "acoustic_profile": "먼 고속도로 울림, 강물 메아리, 도심 종소리",
+      "architectural_era": "에도 기초 위에 세운 메이지 후기 석조 아치교",
+      "olfactory_notes": "다시 국물, 히노키 편백, 도쿄만 바닷바람",
+      "light_condition": "유리 고층 빌딩에 반사되는 부드러운 아침 햇살",
+      "visitor_info": "무료·야외. 교통량이 적은 새벽 방문 추천. 미쓰코시마에역."
+    },
+    "jp_hakone": {
+      "name": "하코네 관문 (세키쇼)",
+      "region": "가나가와",
+      "historic_narrative": "에도 막부가 무기와 통행인을 엄격히 검문하던 산악 관문. 주변 유황 온천 계곡에서 하얀 수증기가 피어오릅니다.",
+      "acoustic_profile": "삼나무 숲을 지나는 산바람, 유황 온천 끓는 소리",
+      "architectural_era": "검게 칠한 삼나무 초소와 전통 지붕",
+      "olfactory_notes": "화산 유황, 젖은 삼나무 껍질, 숯불 연기",
+      "light_condition": "해질녘 아시노코 호수 위로 걷히는 산안개",
+      "visitor_info": "500엔. 하코네 프리패스 이용 가능. 아침 안개는 10시경 걷힘."
+    },
+    "jp_fushimi": {
+      "name": "후시미 이나리 천본 도리이",
+      "region": "교토",
+      "historic_narrative": "풍년과 사업 번창을 기원하는 신사의 총본궁. 에도 시대부터 상인들이 봉납한 주홍색 도리이 1만 개가 산을 따라 이어집니다. 저녁 산행은 인파를 피하기 좋습니다.",
+      "acoustic_profile": "매미 울음, 돌계단 발소리, 먼 기도 방울 소리",
+      "architectural_era": "산비탈을 따라 늘어선 주홍빛 목조 도리이 회랑",
+      "olfactory_notes": "향 연기, 삼나무, 유부 공양물",
+      "light_condition": "도리이 사이로 스며드는 호박빛 노을, 17시 이후 추천",
+      "visitor_info": "무료·24시간 개방. JR 나라선 이나리역. 순환 2-3시간."
+    },
+    "jp_nara": {
+      "name": "나라 도다이지 대불전",
+      "region": "나라",
+      "historic_narrative": "쇼무 천황이 창건한 대사찰. 세계 최대급 목조 건물 안에 높이 15m 청동 대불이 안치되어 있으며, 나라 공원 사슴들이 센베를 달라며 고개를 숙입니다.",
+      "acoustic_profile": "사찰 범종, 사슴 소리, 천년 소나무 바람",
+      "architectural_era": "나라 시대 대형 목조 양식 (대불양)",
+      "olfactory_notes": "향, 오래된 목재, 비 젖은 이끼",
+      "light_condition": "오전 9시경 측창 빛이 대불의 얼굴을 비춤",
+      "visitor_info": "600엔. JR 나라역 도보. 사슴 센베 200엔."
+    },
+    "jp_gion": {
+      "name": "교토 산조 오하시 & 기온 시라카와",
+      "region": "교토",
+      "historic_narrative": "도카이도의 서쪽 종착점. 청동 난간 장식에 막부 말기 칼자국이 남아 있으며 버드나무 운하 옆으로 등불 켜진 돌길과 마치야가 이어집니다.",
+      "acoustic_profile": "가모강 물소리, 격자문 너머 샤미센 소리",
+      "architectural_era": "에도 시대 교마치야 가옥과 돌바닥 골목",
+      "olfactory_notes": "교토 향, 말차, 다다미",
+      "light_condition": "운하 수면에 비치는 따뜻한 종이 등불",
+      "visitor_info": "산책 무료. 18시 이후 기온은 조용히 관람, 삼각대 금지."
+    },
+    "jp_osaka": {
+      "name": "오사카 도톤보리 & 구이다오레",
+      "region": "오사카",
+      "historic_narrative": "1935년부터 빛나는 글리코 네온사인과 먹거리 운하 거리. 타코야키, 쿠시카츠, 고기만두 노점이 어깨를 맞대고 늘어서 있습니다.",
+      "acoustic_profile": "운하 물결, 타코야키 철판 소리, 아케이드 활기",
+      "architectural_era": "다이쇼 극장가 위 쇼와 시대 네온 간판",
+      "olfactory_notes": "타코야키 소스, 튀김 기름, 강변 습기",
+      "light_condition": "19시 이후 물 위에 이중으로 반사되는 네온",
+      "visitor_info": "무료 산책(난바 도보). 노점용 현금 500-1000엔 준비."
+    },
+    "jp_hiroshima": {
+      "name": "히로시마 평화기념공원",
+      "region": "히로시마",
+      "historic_narrative": "1945년 8월 6일의 흔적을 그대로 보존한 원폭 돔과, 삼각주 위에 재건된 도시의 역사를 기록한 자료관. 전 세계에서 모인 종이학이 놓여 있습니다.",
+      "acoustic_profile": "강물 소리, 노면전차 종소리, 고요한 전시실",
+      "architectural_era": "1915년 철골 돔 유구와 전후 평화공원",
+      "olfactory_notes": "강바람, 갓 깎은 잔디",
+      "light_condition": "부드러운 흐린 날의 빛이 추모 분위기와 어울림",
+      "visitor_info": "공원 무료, 자료관 200엔. 히로시마역에서 노면전차 이용."
+    },
+    "jp_kanazawa": {
+      "name": "가나자와 겐로쿠엔 & 히가시 차야",
+      "region": "이시카와",
+      "historic_narrative": "일본 3대 정원 중 하나로 겨울철 소나무 유키쓰리(눈 밧줄)가 장관입니다. 히가시 차야 거리는 에도 시대 찻집과 금박 공예를 간직합니다.",
+      "acoustic_profile": "정원 시냇물, 차야 골목 나막신 소리, 사찰 북소리",
+      "architectural_era": "마에다 가문 회유식 정원과 보존 찻집 건축",
+      "olfactory_notes": "송진, 말차, 전통 화과자",
+      "light_condition": "오전 7시 개장 직후 연못 위 아침 안개",
+      "visitor_info": "정원 320엔. 호쿠리쿠 신칸센. 유키쓰리는 11월-3월."
+    },
+    "jp_nikko": {
+      "name": "닛코 도쇼구 신사",
+      "region": "도치기",
+      "historic_narrative": "400년 된 삼나무 숲 속 도쿠가와 이에야스의 영묘. 500여 조각이 새겨진 요메이몬과 잠자는 고양이(네무리네코)가 유명하며 주젠지 호수 단풍이 절경입니다.",
+      "acoustic_profile": "거목 삼나무 바람 소리, 신사 북소리, 게곤 폭포 메아리",
+      "architectural_era": "곤겐즈쿠리 옻칠 및 금박 건축",
+      "olfactory_notes": "삼나무 수지, 향, 호수 안개",
+      "light_condition": "삼나무 사이 아침 햇살, 11월 단풍 절정",
+      "visitor_info": "통합권 1300엔. 아사쿠사에서 도부선. 오전 9시 전 도착 추천."
+    }
+  },
+  "cartridges": {
+    "it": {
+      "title": "이탈리아",
+      "subtitle": "국가 카트리지 - 실용, 철도 & 문화",
+      "description": "이탈리아 철도 규칙, 에스프레소 바 에티켓, 코페르토(자릿세) 및 기본 회화집.",
+      "tipping_and_cover": "코페르토(1.5-4유로)가 빵과 자릿세를 포함하므로 팁은 선택사항입니다.",
+      "transit_basics": "Trenitalia와 Italo 고속열차 사전 예매 권장. 종이 지역열차 티켓은 탑승 전 반드시 펀칭기에 타공하세요.",
+      "general_notes": "바 카운터에서 서서 마시는 커피(al banco)가 테이블보다 절반 가까이 저렴합니다. 월요일 휴관 박물관이 많습니다."
+    },
+    "it-venice": {
+      "title": "베네치아",
+      "subtitle": "베네치아 일주일 - 6개 지구와 라군",
+      "description": "6개 세스티에레, 명화, 바카로 & 치케티, 바포레토 수상버스 및 섬 투어 오프라인 가이드.",
+      "tipping_and_cover": "바카로에서는 팁 불필요. 식당에서는 코페르토를 확인하세요.",
+      "transit_basics": "ACTV 바포레토는 3회 이상 탑승 시 일일권이 유리하며 탑승 전 노란 단말기에 태그해야 합니다.",
+      "general_notes": "이른 아침과 18시 이후가 가장 고즈넉합니다. 다리가 400개 이상이므로 가벼운 짐이 필수."
+    },
+    "at": {
+      "title": "오스트리아",
+      "subtitle": "국가 카트리지 - 알프스, ÖBB & 카페 문화",
+      "description": "ÖBB 철도, 커피하우스·바이스 에티켓, 일요일 휴무 규칙 및 긴급 연락처.",
+      "tipping_and_cover": "결제 시 5-10%를 더해 총액을 직접 말하는 방식(테이블에 두지 않음).",
+      "transit_basics": "ÖBB Railjet이 빈·잘츠부르크·인스브루크를 연결. 조기 예약(Sparschiene)이 저렴.",
+      "general_notes": "일요일에는 역과 빵집 외 대부분 상점이 문을 닫습니다. 수돗물은 알프스 천연수입니다."
+    },
+    "at-salzburg": {
+      "title": "잘츠부르크",
+      "subtitle": "바로크 구시가지, 호엔잘츠부르크 & 모차르트",
+      "description": "구시가지·신시가지, 호엔잘츠부르크 성채, 돔콰르티어, 전통 양조장 및 트롤리버스 안내.",
+      "tipping_and_cover": "5-10% 반올림. 아우구스티너 양조장은 셀프서비스.",
+      "transit_basics": "구시가지는 도보 이동 가능. 중앙역과 헬브룬 궁전은 Obus 트롤리버스 이용.",
+      "general_notes": "잘츠부르크 카드는 성채 푸니쿨라 포함 2-3곳 방문 시 본전을 뽑습니다."
+    },
+    "gb": {
+      "title": "영국",
+      "subtitle": "국가 카트리지 - 철도, 무료 박물관 & 실용 가이드",
+      "description": "비접촉 결제, G타입 플러그, National Rail 사전 예매, 펍 에티켓, 무료 국립 박물관.",
+      "tipping_and_cover": "식당은 12.5% 서비스 차지 포함이 흔함. 펍 바 카운터에서는 팁 불필요.",
+      "transit_basics": "장거리 기차는 Advance 조기 예매. 런던 시내는 컨택리스 카드/모바일 결제.",
+      "general_notes": "대영박물관, 내셔널 갤러리, 테이트 등 주요 국립 박물관 상설 무료."
+    },
+    "gb-london": {
+      "title": "런던",
+      "subtitle": "박물관, 템스강 산책 & 역사 지구",
+      "description": "6개 핵심 지구, 무료 박물관, 펍, 지하철·엘리자베스 라인, 템스강 코스.",
+      "tipping_and_cover": "영수증에 선택적 서비스 차지가 포함되었는지 먼저 확인하세요.",
+      "transit_basics": "컨택리스 신용카드나 애플/구글페이 사용 시 일일 상한(Daily Cap) 자동 적용.",
+      "general_notes": "에스컬레이터는 오른쪽 서기, 왼쪽 걷기. 버스는 현금 불가."
+    },
+    "fr": {
+      "title": "프랑스",
+      "subtitle": "국가 카트리지 - SNCF, 에티켓 & 미식",
+      "description": "봉주르 인사 예절, 봉사료 포함 식사, SNCF TGV 예약 및 회화집.",
+      "tipping_and_cover": "법적으로 봉사료 포함(service compris). 훌륭한 서비스엔 소액 반올림.",
+      "transit_basics": "SNCF Connect에서 TGV 사전 예매(좌석 지정 필수).",
+      "general_notes": "가게에 들어갈 때 항상 'Bonjour'로 인사하세요. 화요일 휴관 국립박물관이 많습니다."
+    },
+    "fr-paris": {
+      "title": "파리",
+      "subtitle": "박물관, 좌안 대로 & 비스트로 문화",
+      "description": "5개 역사 지구, 루브르·오르세·생트샤펠, 비스트로, 메트로/나비고 안내.",
+      "tipping_and_cover": "봉사료 포함. 비스트로에서 1-2유로면 충분합니다.",
+      "transit_basics": "메트로와 RER은 Navigo Easy 또는 스마트폰 승차권 이용.",
+      "general_notes": "루브르 박물관과 생트샤펠은 사전 시간대 예약 필수."
+    },
+    "jp": {
+      "title": "일본",
+      "subtitle": "국가 카트리지 - 신칸센, 에티켓 & 일상",
+      "description": "IC카드, 신칸센, 편의점 활용, 온천 예절 및 오프라인 회화집.",
+      "tipping_and_cover": "팁 문화 없음. 친절한 서비스가 기본 가격에 포함되어 있습니다.",
+      "transit_basics": "도심 교통은 Suica/Pasmo/ICOCA, 신칸센은 SmartEX 이용.",
+      "general_notes": "길거리 쓰레기통이 적으므로 작은 봉투를 챙기세요. 소규모 신사용 현금 소량 준비."
+    },
+    "jp-kyoto": {
+      "title": "교토",
+      "subtitle": "천년 고도 - 사찰, 마치야 골목 & 단풍",
+      "description": "6개 역사 지구, 선 정원, 료칸, 혼잡한 버스 대신 철도 우선 이동 및 야간 개장.",
+      "tipping_and_cover": "팁 없음. 료칸 숙박도 봉사료 포함.",
+      "transit_basics": "혼잡한 시내버스보다 지하철·JR·게이한·한큐 전철을 우선 이용하세요.",
+      "general_notes": "후시미 이나리, 기요미즈데라, 아라시야마는 오전 8시 이전이나 저녁 방문이 쾌적합니다."
+    }
+  }
+}
