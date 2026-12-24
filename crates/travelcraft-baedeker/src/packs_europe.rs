@@ -384,21 +384,26 @@ pub fn salzburg_city_cartridge() -> Cartridge {
                         title: "Hohensalzburg, DomQuartier & St. Peter".to_string(),
                         waypoint_ids: vec!["szg-hohensalzburg".to_string(), "szg-domquartier".to_string(), "szg-st-peter".to_string()],
                         note: "Morning funicular to fortress, afternoon DomQuartier, evening Christkindlmarkt at Domplatz.".to_string(),
+                        ..Default::default()
                     },
                     ItineraryDay {
                         day: 2,
                         title: "Mirabell, Mozarteum & Muelln".to_string(),
                         waypoint_ids: Vec::new(),
                         note: "Mirabell Gardens, Mozart Wohnhaus, Moenchsberg ridge walk, late afternoon Augustiner Braeu.".to_string(),
+                        ..Default::default()
                     },
                     ItineraryDay {
                         day: 3,
                         title: "Hellbrunn or St. Gilgen / Wolfgangsee Excursion".to_string(),
                         waypoint_ids: Vec::new(),
                         note: "Bus 25 to Hellbrunn Adventzauber or Postbus 150 into the Salzkammergut lakes.".to_string(),
+                        ..Default::default()
                     },
                 ],
                 practical_tip: "In late November, pair daytime museums with 16:30 dusk lighting at Domplatz Christkindlmarkt and an evening Mozarteum concert.".to_string(),
+                source: "authored".to_string(),
+                ..Default::default()
             },
         ],
         routes: Vec::new(),
@@ -888,33 +893,40 @@ pub fn london_city_cartridge() -> Cartridge {
                         title: "Trafalgar Square, National Gallery & Soho".to_string(),
                         waypoint_ids: vec!["lon-national-gallery".to_string()],
                         note: "Van Eyck: The Portraits at National Gallery, St James's Park walk, evening West End.".to_string(),
+                        ..Default::default()
                     },
                     ItineraryDay {
                         day: 2,
                         title: "Bloomsbury & The British Museum".to_string(),
                         waypoint_ids: vec!["lon-british-museum".to_string()],
                         note: "Morning British Museum, Lamb's Conduit Street bookshops, St. JOHN dinner in Clerkenwell.".to_string(),
+                        ..Default::default()
                     },
                     ItineraryDay {
                         day: 3,
                         title: "South Bank, Tate Modern & Borough Market".to_string(),
                         waypoint_ids: vec!["lon-tate-modern".to_string()],
                         note: "Morning Borough Market, Tate Modern, cross Millennium Bridge to St Paul's.".to_string(),
+                        ..Default::default()
                     },
                     ItineraryDay {
                         day: 4,
                         title: "South Kensington & V&A".to_string(),
                         waypoint_ids: vec!["lon-va".to_string()],
                         note: "Constantinople to Istanbul at V&A, tea in the Morris Room, Kensington Gardens.".to_string(),
+                        ..Default::default()
                     },
                     ItineraryDay {
                         day: 5,
                         title: "Greenwich or Hampstead Heath Slow Day".to_string(),
                         waypoint_ids: Vec::new(),
                         note: "Thames Clipper boat to Greenwich (Queen's House & Observatory) or Hampstead Heath + Kenwood House.".to_string(),
+                        ..Default::default()
                     },
                 ],
                 practical_tip: "Book blockbuster exhibition slots (Van Eyck, Bayeux Tapestry) weeks before flying; use Friday museum lates to beat daytime crowds.".to_string(),
+                source: "authored".to_string(),
+                ..Default::default()
             },
         ],
         routes: Vec::new(),
@@ -1411,33 +1423,40 @@ pub fn paris_city_cartridge() -> Cartridge {
                         title: "Ile de la Cite, Sainte-Chapelle & Quartier Latin".to_string(),
                         waypoint_ids: vec!["par-sainte-chapelle".to_string()],
                         note: "Morning Sainte-Chapelle, Notre-Dame, Pantheon (Pompidou Vies minuscules), Musee de Cluny.".to_string(),
+                        ..Default::default()
                     },
                     ItineraryDay {
                         day: 2,
                         title: "Musee du Louvre & Palais-Royal".to_string(),
                         waypoint_ids: vec!["par-louvre".to_string()],
                         note: "Timed morning Louvre (Louvre Photo + Primeval Waters), Tuileries, Chez Georges dinner.".to_string(),
+                        ..Default::default()
                     },
                     ItineraryDay {
                         day: 3,
                         title: "Musee d'Orsay & Saint-Germain-des-Pres".to_string(),
                         waypoint_ids: vec!["par-orsay".to_string()],
                         note: "Mary Cassatt & Gustave Le Gray at Orsay, Jardin du Luxembourg, Rue du Bac pastry walk.".to_string(),
+                        ..Default::default()
                     },
                     ItineraryDay {
                         day: 4,
                         title: "Le Marais & Canal Saint-Martin".to_string(),
                         waypoint_ids: Vec::new(),
                         note: "Place des Vosges, Musee Carnavalet (free Paris history), Musee Picasso, evening in 10e/11e.".to_string(),
+                        ..Default::default()
                     },
                     ItineraryDay {
                         day: 5,
                         title: "Palais de Tokyo & Seine Bridges".to_string(),
                         waypoint_ids: Vec::new(),
                         note: "Palais de Tokyo fall-winter season, Orangerie Monet Water Lilies, slow evening along the Seine.".to_string(),
+                        ..Default::default()
                     },
                 ],
                 practical_tip: "Never plan Orsay on Monday or Louvre on Tuesday. Centre Pompidou main building is closed for renovation until 2030 -- see its satellite show at the Pantheon instead.".to_string(),
+                source: "authored".to_string(),
+                ..Default::default()
             },
         ],
         routes: Vec::new(),

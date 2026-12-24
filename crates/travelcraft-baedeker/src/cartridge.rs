@@ -1161,45 +1161,54 @@ pub fn venice_city_cartridge() -> Cartridge {
                         title: "San Marco Early & Castello Backstreets".to_string(),
                         waypoint_ids: vec!["ve-san-marco".to_string()],
                         note: "Arrive before 08:30 for Basilica di San Marco + Doge's Palace; escape east to San Zaccaria, Via Garibaldi, and Libreria Acqua Alta.".to_string(),
+                        ..Default::default()
                     },
                     crate::ItineraryDay {
                         day: 2,
                         title: "Dorsoduro Museums & Zattere Sunset".to_string(),
                         waypoint_ids: vec!["ve-accademia".to_string()],
                         note: "Morning at Gallerie dell'Accademia, afternoon Peggy Guggenheim Collection, gianduiotto on the Zattere.".to_string(),
+                        ..Default::default()
                     },
                     crate::ItineraryDay {
                         day: 3,
                         title: "San Polo: Rialto, Frari & Tintoretto".to_string(),
                         waypoint_ids: vec!["ve-frari".to_string(), "ve-san-rocco".to_string()],
                         note: "08:00 Rialto fish market, mid-morning Frari, afternoon Scuola Grande di San Rocco, evening cicchetti crawl.".to_string(),
+                        ..Default::default()
                     },
                     crate::ItineraryDay {
                         day: 4,
                         title: "Cannaregio, the Ghetto & Fondamenta della Misericordia".to_string(),
                         waypoint_ids: vec!["ve-ghetto".to_string()],
                         note: "Jewish Ghetto synagogues, Madonna dell'Orto (Tintoretto's parish church), sunset aperitivo along Misericordia.".to_string(),
+                        ..Default::default()
                     },
                     crate::ItineraryDay {
                         day: 5,
                         title: "Northern Lagoon: Torcello, Burano & Murano".to_string(),
                         waypoint_ids: vec!["ve-torcello".to_string()],
                         note: "Take an early Line 12 from Fondamente Nove straight to Torcello first, work back through Burano and Murano.".to_string(),
+                        ..Default::default()
                     },
                     crate::ItineraryDay {
                         day: 6,
                         title: "Arsenale, San Giorgio Maggiore & Giudecca".to_string(),
                         waypoint_ids: Vec::new(),
                         note: "Bell tower view from San Giorgio Maggiore (better and calmer than San Marco campanile), Palladian Redentore, Arsenale walk.".to_string(),
+                        ..Default::default()
                     },
                     crate::ItineraryDay {
                         day: 7,
                         title: "Day Trip to Padua (Scrovegni Chapel) or Slow Revisit".to_string(),
                         waypoint_ids: Vec::new(),
                         note: "25-minute regional train from Santa Lucia to Padua for Giotto's Scrovegni Chapel (book ahead), or revisit favorite quiet campi.".to_string(),
+                        ..Default::default()
                     },
                 ],
                 practical_tip: "Pack a small wheeled bag or backpack - bridges have steps and cobbles. Book San Marco, Accademia, and Scrovegni before departure.".to_string(),
+                source: "authored".to_string(),
+                ..Default::default()
             },
             StayItinerary {
                 country_code: "IT".to_string(),
@@ -1211,21 +1220,26 @@ pub fn venice_city_cartridge() -> Cartridge {
                         title: "San Marco & San Polo".to_string(),
                         waypoint_ids: vec!["ve-san-marco".to_string(), "ve-frari".to_string(), "ve-san-rocco".to_string()],
                         note: "San Marco early, cross via traghetto to San Polo for Frari and San Rocco.".to_string(),
+                        ..Default::default()
                     },
                     crate::ItineraryDay {
                         day: 2,
                         title: "Dorsoduro & Cannaregio".to_string(),
                         waypoint_ids: vec!["ve-accademia".to_string(), "ve-ghetto".to_string()],
                         note: "Accademia morning, Zattere lunch, Cannaregio Ghetto and Misericordia evening.".to_string(),
+                        ..Default::default()
                     },
                     crate::ItineraryDay {
                         day: 3,
                         title: "Torcello & Burano".to_string(),
                         waypoint_ids: vec!["ve-torcello".to_string()],
                         note: "Line 12 northern lagoon loop before heading back to Santa Lucia.".to_string(),
+                        ..Default::default()
                     },
                 ],
                 practical_tip: "A 72-hour ACTV pass covers all three days including the Line 12 lagoon loop.".to_string(),
+                source: "authored".to_string(),
+                ..Default::default()
             },
         ],
         routes: Vec::new(),

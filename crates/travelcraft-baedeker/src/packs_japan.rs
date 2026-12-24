@@ -534,33 +534,40 @@ pub fn kyoto_city_cartridge() -> Cartridge {
                         title: "Southern Rail Corridor: Fushimi Inari & Tofuku-ji".to_string(),
                         waypoint_ids: vec!["ky-fushimi-inari".to_string(), "ky-tofukuji".to_string()],
                         note: "06:30 Fushimi Inari hike, 08:30 Tofuku-ji Tsutenkyo Bridge, afternoon Nishiki Market.".to_string(),
+                        ..Default::default()
                     },
                     ItineraryDay {
                         day: 2,
                         title: "Higashiyama Dawn & Kiyomizu-dera Night Maples".to_string(),
                         waypoint_ids: vec!["ky-kiyomizu".to_string()],
                         note: "06:30 Kiyomizu-dera & Ninenzaka, quiet sub-temples midday, return for dusk illumination.".to_string(),
+                        ..Default::default()
                     },
                     ItineraryDay {
                         day: 3,
                         title: "Philosopher's Path, Nanzen-ji & Eikando Night Illumination".to_string(),
                         waypoint_ids: Vec::new(),
                         note: "Subway to Keage, Nanzen-ji aqueduct, Honen-in, Ginkaku-ji; queue 17:00 for Eikando yoru-momiji.".to_string(),
+                        ..Default::default()
                     },
                     ItineraryDay {
                         day: 4,
                         title: "Northwest Zen & Arashiyama".to_string(),
                         waypoint_ids: vec!["ky-ryoanji".to_string()],
                         note: "08:00 Ryoan-ji veranda, Tenryu-ji garden, Otagi Nenbutsu-ji moss statues.".to_string(),
+                        ..Default::default()
                     },
                     ItineraryDay {
                         day: 5,
                         title: "Nijo Castle, Imperial Palace & Uji Matcha Half-Day".to_string(),
                         waypoint_ids: vec!["ky-nijo".to_string()],
                         note: "Morning Nijo Castle + Honke Owariya soba, afternoon JR Nara Line to Uji Byodo-in.".to_string(),
+                        ..Default::default()
                     },
                 ],
                 practical_tip: "Shift your clock 90 minutes earlier than average tourists: Kyoto at 06:30 feels like a different century.".to_string(),
+                source: "authored".to_string(),
+                ..Default::default()
             },
         ],
         routes: Vec::new(),

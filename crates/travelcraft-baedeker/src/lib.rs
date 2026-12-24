@@ -16,6 +16,13 @@
 pub mod cartridge;
 pub mod packs_europe;
 pub mod packs_japan;
+pub mod presets;
+pub mod transmigrate;
+
+pub use presets::{builtin_presets, PresetDestination};
+pub use transmigrate::{
+    transmigrate_500, TransmigratePlace, TRANSMIGRATE_TARGET, TRANSMIGRATE_WINGS,
+};
 
 use serde::{Deserialize, Serialize};
 
@@ -110,22 +117,49 @@ pub struct CuratedRoute {
     pub waypoints: Vec<ChronoWaypoint>,
 }
 
-/// Day-by-day itinerary for a given stay length.
+/// Estimated travel leg between two consecutive itinerary stops.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ItineraryLeg {
+    pub from_id: String,
+    pub from_name: String,
+    pub to_id: String,
+    pub to_name: String,
+    pub distance_km: f64,
+    pub duration_minutes: u32,
+    pub mode: String,
+    pub source: String,
+}
+
+/// Day-by-day itinerary for a given stay length.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct StayItinerary {
     pub country_code: String,
     pub total_days: u32,
     pub pace_label: String,
     pub days: Vec<ItineraryDay>,
     pub practical_tip: String,
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub left_out: Vec<String>,
+    #[serde(default)]
+    pub coverage_note: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ItineraryDay {
     pub day: u32,
     pub title: String,
     pub waypoint_ids: Vec<String>,
     pub note: String,
+    #[serde(default)]
+    pub distance_km: f64,
+    #[serde(default)]
+    pub transfer_km: f64,
+    #[serde(default)]
+    pub transfer_minutes: u32,
+    #[serde(default)]
+    pub legs: Vec<ItineraryLeg>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -693,6 +727,9 @@ impl BaedekerCatalog {
                 pace_label: pace.to_string(),
                 days: Vec::new(),
                 practical_tip: practical,
+                source: "legacy".to_string(),
+                left_out: Vec::new(),
+                coverage_note: String::new(),
             };
         }
         // Distribute waypoints round-robin across days so 1-day = best-of, 14-day = deep.
@@ -729,6 +766,10 @@ impl BaedekerCatalog {
                     "Start 9h Melange, U-Bahn day ticket, Beisl lunch off the main street."
                         .to_string()
                 },
+                distance_km: 0.0,
+                transfer_km: 0.0,
+                transfer_minutes: 0,
+                legs: Vec::new(),
             });
         }
         StayItinerary {
@@ -737,6 +778,9 @@ impl BaedekerCatalog {
             pace_label: pace.to_string(),
             days: out_days,
             practical_tip: practical,
+            source: "legacy".to_string(),
+            left_out: Vec::new(),
+            coverage_note: String::new(),
         }
     }
 
