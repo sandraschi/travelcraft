@@ -1,7 +1,9 @@
 //! egui views for Country/City Cartridges, Offline Phrasebook/Translate, and Universal Notebook.
 
 use travelcraft_baedeker::cartridge::{CartridgeKind, PriceTier, ResolvedCartridge, SpotCategory};
+use travelcraft_baedeker::pack_i18n::{localize_cartridge, localize_cartridge_title};
 use travelcraft_core::cartridges::{CartridgeFilter, CartridgeTilePlan};
+use travelcraft_core::i18n::AppLocale;
 use travelcraft_core::notebook::{
     NewNotebookEntry, NewTrip, NotebookKind, NotebookQuery, TripStatus,
 };
@@ -71,6 +73,7 @@ pub fn ui_cartridges_tab(
     ui: &mut egui::Ui,
     engine: &TravelCraftEngine,
     state: &mut CartridgeStudioState,
+    locale: AppLocale,
 ) {
     ui.horizontal_wrapped(|ui| {
         ui.heading("Cartridges (Country -> City)");
@@ -122,9 +125,11 @@ pub fn ui_cartridges_tab(
                         .filter(|city| city.parent_id.as_deref() == Some(country.id.as_str()))
                         .collect();
                     let selected = state.selected_cartridge_id == country.id;
+                    let country_title =
+                        localize_cartridge_title(&country.id, &country.title, locale.code());
                     let label = format!(
                         "[COUNTRY] {} ({}) - {} stops, {} events, {} cities",
-                        country.title,
+                        country_title,
                         country.id,
                         country.waypoint_count,
                         country.event_count,
@@ -144,9 +149,11 @@ pub fn ui_cartridges_tab(
                     }
                     for city in child_cities {
                         let city_selected = state.selected_cartridge_id == city.id;
+                        let city_title =
+                            localize_cartridge_title(&city.id, &city.title, locale.code());
                         let city_label = format!(
                             "   |_ [CITY] {} ({}) - {} stops, {} spots, {} events",
-                            city.title,
+                            city_title,
                             city.id,
                             city.waypoint_count,
                             city.spot_count,
@@ -196,10 +203,11 @@ pub fn ui_cartridges_tab(
             .id_salt("cartridge_detail_scroll")
             .max_height(560.0)
             .show(&mut cols[1], |ui| {
-                let Some(resolved) = state.resolved.clone() else {
+                let Some(mut resolved) = state.resolved.clone() else {
                     ui.label("Select a cartridge on the left.");
                     return;
                 };
+                localize_cartridge(&mut resolved, locale.code());
                 let c = &resolved.cartridge;
                 ui.heading(format!("{} ({})", c.title, c.id));
                 if !c.subtitle.is_empty() {

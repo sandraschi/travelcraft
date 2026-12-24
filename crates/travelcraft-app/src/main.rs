@@ -341,7 +341,9 @@ impl TravelCraftApp {
         self.set_skin(next);
     }
     fn current_country(&self) -> Option<CountryEdition> {
-        self.engine.get_country(&self.selected_country_code).ok()
+        let mut ed = self.engine.get_country(&self.selected_country_code).ok()?;
+        travelcraft_baedeker::pack_i18n::localize_edition(&mut ed, self.locale.code());
+        Some(ed)
     }
 
     fn current_waypoint(&self) -> Option<ChronoWaypoint> {
@@ -2452,10 +2454,16 @@ impl eframe::App for TravelCraftApp {
                             )
                             .default_open(true)
                             .show(ui, |ui| {
-                                let tree =
+                                let mut tree =
                                     travelcraft_baedeker::BaedekerCatalog::get_knowledge_tree(
                                         &self.selected_country_code,
                                     );
+                                if let Some(ref mut t) = tree {
+                                    travelcraft_baedeker::pack_i18n::localize_knowledge_tree(
+                                        t,
+                                        self.locale.code(),
+                                    );
+                                }
                                 for branch in tree.iter().flat_map(|t| &t.branches) {
                                     let matching_items: Vec<&travelcraft_baedeker::InfoTopicItem> =
                                         branch
@@ -2744,7 +2752,7 @@ impl eframe::App for TravelCraftApp {
                 }
 
                 ActiveViewTab::Itineraries => {
-                    let current_ed = self.engine.get_country(&self.selected_country_code).ok();
+                    let current_ed = self.current_country();
                     if let Some(act) = itinerary_view::ui_itineraries_tab(
                         ui,
                         &self.engine,
@@ -3119,7 +3127,12 @@ impl eframe::App for TravelCraftApp {
                     settings_view::ui_llm_settings(ui, &mut self.settings, &mut self.chat_dock);
                 }
                 ActiveViewTab::Cartridges => {
-                    cartridge_view::ui_cartridges_tab(ui, &self.engine, &mut self.cartridge_studio);
+                    cartridge_view::ui_cartridges_tab(
+                        ui,
+                        &self.engine,
+                        &mut self.cartridge_studio,
+                        self.locale,
+                    );
                 }
                 ActiveViewTab::Notebook => {
                     cartridge_view::ui_notebook_tab(ui, &self.engine, &mut self.cartridge_studio);

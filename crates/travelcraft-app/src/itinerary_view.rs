@@ -380,7 +380,12 @@ pub fn ui_itineraries_tab(
                     .strong()
                     .color(pal.accent),
             );
-            ui.label(&itin.practical_tip);
+            let practical_text = travelcraft_baedeker::pack_i18n::localized_practical(
+                &itin.country_code,
+                locale.code(),
+            )
+            .unwrap_or(&itin.practical_tip);
+            ui.label(practical_text);
         });
 
     action
