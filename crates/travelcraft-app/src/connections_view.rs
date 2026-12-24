@@ -14,6 +14,8 @@ struct Row {
 
 pub struct ConnectionsState {
     rows: Vec<Row>,
+    google_maps_key: String,
+    google_key_note: String,
     note: String,
 }
 
@@ -40,6 +42,12 @@ impl ConnectionsState {
         }
         Self {
             rows,
+            google_maps_key: engine
+                .setting_get("google_maps_api_key")
+                .ok()
+                .flatten()
+                .unwrap_or_default(),
+            google_key_note: String::new(),
             note: String::new(),
         }
     }
@@ -111,6 +119,31 @@ pub fn ui_connections(
                 state.note = "Filled in. Press Save connections to use them.".to_string();
             }
             ui.label(&state.note);
+        });
+        ui.separator();
+        ui.label("Virtual Travel Street View (optional Google Maps API key):");
+        ui.horizontal(|ui| {
+            ui.add(
+                egui::TextEdit::singleline(&mut state.google_maps_key)
+                    .password(true)
+                    .hint_text("Optional (or set TRAVELCRAFT_GOOGLE_MAPS_KEY)")
+                    .desired_width(320.0),
+            );
+            if ui.button("Save key").clicked() {
+                match engine.set_google_maps_api_key(&state.google_maps_key) {
+                    Ok(()) => {
+                        state.google_key_note = if state.google_maps_key.trim().is_empty() {
+                            "Cleared (using keyless KartaView/Wikimedia mode).".to_string()
+                        } else {
+                            "Saved locally.".to_string()
+                        };
+                    }
+                    Err(e) => {
+                        state.google_key_note = format!("Failed: {e}");
+                    }
+                }
+            }
+            ui.label(&state.google_key_note);
         });
     });
     saved

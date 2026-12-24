@@ -29,4 +29,5 @@ tokio.workspace = true
 thiserror.workspace = true
 chrono.workspace = true
 giscraft-core.workspace = true
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 reqwest = { version = "0.12", features = ["json", "blocking", "multipart", "rustls-tls-manual-roots"] }

@@ -5608,6 +5608,7 @@ dependencies = [
  "eframe",
  "egui",
  "giscraft-core",
+ "image",
  "reqwest",
  "serde",
  "serde_json",

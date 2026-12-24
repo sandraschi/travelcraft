@@ -174,6 +174,19 @@ enum Commands {
         #[arg(long)]
         cartridge_id: Option<String>,
     },
+    /// Virtual Travel ('Wander'): list, jump, random, star, rate
+    Wander {
+        /// list | jump | random | star | rate
+        action: String,
+        /// Query (for jump) or place id (for star/rate)
+        value: Option<String>,
+        #[arg(long, default_value = "all")]
+        filter: String,
+        #[arg(long, default_value = "rating")]
+        sort: String,
+        #[arg(long)]
+        rating: Option<u8>,
+    },
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -458,6 +471,63 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 std::process::exit(1);
             }
         },
+        Commands::Wander {
+            action,
+            value,
+            filter,
+            sort,
+            rating,
+        } => {
+            use travelcraft_core::wander::{LiveWanderTransport, WanderFilter, WanderSort};
+            match action.as_str() {
+                "list" => {
+                    let places = engine
+                        .wander_list(WanderFilter::parse(&filter), WanderSort::parse(&sort))?;
+                    println!("{}", serde_json::to_string_pretty(&places)?);
+                }
+                "random" => {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&engine.wander_random(None)?)?
+                    );
+                }
+                "jump" => {
+                    let Some(q) = value else {
+                        eprintln!("jump requires a query or preset name");
+                        std::process::exit(1);
+                    };
+                    let transport = LiveWanderTransport::new()?;
+                    let place = engine.wander_jump_query_with(&q, &transport)?;
+                    println!("{}", serde_json::to_string_pretty(&place)?);
+                }
+                "star" => {
+                    let Some(id) = value else {
+                        eprintln!("star requires a place id");
+                        std::process::exit(1);
+                    };
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&engine.wander_star(&id, true)?)?
+                    );
+                }
+                "rate" => {
+                    let (Some(id), Some(r)) = (value, rating) else {
+                        eprintln!("rate requires a place id and --rating 0..5");
+                        std::process::exit(1);
+                    };
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&engine.wander_rate(&id, r)?)?
+                    );
+                }
+                other => {
+                    eprintln!(
+                        "unknown wander action '{other}'; expected list|jump|random|star|rate"
+                    );
+                    std::process::exit(1);
+                }
+            }
+        }
     }
     Ok(())
 }

@@ -2,10 +2,13 @@ mod cartridge_view;
 mod chat_dock;
 mod city_map;
 mod connections_view;
+mod itinerary_view;
 mod jobs;
 mod kanban_view;
 mod nearby_view;
 mod settings_view;
+mod transmigrate_view;
+mod wander_view;
 
 use clap::Parser;
 use serde_json::json;
@@ -88,6 +91,8 @@ enum ActiveViewTab {
     Journal,
     Transit,
     Nearby,
+    VirtualTravel,
+    Transmigrate500,
     LlmSettings,
 }
 
@@ -163,6 +168,9 @@ pub struct TravelCraftApp {
     kanban_draft: kanban_view::KanbanDraft,
     cartridge_studio: cartridge_view::CartridgeStudioState,
     nearby: nearby_view::NearbyPanel,
+    wander: wander_view::WanderPanel,
+    transmigrate: transmigrate_view::TransmigratePanel,
+    itinerary_photos: itinerary_view::ItineraryPhotoState,
     connections: connections_view::ConnectionsState,
     publish_job: jobs::Job<Result<PublishReceipt, String>>,
     transit_job: jobs::Job<Result<TransitReport, String>>,
@@ -251,6 +259,9 @@ impl TravelCraftApp {
             kanban_draft: kanban_view::KanbanDraft::default(),
             cartridge_studio: cartridge_view::CartridgeStudioState::default(),
             nearby: nearby_view::NearbyPanel::default(),
+            wander: wander_view::WanderPanel::default(),
+            transmigrate: transmigrate_view::TransmigratePanel::default(),
+            itinerary_photos: itinerary_view::ItineraryPhotoState::default(),
             connections,
             publish_job: jobs::Job::default(),
             transit_job: jobs::Job::default(),
@@ -2136,6 +2147,24 @@ impl eframe::App for TravelCraftApp {
                 {
                     self.active_tab = ActiveViewTab::Nearby;
                 }
+                if ui
+                    .selectable_label(
+                        self.active_tab == ActiveViewTab::VirtualTravel,
+                        "Virtual Travel",
+                    )
+                    .clicked()
+                {
+                    self.active_tab = ActiveViewTab::VirtualTravel;
+                }
+                if ui
+                    .selectable_label(
+                        self.active_tab == ActiveViewTab::Transmigrate500,
+                        "500 Places",
+                    )
+                    .clicked()
+                {
+                    self.active_tab = ActiveViewTab::Transmigrate500;
+                }
                 ui.separator();
                 if ui
                     .selectable_label(
@@ -3182,36 +3211,28 @@ impl eframe::App for TravelCraftApp {
                 }
 
                 ActiveViewTab::Itineraries => {
-                    big_heading(ui, "Stay-Length Itineraries");
-                    body_text(ui, "Pick your stay. Offline engine slices waypoints into day plans.");
-                    ui.horizontal(|ui| {
-                        for d in [1u32, 2, 3, 5, 7, 14] {
-                            if ui.selectable_label(self.stay_days == d, format!("{d}d")).clicked() {
+                    let current_ed = self.engine.get_country(&self.selected_country_code).ok();
+                    if let Some(act) = itinerary_view::ui_itineraries_tab(
+                        ui,
+                        &self.engine,
+                        current_ed.as_ref(),
+                        self.itinerary.as_ref(),
+                        self.stay_days,
+                        &mut self.itinerary_photos,
+                    ) {
+                        match act {
+                            itinerary_view::ItineraryAction::StayDaysChanged(d) => {
                                 self.stay_days = d;
                                 self.refresh_itinerary();
                             }
-                        }
-                        ui.label(egui::RichText::new(format!("{}-day pace", self.stay_days)).size(16.0).color(GOLD));
-                    });
-                    ui.add_space(6.0);
-                    if let Some(itin) = &self.itinerary {
-                        ui.label(egui::RichText::new(&itin.pace_label).size(15.0).strong().color(TEAL));
-                        egui::ScrollArea::vertical().show(ui, |ui| {
-                            for day in &itin.days {
-                                ui.group(|ui| {
-                                    ui.label(egui::RichText::new(&day.title).size(18.0).strong());
-                                    for id in &day.waypoint_ids {
-                                        body_text(ui, &format!("- {id}"));
-                                    }
-                                    ui.label(egui::RichText::new(&day.note).size(15.0).color(MIST));
-                                });
+                            itinerary_view::ItineraryAction::VisitVirtual { lat, lon, name } => {
+                                self.wander.jump_to_coords(&self.engine, lat, lon, &name);
+                                self.active_tab = ActiveViewTab::VirtualTravel;
                             }
-                            ui.add_space(6.0);
-                            ui.label(egui::RichText::new("Practical").size(15.0).strong().color(GOLD));
-                            body_text(ui, &itin.practical_tip);
-                        });
-                    } else {
-                        body_text(ui, "No itinerary. Select an edition first.");
+                            itinerary_view::ItineraryAction::ShowOnMap { lat, lon, name } => {
+                                self.open_on_map(lat, lon, &name);
+                            }
+                        }
                     }
                 }
 
@@ -3511,6 +3532,31 @@ impl eframe::App for TravelCraftApp {
                     let db = self.engine.db_path().map(std::path::Path::to_path_buf);
                     if let Some(pick) = nearby_view::ui_nearby(ui, &mut self.nearby, center.as_ref(), db) {
                         self.open_on_map(pick.lat, pick.lon, &pick.name);
+                    }
+                }
+                ActiveViewTab::VirtualTravel => {
+                    if let Some((lat, lon, name)) =
+                        wander_view::ui_wander_tab(ui, &self.engine, &mut self.wander)
+                    {
+                        self.open_on_map(lat, lon, &name);
+                    }
+                }
+                ActiveViewTab::Transmigrate500 => {
+                    if let Some(act) = transmigrate_view::ui_transmigrate_tab(
+                        ui,
+                        &self.engine,
+                        &mut self.transmigrate,
+                    ) {
+                        match act {
+                            transmigrate_view::TransmigrateAction::Teleport(place) => {
+                                self.wander.refresh_list(&self.engine);
+                                self.wander.select_place(&self.engine, &place);
+                                self.active_tab = ActiveViewTab::VirtualTravel;
+                            }
+                            transmigrate_view::TransmigrateAction::ShowOnMap { lat, lon, name } => {
+                                self.open_on_map(lat, lon, &name);
+                            }
+                        }
                     }
                 }
                 ActiveViewTab::LlmSettings => {
@@ -3991,6 +4037,11 @@ mod tests {
             (ActiveViewTab::Journal, "New reflection"),
             (ActiveViewTab::Transit, "Offline notes only"),
             (ActiveViewTab::Nearby, "Around "),
+            (ActiveViewTab::VirtualTravel, "Virtual Travel (Wander)"),
+            (
+                ActiveViewTab::Transmigrate500,
+                "500 Places You Must See Before You Transmigrate",
+            ),
             (ActiveViewTab::LlmSettings, "Connections (optional)"),
         ] {
             let name = format!("{tab:?}");
