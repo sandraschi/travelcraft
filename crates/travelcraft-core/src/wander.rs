@@ -125,6 +125,13 @@ pub struct StreetViewFrame {
 /// Network transport abstraction so all Virtual Travel tests stay 100% offline.
 pub trait WanderTransport: Send + Sync {
     fn geocode(&self, query: &str) -> Result<GeocodeHit, TravelCraftError>;
+    fn geocode_google(
+        &self,
+        _query: &str,
+        _api_key: &str,
+    ) -> Result<Option<GeocodeHit>, TravelCraftError> {
+        Ok(None)
+    }
     fn wiki_summary(
         &self,
         title_hint: Option<&str>,
@@ -362,6 +369,71 @@ impl WanderTransport for LiveWanderTransport {
         Err(TravelCraftError::NotFound(format!(
             "no geocoder match for '{query}'"
         )))
+    }
+
+    fn geocode_google(
+        &self,
+        query: &str,
+        api_key: &str,
+    ) -> Result<Option<GeocodeHit>, TravelCraftError> {
+        let url = format!(
+            "https://maps.googleapis.com/maps/api/geocode/json?address={}&key={}",
+            pct_encode(query),
+            pct_encode(api_key)
+        );
+        let resp = self
+            .client
+            .get(&url)
+            .send()
+            .map_err(|_| TravelCraftError::Offline("Google Geocoding unreachable".into()))?;
+        if !resp.status().is_success() {
+            return Ok(None);
+        }
+        let body: serde_json::Value = resp
+            .json()
+            .map_err(|e| TravelCraftError::Protocol(format!("google geocode json: {e}")))?;
+        if body.get("status").and_then(|s| s.as_str()) != Some("OK") {
+            return Ok(None);
+        }
+        let Some(first) = body
+            .get("results")
+            .and_then(|r| r.as_array())
+            .and_then(|a| a.first())
+        else {
+            return Ok(None);
+        };
+        let loc = first.get("geometry").and_then(|g| g.get("location"));
+        let (Some(lat), Some(lon)) = (
+            loc.and_then(|l| l.get("lat")).and_then(|v| v.as_f64()),
+            loc.and_then(|l| l.get("lng")).and_then(|v| v.as_f64()),
+        ) else {
+            return Ok(None);
+        };
+        let display_name = first
+            .get("formatted_address")
+            .and_then(|s| s.as_str())
+            .unwrap_or(query)
+            .to_string();
+        let country = first
+            .get("address_components")
+            .and_then(|c| c.as_array())
+            .and_then(|arr| {
+                arr.iter().find(|comp| {
+                    comp.get("types")
+                        .and_then(|t| t.as_array())
+                        .is_some_and(|ts| ts.iter().any(|x| x.as_str() == Some("country")))
+                })
+            })
+            .and_then(|c| c.get("long_name"))
+            .and_then(|s| s.as_str())
+            .unwrap_or("Unknown")
+            .to_string();
+        Ok(Some(GeocodeHit {
+            display_name,
+            country,
+            lat,
+            lon,
+        }))
     }
 
     fn wiki_summary(
@@ -916,7 +988,20 @@ impl TravelCraftEngine {
             return self.wander_record_visit(&existing.id);
         }
 
-        let hit = transport.geocode(q)?;
+        let hit = match transport.geocode(q) {
+            Ok(h) => h,
+            Err(free_err) => {
+                if let Some(api_key) = self.google_maps_api_key() {
+                    if let Ok(Some(gh)) = transport.geocode_google(q, &api_key) {
+                        gh
+                    } else {
+                        return Err(free_err);
+                    }
+                } else {
+                    return Err(free_err);
+                }
+            }
+        };
         let wiki = transport
             .wiki_summary(Some(q), hit.lat, hit.lon)
             .ok()

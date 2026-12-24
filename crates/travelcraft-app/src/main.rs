@@ -3233,6 +3233,9 @@ impl eframe::App for TravelCraftApp {
                                 self.stay_days = d;
                                 self.refresh_itinerary();
                             }
+                            itinerary_view::ItineraryAction::ReplaceItinerary(itin) => {
+                                self.itinerary = Some(*itin);
+                            }
                             itinerary_view::ItineraryAction::VisitVirtual { lat, lon, name } => {
                                 self.wander.jump_to_coords(&self.engine, lat, lon, &name);
                                 self.active_tab = ActiveViewTab::VirtualTravel;

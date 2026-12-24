@@ -16,6 +16,7 @@
 - Added "500 Places You Must See Before You Transmigrate" tab and curatorial plan (`docs/500_PLACES_PLAN.md`), fully stocked through Wave 5 (**500/500** verified, richly annotated places: exact 50/50 across all 10 thematic wings).
 - Added 3-way Virtual Travel viewer mode switcher (`Desktop (egui)` / `Browser (60fps)` / `Pico VR (LAN)`) with `/api/active` live Desktop-to-Pico sync and `?mode=vr` WebXR/Theater layout toggle.
 - Added Craft Welcome Screen (`welcome.rs`, 3-3-1 pattern per `CRAFT_WELCOME_SCREEN_STANDARD.md`) with live readiness pills, `welcome_hide.flag` startup toggle, `Help -> Welcome Screen...`, and an in-app step-by-step Google Maps API key setup guide under Connections.
+- Added opt-in **Live Transit/Walk Times (Google Routes API v2)** button on the Itineraries tab (in-memory only, keeping offline estimates as the default) and Google Geocoding fallback when Nominatim/Photon misses an arbitrary address.
 - Fixed itinerary planner: complete-linkage 25 km geographic day clustering, mode-aware leg-by-leg travel time and distance estimates, inter-day transfer notes, honest coverage reporting, Wikimedia waypoint thumbnails, and one-click "Visit in Virtual Travel" links.
 
 ## 0.3.0 (2026-12-15)

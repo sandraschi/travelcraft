@@ -104,3 +104,37 @@ fn austria_14_days_reports_coverage_and_invalid_days_error() {
     assert!(engine.plan_itinerary("AT", 0).is_err());
     assert!(engine.plan_itinerary("AT", 500).is_err());
 }
+
+#[test]
+fn google_routes_enrichment_upgrades_legs_in_memory() {
+    use travelcraft_baedeker::ChronoWaypoint;
+    use travelcraft_core::planner::{enrich_itinerary_live_times, RoutesTransport};
+    use travelcraft_core::TravelCraftError;
+
+    struct FakeRoutes;
+    impl RoutesTransport for FakeRoutes {
+        fn compute_leg(
+            &self,
+            _a: &ChronoWaypoint,
+            _b: &ChronoWaypoint,
+            prefer_walk: bool,
+            _api_key: &str,
+        ) -> Result<Option<(f64, u32, String)>, TravelCraftError> {
+            let mode = if prefer_walk { "walk" } else { "transit" };
+            Ok(Some((1.8, 14, mode.to_string())))
+        }
+    }
+
+    let engine = TravelCraftEngine::new_in_memory().expect("engine");
+    let ed = engine.get_country("AT").expect("AT");
+    let itin = engine.plan_itinerary("AT", 3).expect("3d AT");
+    let (enriched, count) =
+        enrich_itinerary_live_times(&itin, &ed, "fake-key", &FakeRoutes).expect("enrich");
+    assert!(count >= 1);
+    let any_live = enriched
+        .days
+        .iter()
+        .flat_map(|d| d.legs.iter())
+        .any(|l| l.source == "google_routes" && l.duration_minutes == 14);
+    assert!(any_live);
+}

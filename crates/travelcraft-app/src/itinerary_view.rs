@@ -8,7 +8,9 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 use eframe::egui::{self, Color32, RichText, Vec2};
 use travelcraft_baedeker::{ChronoWaypoint, CountryEdition, StayItinerary};
-use travelcraft_core::planner::format_duration_minutes;
+use travelcraft_core::planner::{
+    enrich_itinerary_live_times, format_duration_minutes, LiveGoogleRoutesTransport,
+};
 use travelcraft_core::wander::LiveWanderTransport;
 use travelcraft_core::TravelCraftEngine;
 
@@ -21,25 +23,53 @@ const MIST: Color32 = Color32::from_rgb(208, 228, 252);
 
 pub enum ItineraryAction {
     StayDaysChanged(u32),
+    ReplaceItinerary(Box<StayItinerary>),
     VisitVirtual { lat: f64, lon: f64, name: String },
     ShowOnMap { lat: f64, lon: f64, name: String },
 }
 
 type PhotoBatchRx = Receiver<Vec<(String, Result<Vec<u8>, String>)>>;
+type LiveRoutesRx = Receiver<Result<(StayItinerary, usize), String>>;
 
 #[derive(Default)]
 pub struct ItineraryPhotoState {
     textures: HashMap<String, egui::TextureHandle>,
     failed: HashSet<String>,
     pending: Option<PhotoBatchRx>,
+    pending_routes: Option<LiveRoutesRx>,
     loading: bool,
+    loading_routes: bool,
     status: String,
 }
 
 impl ItineraryPhotoState {
-    fn poll(&mut self, ctx: &egui::Context) {
+    fn poll(&mut self, ctx: &egui::Context) -> Option<StayItinerary> {
+        let mut updated_itin = None;
+        if let Some(rx) = self.pending_routes.take() {
+            match rx.try_recv() {
+                Ok(Ok((itin, count))) => {
+                    self.loading_routes = false;
+                    self.status = format!(
+                        "Updated {count} leg(s) with live Google Transit/Walk times (in-memory)."
+                    );
+                    updated_itin = Some(itin);
+                }
+                Ok(Err(e)) => {
+                    self.loading_routes = false;
+                    self.status = format!("Live routes failed: {e}");
+                }
+                Err(TryRecvError::Empty) => {
+                    self.pending_routes = Some(rx);
+                    ctx.request_repaint_after(std::time::Duration::from_millis(80));
+                }
+                Err(TryRecvError::Disconnected) => {
+                    self.loading_routes = false;
+                    self.status = "Live routes worker stopped.".into();
+                }
+            }
+        }
         let Some(rx) = self.pending.take() else {
-            return;
+            return updated_itin;
         };
         match rx.try_recv() {
             Ok(results) => {
@@ -72,6 +102,23 @@ impl ItineraryPhotoState {
                 self.status = "Photo loader stopped.".into();
             }
         }
+        updated_itin
+    }
+
+    fn start_live_routes(&mut self, api_key: String, itin: StayItinerary, edition: CountryEdition) {
+        if self.loading_routes {
+            return;
+        }
+        let (tx, rx) = mpsc::channel();
+        self.pending_routes = Some(rx);
+        self.loading_routes = true;
+        self.status = "Fetching live Google Transit/Walk times...".into();
+        std::thread::spawn(move || {
+            let res = LiveGoogleRoutesTransport::new()
+                .and_then(|t| enrich_itinerary_live_times(&itin, &edition, &api_key, &t))
+                .map_err(|e| e.to_string());
+            let _ = tx.send(res);
+        });
     }
 
     fn start_load_photos(&mut self, engine: &TravelCraftEngine, stops: Vec<ChronoWaypoint>) {
@@ -114,8 +161,9 @@ pub fn ui_itineraries_tab(
     stay_days: u32,
     photos: &mut ItineraryPhotoState,
 ) -> Option<ItineraryAction> {
-    photos.poll(ui.ctx());
-    let mut action: Option<ItineraryAction> = None;
+    let mut action: Option<ItineraryAction> = photos
+        .poll(ui.ctx())
+        .map(|it| ItineraryAction::ReplaceItinerary(Box::new(it)));
 
     ui.label(
         RichText::new("Stay-Length Itineraries")
@@ -166,6 +214,27 @@ pub fn ui_itineraries_tab(
             .clicked()
         {
             photos.start_load_photos(engine, all_stops.clone());
+        }
+        let google_key = engine.google_maps_api_key();
+        if ui
+            .add_enabled(
+                !photos.loading_routes
+                    && google_key.is_some()
+                    && itinerary.is_some()
+                    && edition.is_some(),
+                egui::Button::new(if photos.loading_routes {
+                    "Fetching live times..."
+                } else if google_key.is_some() {
+                    "Live Transit/Walk Times (Google)"
+                } else {
+                    "Live Transit Times (needs Google key)"
+                }),
+            )
+            .clicked()
+        {
+            if let (Some(key), Some(it), Some(ed)) = (google_key, itinerary, edition) {
+                photos.start_live_routes(key, it.clone(), ed.clone());
+            }
         }
         if !photos.status.is_empty() {
             ui.label(RichText::new(&photos.status).small().color(TEAL));

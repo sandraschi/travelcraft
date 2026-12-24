@@ -33,6 +33,22 @@ impl WanderTransport for FakeWanderTransport {
         Err(TravelCraftError::NotFound(format!("unknown: {query}")))
     }
 
+    fn geocode_google(
+        &self,
+        query: &str,
+        _api_key: &str,
+    ) -> Result<Option<GeocodeHit>, TravelCraftError> {
+        if query.to_ascii_lowercase().contains("krypta") {
+            return Ok(Some(GeocodeHit {
+                display_name: "Kaisergruft (Imperial Crypt), Vienna, Austria".into(),
+                country: "Austria".into(),
+                lat: 48.2057,
+                lon: 16.3698,
+            }));
+        }
+        Ok(None)
+    }
+
     fn wiki_summary(
         &self,
         _title_hint: Option<&str>,
@@ -178,5 +194,22 @@ fn random_destination_and_step_coords_work() -> Result<(), TravelCraftError> {
     let (lat2, lon2) = step_coords(48.2085, 16.3738, 0.0, 111.32);
     assert!((lat2 - 48.2095).abs() < 1e-4);
     assert!((lon2 - 16.3738).abs() < 1e-5);
+    Ok(())
+}
+
+#[test]
+fn google_geocoding_fallback_runs_only_when_free_geocoder_misses() -> Result<(), TravelCraftError> {
+    let engine = TravelCraftEngine::new_in_memory()?;
+    let transport = FakeWanderTransport::new(true, false);
+
+    // Without key, unknown place fails
+    assert!(engine
+        .wander_jump_query_with("Krypta Vienna", &transport)
+        .is_err());
+
+    // With Google key set, falls back to Google Geocoding
+    engine.set_google_maps_api_key("test-key")?;
+    let hit = engine.wander_jump_query_with("Krypta Vienna", &transport)?;
+    assert!(hit.name.contains("Imperial Crypt"));
     Ok(())
 }

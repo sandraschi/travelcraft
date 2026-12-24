@@ -155,9 +155,11 @@ pub fn ui_connections(
                     "https://console.cloud.google.com/google/maps-apis/overview",
                 );
                 ui.label("2. Enable billing (Google includes a free monthly Maps Platform credit covering ~28,000 Street View Static loads/month; set a $1 budget alert to stay safe).");
-                ui.label("3. Under APIs & Services -> Library, enable BOTH:");
-                ui.label("   - Street View Static API (for native Desktop egui viewport)");
-                ui.label("   - Maps JavaScript API (for 60fps Browser & Pico VR viewer)");
+                ui.label("3. Under APIs & Services -> Library, enable:");
+                ui.label("   - Street View Static API (native Desktop egui viewport)");
+                ui.label("   - Maps JavaScript API (60fps Browser & Pico VR viewer)");
+                ui.label("   - Routes API (optional: live transit/walk times in Itineraries)");
+                ui.label("   - Geocoding API (optional: address fallback when Nominatim misses)");
                 ui.label("4. Under APIs & Services -> Credentials -> Create Credentials -> API key.");
                 ui.label("5. Restrict the key to only those two APIs, then paste it above and click Save key (or set the TRAVELCRAFT_GOOGLE_MAPS_KEY environment variable).");
             });

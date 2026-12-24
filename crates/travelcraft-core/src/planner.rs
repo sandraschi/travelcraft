@@ -465,3 +465,155 @@ pub fn plan_geographic_itinerary(
         coverage_note,
     })
 }
+
+/// Transport for optional live door-to-door itinerary leg times (Google Routes API v2).
+/// Responses are kept in memory only (never persisted to SQLite per Google Maps ToS).
+pub trait RoutesTransport: Send + Sync {
+    /// Returns `(distance_km, duration_minutes, mode_label)` for `a -> b`.
+    fn compute_leg(
+        &self,
+        a: &ChronoWaypoint,
+        b: &ChronoWaypoint,
+        prefer_walk: bool,
+        api_key: &str,
+    ) -> Result<Option<(f64, u32, String)>, TravelCraftError>;
+}
+
+/// Live Google Routes API v2 transport (`directions/v2:computeRoutes`).
+pub struct LiveGoogleRoutesTransport {
+    client: reqwest::blocking::Client,
+}
+
+impl LiveGoogleRoutesTransport {
+    pub fn new() -> Result<Self, TravelCraftError> {
+        let client = reqwest::blocking::Client::builder()
+            .user_agent("TravelCraft/0.3 (+https://github.com/sandraschi/travelcraft)")
+            .timeout(std::time::Duration::from_secs(12))
+            .build()
+            .map_err(|e| TravelCraftError::Offline(format!("routes http client: {e}")))?;
+        Ok(Self { client })
+    }
+
+    fn query_mode(
+        &self,
+        a: &ChronoWaypoint,
+        b: &ChronoWaypoint,
+        travel_mode: &str,
+        api_key: &str,
+    ) -> Result<Option<(f64, u32)>, TravelCraftError> {
+        let body = serde_json::json!({
+            "origin": { "location": { "latLng": { "latitude": a.lat, "longitude": a.lon } } },
+            "destination": { "location": { "latLng": { "latitude": b.lat, "longitude": b.lon } } },
+            "travelMode": travel_mode,
+        });
+        let resp = self
+            .client
+            .post("https://routes.googleapis.com/directions/v2:computeRoutes")
+            .header("X-Goog-Api-Key", api_key)
+            .header("X-Goog-FieldMask", "routes.distanceMeters,routes.duration")
+            .json(&body)
+            .send()
+            .map_err(|_| TravelCraftError::Offline("Google Routes API unreachable".into()))?;
+        if !resp.status().is_success() {
+            return Ok(None);
+        }
+        let v: serde_json::Value = resp
+            .json()
+            .map_err(|e| TravelCraftError::Protocol(format!("routes json: {e}")))?;
+        let Some(route) = v
+            .get("routes")
+            .and_then(|r| r.as_array())
+            .and_then(|arr| arr.first())
+        else {
+            return Ok(None);
+        };
+        let dist_m = route
+            .get("distanceMeters")
+            .and_then(|d| d.as_f64())
+            .unwrap_or(0.0);
+        let dur_secs = route
+            .get("duration")
+            .and_then(|s| s.as_str())
+            .and_then(|s| s.trim_end_matches('s').parse::<f64>().ok())
+            .unwrap_or(0.0);
+        if dur_secs <= 0.0 {
+            return Ok(None);
+        }
+        let km = ((dist_m / 1000.0) * 10.0).round() / 10.0;
+        let mins = (dur_secs / 60.0).round().max(1.0) as u32;
+        Ok(Some((km, mins)))
+    }
+}
+
+impl RoutesTransport for LiveGoogleRoutesTransport {
+    fn compute_leg(
+        &self,
+        a: &ChronoWaypoint,
+        b: &ChronoWaypoint,
+        prefer_walk: bool,
+        api_key: &str,
+    ) -> Result<Option<(f64, u32, String)>, TravelCraftError> {
+        if prefer_walk {
+            if let Some((km, mins)) = self.query_mode(a, b, "WALK", api_key)? {
+                return Ok(Some((km, mins, "walk".into())));
+            }
+        }
+        if let Some((km, mins)) = self.query_mode(a, b, "TRANSIT", api_key)? {
+            return Ok(Some((km, mins, "transit".into())));
+        }
+        if let Some((km, mins)) = self.query_mode(a, b, "DRIVE", api_key)? {
+            return Ok(Some((km, mins, "drive".into())));
+        }
+        Ok(None)
+    }
+}
+
+/// Upgrade an itinerary's legs in memory using live Google Routes API (walk / transit / drive).
+pub fn enrich_itinerary_live_times(
+    itin: &StayItinerary,
+    edition: &CountryEdition,
+    api_key: &str,
+    transport: &dyn RoutesTransport,
+) -> Result<(StayItinerary, usize), TravelCraftError> {
+    let all_stops: Vec<&ChronoWaypoint> = edition
+        .curated_routes
+        .iter()
+        .flat_map(|r| r.waypoints.iter())
+        .collect();
+    let mut out = itin.clone();
+    let mut upgraded = 0usize;
+
+    for day in &mut out.days {
+        let mut day_dist = 0.0;
+        let mut day_mins = 0u32;
+        for leg in &mut day.legs {
+            let a = all_stops.iter().find(|w| w.id == leg.from_id).copied();
+            let b = all_stops.iter().find(|w| w.id == leg.to_id).copied();
+            if let (Some(wa), Some(wb)) = (a, b) {
+                let prefer_walk = distance_km(wa, wb) < 2.0;
+                if let Ok(Some((km, mins, mode))) =
+                    transport.compute_leg(wa, wb, prefer_walk, api_key)
+                {
+                    leg.distance_km = km;
+                    leg.duration_minutes = mins;
+                    leg.mode = mode;
+                    leg.source = "google_routes".to_string();
+                    upgraded += 1;
+                }
+            }
+            day_dist += leg.distance_km;
+            day_mins += leg.duration_minutes;
+        }
+        if !day.legs.is_empty() {
+            day.distance_km = (day_dist * 10.0).round() / 10.0;
+            day.note = format!(
+                "In-day travel: ~{:.1} km total (~{} across {} leg{}).",
+                day.distance_km,
+                format_duration_minutes(day_mins),
+                day.legs.len(),
+                if day.legs.len() == 1 { "" } else { "s" }
+            );
+        }
+    }
+    Ok((out, upgraded))
+}
