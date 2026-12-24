@@ -9,6 +9,7 @@ mod nearby_view;
 mod settings_view;
 mod transmigrate_view;
 mod wander_view;
+mod welcome;
 
 use clap::Parser;
 use serde_json::json;
@@ -171,6 +172,7 @@ pub struct TravelCraftApp {
     wander: wander_view::WanderPanel,
     transmigrate: transmigrate_view::TransmigratePanel,
     itinerary_photos: itinerary_view::ItineraryPhotoState,
+    welcome: welcome::WelcomeState,
     connections: connections_view::ConnectionsState,
     publish_job: jobs::Job<Result<PublishReceipt, String>>,
     transit_job: jobs::Job<Result<TransitReport, String>>,
@@ -211,6 +213,7 @@ impl TravelCraftApp {
 
         let connections = connections_view::ConnectionsState::load(&engine);
         let fleet = FleetBases::load(&engine);
+        let welcome = welcome::WelcomeState::load(engine.is_persistent());
 
         Self {
             engine,
@@ -262,6 +265,7 @@ impl TravelCraftApp {
             wander: wander_view::WanderPanel::default(),
             transmigrate: transmigrate_view::TransmigratePanel::default(),
             itinerary_photos: itinerary_view::ItineraryPhotoState::default(),
+            welcome,
             connections,
             publish_job: jobs::Job::default(),
             transit_job: jobs::Job::default(),
@@ -2003,6 +2007,10 @@ impl eframe::App for TravelCraftApp {
                         self.active_dialog = Some(ActiveDialog::LicensesNotices);
                         ui.close();
                     }
+                    if ui.button("Welcome Screen...").clicked() {
+                        self.welcome.open = true;
+                        ui.close();
+                    }
                     if ui.button("About TravelCraft").clicked() {
                         self.active_dialog = Some(ActiveDialog::About);
                         ui.close();
@@ -3573,6 +3581,28 @@ impl eframe::App for TravelCraftApp {
                 }
             }
         });
+
+        let readiness = welcome::WelcomeReadiness::from_engine(&self.engine);
+        if let Some(act) = welcome::draw(&ctx, &mut self.welcome, &readiness) {
+            match act {
+                welcome::WelcomeAction::OpenTransmigrate500 => {
+                    self.active_tab = ActiveViewTab::Transmigrate500;
+                }
+                welcome::WelcomeAction::OpenVirtualTravel => {
+                    self.active_tab = ActiveViewTab::VirtualTravel;
+                }
+                welcome::WelcomeAction::OpenItineraries => {
+                    self.active_tab = ActiveViewTab::Itineraries;
+                }
+                welcome::WelcomeAction::OpenApiKeySetup => {
+                    self.active_tab = ActiveViewTab::LlmSettings;
+                }
+                welcome::WelcomeAction::OpenHelp => {
+                    self.active_dialog = Some(ActiveDialog::HelpCenter(HelpCenterTab::ProjectDocs));
+                }
+                welcome::WelcomeAction::EnterApp => {}
+            }
+        }
     }
 }
 

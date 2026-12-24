@@ -145,6 +145,22 @@ pub fn ui_connections(
             }
             ui.label(&state.google_key_note);
         });
+        egui::CollapsingHeader::new("How to get a Google Maps API key (free monthly tier)")
+            .default_open(!engine.has_google_maps_api_key())
+            .show(ui, |ui| {
+                ui.label("TravelCraft works out of the box without a key (KartaView + Wikimedia Commons). Add a Google Maps key for full Street View, indoor photospheres (e.g. Versailles Hall of Mirrors), and small-town streets (e.g. Hollabrunn Pfarrgasse 4):");
+                ui.label("1. Open Google Cloud Console and create or pick a project:");
+                ui.hyperlink_to(
+                    "https://console.cloud.google.com/google/maps-apis/overview",
+                    "https://console.cloud.google.com/google/maps-apis/overview",
+                );
+                ui.label("2. Enable billing (Google includes a free monthly Maps Platform credit covering ~28,000 Street View Static loads/month; set a $1 budget alert to stay safe).");
+                ui.label("3. Under APIs & Services -> Library, enable BOTH:");
+                ui.label("   - Street View Static API (for native Desktop egui viewport)");
+                ui.label("   - Maps JavaScript API (for 60fps Browser & Pico VR viewer)");
+                ui.label("4. Under APIs & Services -> Credentials -> Create Credentials -> API key.");
+                ui.label("5. Restrict the key to only those two APIs, then paste it above and click Save key (or set the TRAVELCRAFT_GOOGLE_MAPS_KEY environment variable).");
+            });
     });
     saved
 }
