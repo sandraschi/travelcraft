@@ -67,7 +67,7 @@ travelcraft-cli serve 14130
 ### MCP Server (`travelcraft-mcp`, `stdio` JSON-RPC `2026-07-28`)
 - **Read-Only Tools**: `travel_status`, `travel_countries`, `travel_inspect`, `travel_knowledge_tree`, `travel_plan_route`, `travel_itinerary`, `travel_identify_sight`, `travel_sight_chat`, `travel_journal_list`, `travel_geocode`, `travel_nearby` (online opt-in), `travel_transit` (localhost opt-in), `travelcraft_skill_read`.
 - **Mutating Tools**: `travel_journal_add`, `travel_sightlens_capture`.
-- **Tools with both kinds of operation**: `travel_cartridge` (offline guides), `travel_trip` and `travel_notebook` (trips and notes), `travel_lens` (photo identification with a local vision model), `travel_translate` (phrasebook and local translation).
+- **Tools with both kinds of operation**: `travel_cartridge` (offline guides), `travel_trip` and `travel_notebook` (trips and notes), `travel_lens` (photo identification with a local vision model), `travel_translate` (phrasebook and local translation), `travel_wander` (Virtual Travel presets, arbitrary address jump, starring, ranking, notes).
 - **MCP Resources**: `resources/list` and `resources/read` serve `skill://travelcraft-advisor/SKILL.md` and `skill://travelcraft-workflow/SKILL.md`.
 
 ---
