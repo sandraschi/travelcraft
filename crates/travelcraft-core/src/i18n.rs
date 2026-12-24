@@ -48,6 +48,18 @@ impl AppLocale {
         }
     }
 
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "de" => AppLocale::De,
+            "fr" => AppLocale::Fr,
+            "es" => AppLocale::Es,
+            "ja" => AppLocale::Ja,
+            "ko" => AppLocale::Ko,
+            "zh" => AppLocale::Zh,
+            _ => AppLocale::En,
+        }
+    }
+
     pub fn display_name(&self) -> &'static str {
         match self {
             AppLocale::En => "English (US/UK)",
@@ -76,6 +88,10 @@ impl AppLocale {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum I18nKey {
     // Navigation Tabs
+    TabCityMap,
+    TabKanban,
+    TabCartridges,
+    TabNotebook,
     TabChronoMap,
     TabWaypointDetail,
     TabSensoryAtmosphere,
@@ -85,6 +101,29 @@ pub enum I18nKey {
     TabSightChat,
     TabJournal,
     TabTransit,
+    TabNearby,
+    TabVirtualTravel,
+    TabTransmigrate500,
+    TabSettings,
+
+    // Top Menu Bar
+    MenuFile,
+    MenuEdit,
+    MenuView,
+    MenuInsert,
+    MenuModify,
+    MenuCommands,
+    MenuWindow,
+    MenuHelp,
+
+    // View Toggles & Sidebar Sections
+    ViewShowSidebar,
+    ViewShowTabBar,
+    ViewSkin,
+    SidebarEdition,
+    SidebarExplore,
+    SidebarWaypoints,
+    SidebarKnowledge,
 
     // Country Editions
     EditionJapan,
@@ -230,8 +269,195 @@ pub fn t(key: I18nKey, locale: AppLocale) -> &'static str {
         (I18nKey::StatusReady, AppLocale::Fr) => "Chrono-Cartographie prête",
         (I18nKey::StatusReady, AppLocale::Es) => "Crono-Cartografía lista",
         (I18nKey::StatusReady, AppLocale::Ja) => "ベデカー2030 歴史地図 準備完了",
-        (I18nKey::StatusReady, AppLocale::Ko) => "베데커 2030 연대기 지도 준비완료",
-        (I18nKey::StatusReady, AppLocale::Zh) => "贝德克2030时空地图系统就绪",
+        (I18nKey::StatusReady, AppLocale::Ko) => "연대기 지도 준비완료",
+        (I18nKey::StatusReady, AppLocale::Zh) => "时空地图系统就绪",
+
+        // Additional Navigation Tabs
+        (I18nKey::TabCityMap, AppLocale::En) => "Street Map",
+        (I18nKey::TabCityMap, AppLocale::De) => "Stadtplan",
+        (I18nKey::TabCityMap, AppLocale::Fr) => "Plan de ville",
+        (I18nKey::TabCityMap, AppLocale::Es) => "Mapa urbano",
+        (I18nKey::TabCityMap, AppLocale::Ja) => "市街地図",
+        (I18nKey::TabCityMap, AppLocale::Ko) => "시가지 지도",
+        (I18nKey::TabCityMap, AppLocale::Zh) => "城市街道图",
+
+        (I18nKey::TabKanban, AppLocale::En) => "Trip Board",
+        (I18nKey::TabKanban, AppLocale::De) => "Reise-Board",
+        (I18nKey::TabKanban, AppLocale::Fr) => "Tableau voyage",
+        (I18nKey::TabKanban, AppLocale::Es) => "Tablero viaje",
+        (I18nKey::TabKanban, AppLocale::Ja) => "旅ボード",
+        (I18nKey::TabKanban, AppLocale::Ko) => "여행 보드",
+        (I18nKey::TabKanban, AppLocale::Zh) => "行程看板",
+
+        (I18nKey::TabCartridges, AppLocale::En) => "Cartridges",
+        (I18nKey::TabCartridges, AppLocale::De) => "Reisepakete",
+        (I18nKey::TabCartridges, AppLocale::Fr) => "Guides",
+        (I18nKey::TabCartridges, AppLocale::Es) => "Guías",
+        (I18nKey::TabCartridges, AppLocale::Ja) => "ガイドパック",
+        (I18nKey::TabCartridges, AppLocale::Ko) => "가이드 팩",
+        (I18nKey::TabCartridges, AppLocale::Zh) => "离线指南包",
+
+        (I18nKey::TabNotebook, AppLocale::En) => "Notebook",
+        (I18nKey::TabNotebook, AppLocale::De) => "Notizbuch",
+        (I18nKey::TabNotebook, AppLocale::Fr) => "Carnet",
+        (I18nKey::TabNotebook, AppLocale::Es) => "Cuaderno",
+        (I18nKey::TabNotebook, AppLocale::Ja) => "ノート",
+        (I18nKey::TabNotebook, AppLocale::Ko) => "노트북",
+        (I18nKey::TabNotebook, AppLocale::Zh) => "旅行笔记",
+
+        (I18nKey::TabNearby, AppLocale::En) => "Nearby",
+        (I18nKey::TabNearby, AppLocale::De) => "In der Nähe",
+        (I18nKey::TabNearby, AppLocale::Fr) => "À proximité",
+        (I18nKey::TabNearby, AppLocale::Es) => "Cerca",
+        (I18nKey::TabNearby, AppLocale::Ja) => "周辺スポット",
+        (I18nKey::TabNearby, AppLocale::Ko) => "주변 장소",
+        (I18nKey::TabNearby, AppLocale::Zh) => "附近地点",
+
+        (I18nKey::TabVirtualTravel, AppLocale::En) => "Virtual Travel",
+        (I18nKey::TabVirtualTravel, AppLocale::De) => "Virtuelle Reise",
+        (I18nKey::TabVirtualTravel, AppLocale::Fr) => "Voyage virtuel",
+        (I18nKey::TabVirtualTravel, AppLocale::Es) => "Viaje virtual",
+        (I18nKey::TabVirtualTravel, AppLocale::Ja) => "バーチャル旅行",
+        (I18nKey::TabVirtualTravel, AppLocale::Ko) => "가상 여행",
+        (I18nKey::TabVirtualTravel, AppLocale::Zh) => "虚拟旅行",
+
+        (I18nKey::TabTransmigrate500, AppLocale::En) => "500 Places",
+        (I18nKey::TabTransmigrate500, AppLocale::De) => "500 Orte",
+        (I18nKey::TabTransmigrate500, AppLocale::Fr) => "500 Lieux",
+        (I18nKey::TabTransmigrate500, AppLocale::Es) => "500 Lugares",
+        (I18nKey::TabTransmigrate500, AppLocale::Ja) => "世界の500選",
+        (I18nKey::TabTransmigrate500, AppLocale::Ko) => "세계 500대 명소",
+        (I18nKey::TabTransmigrate500, AppLocale::Zh) => "500大必去之地",
+
+        (I18nKey::TabSettings, AppLocale::En) => "LLM & Settings",
+        (I18nKey::TabSettings, AppLocale::De) => "LLM & Einstellungen",
+        (I18nKey::TabSettings, AppLocale::Fr) => "LLM & Paramètres",
+        (I18nKey::TabSettings, AppLocale::Es) => "LLM y Ajustes",
+        (I18nKey::TabSettings, AppLocale::Ja) => "LLMと設定",
+        (I18nKey::TabSettings, AppLocale::Ko) => "LLM 및 설정",
+        (I18nKey::TabSettings, AppLocale::Zh) => "LLM与设置",
+
+        // Menus
+        (I18nKey::MenuFile, AppLocale::En) => "File",
+        (I18nKey::MenuFile, AppLocale::De) => "Datei",
+        (I18nKey::MenuFile, AppLocale::Fr) => "Fichier",
+        (I18nKey::MenuFile, AppLocale::Es) => "Archivo",
+        (I18nKey::MenuFile, AppLocale::Ja) => "ファイル",
+        (I18nKey::MenuFile, AppLocale::Ko) => "파일",
+        (I18nKey::MenuFile, AppLocale::Zh) => "文件",
+
+        (I18nKey::MenuEdit, AppLocale::En) => "Edit",
+        (I18nKey::MenuEdit, AppLocale::De) => "Bearbeiten",
+        (I18nKey::MenuEdit, AppLocale::Fr) => "Édition",
+        (I18nKey::MenuEdit, AppLocale::Es) => "Editar",
+        (I18nKey::MenuEdit, AppLocale::Ja) => "編集",
+        (I18nKey::MenuEdit, AppLocale::Ko) => "편집",
+        (I18nKey::MenuEdit, AppLocale::Zh) => "编辑",
+
+        (I18nKey::MenuView, AppLocale::En) => "View",
+        (I18nKey::MenuView, AppLocale::De) => "Ansicht",
+        (I18nKey::MenuView, AppLocale::Fr) => "Affichage",
+        (I18nKey::MenuView, AppLocale::Es) => "Ver",
+        (I18nKey::MenuView, AppLocale::Ja) => "表示",
+        (I18nKey::MenuView, AppLocale::Ko) => "보기",
+        (I18nKey::MenuView, AppLocale::Zh) => "视图",
+
+        (I18nKey::MenuInsert, AppLocale::En) => "Insert",
+        (I18nKey::MenuInsert, AppLocale::De) => "Einfügen",
+        (I18nKey::MenuInsert, AppLocale::Fr) => "Insérer",
+        (I18nKey::MenuInsert, AppLocale::Es) => "Insertar",
+        (I18nKey::MenuInsert, AppLocale::Ja) => "挿入",
+        (I18nKey::MenuInsert, AppLocale::Ko) => "삽입",
+        (I18nKey::MenuInsert, AppLocale::Zh) => "插入",
+
+        (I18nKey::MenuModify, AppLocale::En) => "Modify",
+        (I18nKey::MenuModify, AppLocale::De) => "Anpassen",
+        (I18nKey::MenuModify, AppLocale::Fr) => "Modifier",
+        (I18nKey::MenuModify, AppLocale::Es) => "Modificar",
+        (I18nKey::MenuModify, AppLocale::Ja) => "変更",
+        (I18nKey::MenuModify, AppLocale::Ko) => "수정",
+        (I18nKey::MenuModify, AppLocale::Zh) => "修改",
+
+        (I18nKey::MenuCommands, AppLocale::En) => "Commands",
+        (I18nKey::MenuCommands, AppLocale::De) => "Befehle",
+        (I18nKey::MenuCommands, AppLocale::Fr) => "Commandes",
+        (I18nKey::MenuCommands, AppLocale::Es) => "Comandos",
+        (I18nKey::MenuCommands, AppLocale::Ja) => "コマンド",
+        (I18nKey::MenuCommands, AppLocale::Ko) => "명령",
+        (I18nKey::MenuCommands, AppLocale::Zh) => "命令",
+
+        (I18nKey::MenuWindow, AppLocale::En) => "Window",
+        (I18nKey::MenuWindow, AppLocale::De) => "Fenster",
+        (I18nKey::MenuWindow, AppLocale::Fr) => "Fenêtre",
+        (I18nKey::MenuWindow, AppLocale::Es) => "Ventana",
+        (I18nKey::MenuWindow, AppLocale::Ja) => "ウィンドウ",
+        (I18nKey::MenuWindow, AppLocale::Ko) => "창",
+        (I18nKey::MenuWindow, AppLocale::Zh) => "窗口",
+
+        (I18nKey::MenuHelp, AppLocale::En) => "Help",
+        (I18nKey::MenuHelp, AppLocale::De) => "Hilfe",
+        (I18nKey::MenuHelp, AppLocale::Fr) => "Aide",
+        (I18nKey::MenuHelp, AppLocale::Es) => "Ayuda",
+        (I18nKey::MenuHelp, AppLocale::Ja) => "ヘルプ",
+        (I18nKey::MenuHelp, AppLocale::Ko) => "도움말",
+        (I18nKey::MenuHelp, AppLocale::Zh) => "帮助",
+
+        // View Toggles & Sidebar Sections
+        (I18nKey::ViewShowSidebar, AppLocale::En) => "Show Sidebar (Ctrl+Shift+B)",
+        (I18nKey::ViewShowSidebar, AppLocale::De) => "Seitenleiste anzeigen (Ctrl+Shift+B)",
+        (I18nKey::ViewShowSidebar, AppLocale::Fr) => "Afficher la barre latérale (Ctrl+Shift+B)",
+        (I18nKey::ViewShowSidebar, AppLocale::Es) => "Mostrar barra lateral (Ctrl+Shift+B)",
+        (I18nKey::ViewShowSidebar, AppLocale::Ja) => "サイドバーを表示 (Ctrl+Shift+B)",
+        (I18nKey::ViewShowSidebar, AppLocale::Ko) => "사이드바 표시 (Ctrl+Shift+B)",
+        (I18nKey::ViewShowSidebar, AppLocale::Zh) => "显示侧边栏 (Ctrl+Shift+B)",
+
+        (I18nKey::ViewShowTabBar, AppLocale::En) => "Show Top Tab Bar (Ctrl+B)",
+        (I18nKey::ViewShowTabBar, AppLocale::De) => "Obere Tab-Leiste anzeigen (Ctrl+B)",
+        (I18nKey::ViewShowTabBar, AppLocale::Fr) => "Afficher la barre d'onglets (Ctrl+B)",
+        (I18nKey::ViewShowTabBar, AppLocale::Es) => "Mostrar barra de pestañas (Ctrl+B)",
+        (I18nKey::ViewShowTabBar, AppLocale::Ja) => "上部タブバーを表示 (Ctrl+B)",
+        (I18nKey::ViewShowTabBar, AppLocale::Ko) => "상단 탭 바 표시 (Ctrl+B)",
+        (I18nKey::ViewShowTabBar, AppLocale::Zh) => "显示顶部标签栏 (Ctrl+B)",
+
+        (I18nKey::ViewSkin, AppLocale::En) => "Skin / Theme",
+        (I18nKey::ViewSkin, AppLocale::De) => "Design / Theme",
+        (I18nKey::ViewSkin, AppLocale::Fr) => "Thème / Apparence",
+        (I18nKey::ViewSkin, AppLocale::Es) => "Tema / Estilo",
+        (I18nKey::ViewSkin, AppLocale::Ja) => "スキン / テーマ",
+        (I18nKey::ViewSkin, AppLocale::Ko) => "스킨 / 테마",
+        (I18nKey::ViewSkin, AppLocale::Zh) => "皮肤 / 主题",
+
+        (I18nKey::SidebarEdition, AppLocale::En) => "Country Edition",
+        (I18nKey::SidebarEdition, AppLocale::De) => "Länder-Edition",
+        (I18nKey::SidebarEdition, AppLocale::Fr) => "Édition Pays",
+        (I18nKey::SidebarEdition, AppLocale::Es) => "Edición de País",
+        (I18nKey::SidebarEdition, AppLocale::Ja) => "国別エディション",
+        (I18nKey::SidebarEdition, AppLocale::Ko) => "국가 에디션",
+        (I18nKey::SidebarEdition, AppLocale::Zh) => "国家版本",
+
+        (I18nKey::SidebarExplore, AppLocale::En) => "Virtual Travel & 500 Places",
+        (I18nKey::SidebarExplore, AppLocale::De) => "Virtuelle Reise & 500 Orte",
+        (I18nKey::SidebarExplore, AppLocale::Fr) => "Voyage virtuel & 500 Lieux",
+        (I18nKey::SidebarExplore, AppLocale::Es) => "Viaje virtual y 500 Lugares",
+        (I18nKey::SidebarExplore, AppLocale::Ja) => "バーチャル旅行と500選",
+        (I18nKey::SidebarExplore, AppLocale::Ko) => "가상 여행 및 500대 명소",
+        (I18nKey::SidebarExplore, AppLocale::Zh) => "虚拟旅行与500大必去之地",
+
+        (I18nKey::SidebarWaypoints, AppLocale::En) => "Chrono-Waypoints & Path",
+        (I18nKey::SidebarWaypoints, AppLocale::De) => "Chrono-Wegpunkte & Route",
+        (I18nKey::SidebarWaypoints, AppLocale::Fr) => "Étapes chronologiques",
+        (I18nKey::SidebarWaypoints, AppLocale::Es) => "Puntos cronológicos",
+        (I18nKey::SidebarWaypoints, AppLocale::Ja) => "歴史ウェイポイント",
+        (I18nKey::SidebarWaypoints, AppLocale::Ko) => "연대기 경유지",
+        (I18nKey::SidebarWaypoints, AppLocale::Zh) => "历史纪元地标",
+
+        (I18nKey::SidebarKnowledge, AppLocale::En) => "Knowledge Tree & Local Intel",
+        (I18nKey::SidebarKnowledge, AppLocale::De) => "Wissensbaum & Lokale Tipps",
+        (I18nKey::SidebarKnowledge, AppLocale::Fr) => "Arbre de connaissances",
+        (I18nKey::SidebarKnowledge, AppLocale::Es) => "Árbol de conocimiento",
+        (I18nKey::SidebarKnowledge, AppLocale::Ja) => "ナレッジツリー",
+        (I18nKey::SidebarKnowledge, AppLocale::Ko) => "지식 트리 및 현지 정보",
+        (I18nKey::SidebarKnowledge, AppLocale::Zh) => "知识树与本地攻略",
     }
 }
 

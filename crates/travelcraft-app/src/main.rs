@@ -8,6 +8,7 @@ mod jobs;
 mod kanban_view;
 mod nearby_view;
 mod settings_view;
+mod skins;
 mod transmigrate_view;
 mod wander_view;
 mod waypoint_view;
@@ -102,15 +103,11 @@ enum ActiveViewTab {
 // Ultra-contrast ink/paper palette (pure black ink + paper white).
 // All body text is pure white on near-black; secondary text >= 200 luminance;
 // interactive strokes 2-3px; selection is gold-on-black.
-const INK_BG: egui::Color32 = egui::Color32::from_rgb(5, 8, 16);
-const CARD_BG: egui::Color32 = egui::Color32::from_rgb(14, 20, 34);
-const INPUT_BG: egui::Color32 = egui::Color32::from_rgb(0, 0, 0);
 const GOLD: egui::Color32 = egui::Color32::from_rgb(255, 205, 105);
 const PAPER: egui::Color32 = egui::Color32::from_rgb(255, 255, 255);
 const MIST: egui::Color32 = egui::Color32::from_rgb(208, 228, 252);
 const TEAL: egui::Color32 = egui::Color32::from_rgb(130, 245, 210);
 const ROSE: egui::Color32 = egui::Color32::from_rgb(255, 135, 135);
-const LINE_BRIGHT: egui::Color32 = egui::Color32::from_rgb(90, 130, 185);
 
 pub struct TravelCraftApp {
     engine: TravelCraftEngine,
@@ -157,8 +154,11 @@ pub struct TravelCraftApp {
     transit_stop_id: String,
     transit_report: String,
 
-    // Standard Desktop UI Controls & Modals
+    // Standard Desktop UI Controls, Skins & Layout Switches
     is_dark_theme: bool,
+    skin: skins::Skin,
+    show_sidebar: bool,
+    show_tab_bar: bool,
     active_dialog: Option<ActiveDialog>,
     command_palette_query: String,
     region_pack_json_input: String,
@@ -214,6 +214,32 @@ impl TravelCraftApp {
         let connections = connections_view::ConnectionsState::load(&engine);
         let fleet = FleetBases::load(&engine);
         let welcome = welcome::WelcomeState::load(engine.is_persistent());
+        let skin = engine
+            .setting_get("skin")
+            .ok()
+            .flatten()
+            .map(|s| skins::Skin::parse(&s))
+            .unwrap_or(if dark {
+                skins::Skin::Obsidian
+            } else {
+                skins::Skin::Daylight
+            });
+        let show_sidebar = engine
+            .setting_get("show_sidebar")
+            .ok()
+            .flatten()
+            .is_none_or(|v| v != "false");
+        let show_tab_bar = engine
+            .setting_get("show_tab_bar")
+            .ok()
+            .flatten()
+            .is_none_or(|v| v != "false");
+        let locale = engine
+            .setting_get("locale")
+            .ok()
+            .flatten()
+            .map(|s| travelcraft_core::i18n::AppLocale::parse(&s))
+            .unwrap_or_default();
 
         Self {
             engine,
@@ -225,7 +251,7 @@ impl TravelCraftApp {
             status_msg,
             optimized_route: initial_plan,
             chrono_canvas: chrono_map::ChronoMapCanvas::default(),
-            locale: travelcraft_core::i18n::AppLocale::default(),
+            locale,
             stay_days: 3,
             itinerary,
             sight_photo_uri: String::new(),
@@ -249,7 +275,10 @@ impl TravelCraftApp {
             transit_stop_id: String::new(),
             transit_report: String::new(),
 
-            is_dark_theme: dark,
+            is_dark_theme: skin.is_dark(),
+            skin,
+            show_sidebar,
+            show_tab_bar,
             active_dialog: None,
             command_palette_query: String::new(),
             region_pack_json_input: String::new(),
@@ -296,10 +325,20 @@ impl TravelCraftApp {
         }
     }
 
+    fn set_skin(&mut self, skin: skins::Skin) {
+        self.skin = skin;
+        self.is_dark_theme = skin.is_dark();
+        self.save_setting("skin", skin.id());
+        self.save_setting("theme", if self.is_dark_theme { "dark" } else { "light" });
+    }
+
     fn toggle_theme(&mut self) {
-        self.is_dark_theme = !self.is_dark_theme;
-        let v = if self.is_dark_theme { "dark" } else { "light" };
-        self.save_setting("theme", v);
+        let next = if self.skin.is_dark() {
+            skins::Skin::Daylight
+        } else {
+            skins::Skin::Obsidian
+        };
+        self.set_skin(next);
     }
     fn current_country(&self) -> Option<CountryEdition> {
         self.engine.get_country(&self.selected_country_code).ok()
@@ -1578,7 +1617,13 @@ fn big_heading(ui: &mut egui::Ui, text: &str) {
 }
 
 fn section_heading(ui: &mut egui::Ui, text: &str) {
-    ui.label(egui::RichText::new(text).size(19.0).strong().color(GOLD));
+    let pal = skins::palette_from_ui(ui);
+    ui.label(
+        egui::RichText::new(text)
+            .size(19.0)
+            .strong()
+            .color(pal.accent),
+    );
 }
 
 fn body_text(ui: &mut egui::Ui, text: &str) {
@@ -1625,54 +1670,19 @@ impl eframe::App for TravelCraftApp {
             self.chat_dock.maximized = false;
             self.active_tab = ActiveViewTab::LlmSettings;
         }
-        if self.is_dark_theme {
-            let mut v = egui::Visuals::dark();
-            v.override_text_color = Some(egui::Color32::WHITE);
-            v.panel_fill = INK_BG;
-            v.window_fill = CARD_BG;
-            v.extreme_bg_color = INPUT_BG;
-            v.code_bg_color = INPUT_BG;
-            // Selection: gold-on-black, always readable.
-            v.selection.bg_fill = GOLD;
-            v.selection.stroke = egui::Stroke::new(2.0, egui::Color32::BLACK);
-            v.hyperlink_color = GOLD;
-            v.window_stroke = egui::Stroke::new(2.0, LINE_BRIGHT);
-            v.widgets.noninteractive.fg_stroke = egui::Stroke::new(2.0, PAPER);
-            v.widgets.inactive.fg_stroke = egui::Stroke::new(2.0, PAPER);
-            v.widgets.inactive.bg_stroke = egui::Stroke::new(2.0, LINE_BRIGHT);
-            v.widgets.hovered.fg_stroke = egui::Stroke::new(2.0, egui::Color32::BLACK);
-            v.widgets.hovered.bg_fill = GOLD;
-            v.widgets.active.fg_stroke = egui::Stroke::new(2.0, egui::Color32::BLACK);
-            v.widgets.active.bg_fill = TEAL;
-            // Focus outline for keyboard users.
-            v.widgets.open.fg_stroke = egui::Stroke::new(3.0, GOLD);
-            ui.ctx().set_visuals(v);
-        } else {
-            let mut v = egui::Visuals::light();
-            v.override_text_color = Some(egui::Color32::BLACK);
-            v.weak_text_color = Some(egui::Color32::BLACK);
-            v.panel_fill = egui::Color32::WHITE;
-            v.window_fill = egui::Color32::WHITE;
-            v.extreme_bg_color = egui::Color32::WHITE;
-            v.faint_bg_color = egui::Color32::WHITE;
-            v.selection.bg_fill = egui::Color32::from_rgb(10, 25, 60);
-            v.selection.stroke = egui::Stroke::new(2.0, egui::Color32::WHITE);
-            v.hyperlink_color = egui::Color32::from_rgb(140, 80, 0);
-            v.window_stroke = egui::Stroke::new(2.0, egui::Color32::from_rgb(10, 25, 60));
-            v.widgets.noninteractive.fg_stroke = egui::Stroke::new(2.0, egui::Color32::BLACK);
-            v.widgets.inactive.fg_stroke = egui::Stroke::new(2.0, egui::Color32::BLACK);
-            v.widgets.inactive.bg_stroke =
-                egui::Stroke::new(2.0, egui::Color32::from_rgb(10, 25, 60));
-            v.widgets.hovered.bg_fill = GOLD;
-            v.widgets.hovered.fg_stroke = egui::Stroke::new(2.0, egui::Color32::BLACK);
-            v.widgets.active.bg_fill = TEAL;
-            v.widgets.active.fg_stroke = egui::Stroke::new(2.0, egui::Color32::BLACK);
-            v.widgets.open.fg_stroke = egui::Stroke::new(3.0, egui::Color32::from_rgb(10, 25, 60));
-            ui.ctx().set_visuals(v);
-        }
+        self.skin.apply(ui.ctx());
 
         // Global Keyboard Shortcuts
+        let mut toggle_tab_bar_key = false;
+        let mut toggle_sidebar_key = false;
         ui.input(|i| {
+            if i.modifiers.command && i.key_pressed(egui::Key::B) {
+                if i.modifiers.shift {
+                    toggle_sidebar_key = true;
+                } else {
+                    toggle_tab_bar_key = true;
+                }
+            }
             if (i.modifiers.command && i.key_pressed(egui::Key::P) && i.modifiers.shift)
                 || (i.modifiers.command && i.key_pressed(egui::Key::K))
             {
@@ -1711,285 +1721,360 @@ impl eframe::App for TravelCraftApp {
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
             }
         });
+        if toggle_tab_bar_key {
+            self.show_tab_bar = !self.show_tab_bar;
+            self.save_setting(
+                "show_tab_bar",
+                if self.show_tab_bar { "true" } else { "false" },
+            );
+        }
+        if toggle_sidebar_key {
+            self.show_sidebar = !self.show_sidebar;
+            self.save_setting(
+                "show_sidebar",
+                if self.show_sidebar { "true" } else { "false" },
+            );
+        }
 
         // 1. STANDARD STORYTOLD CRAFT 8-MENU BAR
         egui::Panel::top("desktop_menu_bar").show(ui, |ui| {
+            let loc = self.locale;
             egui::MenuBar::new().ui(ui, |ui| {
                 // Menu 1: File
-                ui.menu_button("File", |ui| {
-                    if ui.button("New Itinerary (Ctrl+N)").clicked() {
-                        self.stay_days = 3;
-                        self.refresh_itinerary();
-                        self.status_msg = "Created new 3-day itinerary".to_string();
-                        ui.close();
-                    }
-                    if ui.button("Open Journal (Ctrl+O)").clicked() {
-                        self.active_tab = ActiveViewTab::Journal;
-                        self.status_msg = "Opened Travel Journal".to_string();
-                        ui.close();
-                    }
-                    ui.menu_button("Go to ▸", |ui| {
-                        if ui.button("Vienna Stephansdom").clicked() {
-                            self.selected_country_code = "AT".into();
-                            self.selected_waypoint_id = Some("at_stephansdom".into());
-                            self.focus_selected();
+                ui.menu_button(
+                    travelcraft_core::i18n::t(travelcraft_core::i18n::I18nKey::MenuFile, loc),
+                    |ui| {
+                        if ui.button("New Itinerary (Ctrl+N)").clicked() {
+                            self.stay_days = 3;
+                            self.refresh_itinerary();
+                            self.status_msg = "Created new 3-day itinerary".to_string();
                             ui.close();
                         }
-                        if ui.button("Tokyo Nihonbashi").clicked() {
-                            self.selected_country_code = "JP".into();
-                            self.selected_waypoint_id = Some("jp_nihonbashi".into());
-                            self.focus_selected();
+                        if ui.button("Open Journal (Ctrl+O)").clicked() {
+                            self.active_tab = ActiveViewTab::Journal;
+                            self.status_msg = "Opened Travel Journal".to_string();
                             ui.close();
                         }
-                        if ui.button("Kyoto Fushimi Inari").clicked() {
-                            self.selected_country_code = "JP".into();
-                            self.selected_waypoint_id = Some("jp_fushimi".into());
-                            self.focus_selected();
+                        ui.menu_button("Go to ▸", |ui| {
+                            if ui.button("Vienna Stephansdom").clicked() {
+                                self.selected_country_code = "AT".into();
+                                self.selected_waypoint_id = Some("at_stephansdom".into());
+                                self.focus_selected();
+                                ui.close();
+                            }
+                            if ui.button("Tokyo Nihonbashi").clicked() {
+                                self.selected_country_code = "JP".into();
+                                self.selected_waypoint_id = Some("jp_nihonbashi".into());
+                                self.focus_selected();
+                                ui.close();
+                            }
+                            if ui.button("Kyoto Fushimi Inari").clicked() {
+                                self.selected_country_code = "JP".into();
+                                self.selected_waypoint_id = Some("jp_fushimi".into());
+                                self.focus_selected();
+                                ui.close();
+                            }
+                        });
+                        if ui.button("Save Journal (Ctrl+S)").clicked() {
+                            self.save_journal_entry();
                             ui.close();
                         }
-                    });
-                    if ui.button("Save Journal (Ctrl+S)").clicked() {
-                        self.save_journal_entry();
-                        ui.close();
-                    }
-                    ui.separator();
-                    if ui.button("Export Dossier / HTML (Ctrl+E)").clicked() {
-                        self.export_dossier_html();
-                        ui.close();
-                    }
-                    ui.separator();
-                    if ui.button("Close (Ctrl+W)").clicked() {
-                        self.active_dialog = None;
-                        ui.close();
-                    }
-                    if ui.button("Quit (Ctrl+Q)").clicked() {
-                        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
-                    }
-                });
+                        ui.separator();
+                        if ui.button("Export Dossier / HTML (Ctrl+E)").clicked() {
+                            self.export_dossier_html();
+                            ui.close();
+                        }
+                        ui.separator();
+                        if ui.button("Close (Ctrl+W)").clicked() {
+                            self.active_dialog = None;
+                            ui.close();
+                        }
+                        if ui.button("Quit (Ctrl+Q)").clicked() {
+                            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+                        }
+                    },
+                );
 
                 // Menu 2: Edit
-                ui.menu_button("Edit", |ui| {
-                    if ui.button("Preferences... (Ctrl+,)").clicked() {
-                        self.active_dialog = Some(ActiveDialog::Preferences);
-                        ui.close();
-                    }
-                });
+                ui.menu_button(
+                    travelcraft_core::i18n::t(travelcraft_core::i18n::I18nKey::MenuEdit, loc),
+                    |ui| {
+                        if ui.button("Preferences... (Ctrl+,)").clicked() {
+                            self.active_dialog = Some(ActiveDialog::Preferences);
+                            ui.close();
+                        }
+                    },
+                );
 
                 // Menu 3: View
-                ui.menu_button("View", |ui| {
-                    if ui.button("Vienna / Tokyo maps").clicked() {
-                        self.active_tab = ActiveViewTab::CityMap;
-                        ui.close();
-                    }
-                    if ui.button("Trip kanban").clicked() {
-                        self.active_tab = ActiveViewTab::Kanban;
-                        ui.close();
-                    }
-                    if ui.button("Chrono-Waypoint Timeline").clicked() {
-                        self.active_tab = ActiveViewTab::WaypointDetail;
-                        ui.close();
-                    }
-                    if ui.button("SightLens Inspector").clicked() {
-                        self.active_tab = ActiveViewTab::SightLens;
-                        ui.close();
-                    }
-                    if ui.button("Travel Journal").clicked() {
-                        self.active_tab = ActiveViewTab::Journal;
-                        ui.close();
-                    }
-                    if ui.button("Sight Chat").clicked() {
-                        self.active_tab = ActiveViewTab::SightChat;
-                        ui.close();
-                    }
-                    if ui.button("Sensory Atmosphere").clicked() {
-                        self.active_tab = ActiveViewTab::SensoryAtmosphere;
-                        ui.close();
-                    }
-                    if ui.button("Route Planner").clicked() {
-                        self.active_tab = ActiveViewTab::RoutePlanner;
-                        ui.close();
-                    }
-                    if ui.button("Stay Itineraries").clicked() {
-                        self.active_tab = ActiveViewTab::Itineraries;
-                        ui.close();
-                    }
-                    if ui.button("Fleet Transit").clicked() {
-                        self.active_tab = ActiveViewTab::Transit;
-                        ui.close();
-                    }
-                    ui.separator();
-                    if ui.button("Focus Selected Waypoint (Ctrl+F)").clicked() {
-                        self.focus_selected();
-                        ui.close();
-                    }
-                    if ui.button("Center & Reset Map Viewport").clicked() {
-                        self.reset_active_map();
-                        ui.close();
-                    }
-                    ui.separator();
-                    if ui.button("Country sketch (chrono map)").clicked() {
-                        self.active_tab = ActiveViewTab::ChronoMap;
-                        ui.close();
-                    }
-                    ui.separator();
-                    ui.menu_button("Theme ▸", |ui| {
-                        if ui.button("Dark High Contrast").clicked() {
-                            if !self.is_dark_theme {
-                                self.toggle_theme();
-                            }
+                ui.menu_button(
+                    travelcraft_core::i18n::t(travelcraft_core::i18n::I18nKey::MenuView, loc),
+                    |ui| {
+                        let sb_lbl = travelcraft_core::i18n::t(
+                            travelcraft_core::i18n::I18nKey::ViewShowSidebar,
+                            loc,
+                        );
+                        if ui.checkbox(&mut self.show_sidebar, sb_lbl).changed() {
+                            self.save_setting(
+                                "show_sidebar",
+                                if self.show_sidebar { "true" } else { "false" },
+                            );
+                        }
+                        let tb_lbl = travelcraft_core::i18n::t(
+                            travelcraft_core::i18n::I18nKey::ViewShowTabBar,
+                            loc,
+                        );
+                        if ui.checkbox(&mut self.show_tab_bar, tb_lbl).changed() {
+                            self.save_setting(
+                                "show_tab_bar",
+                                if self.show_tab_bar { "true" } else { "false" },
+                            );
+                        }
+                        ui.separator();
+                        if ui.button("Virtual Travel (Wander)").clicked() {
+                            self.active_tab = ActiveViewTab::VirtualTravel;
                             ui.close();
                         }
-                        if ui.button("Light High Contrast").clicked() {
-                            if self.is_dark_theme {
-                                self.toggle_theme();
-                            }
+                        if ui.button("500 Places Before You Transmigrate").clicked() {
+                            self.active_tab = ActiveViewTab::Transmigrate500;
                             ui.close();
                         }
-                    });
-                });
+                        ui.separator();
+                        if ui.button("Vienna / Tokyo maps").clicked() {
+                            self.active_tab = ActiveViewTab::CityMap;
+                            ui.close();
+                        }
+                        if ui.button("Trip kanban").clicked() {
+                            self.active_tab = ActiveViewTab::Kanban;
+                            ui.close();
+                        }
+                        if ui.button("Chrono-Waypoint Timeline").clicked() {
+                            self.active_tab = ActiveViewTab::WaypointDetail;
+                            ui.close();
+                        }
+                        if ui.button("SightLens Inspector").clicked() {
+                            self.active_tab = ActiveViewTab::SightLens;
+                            ui.close();
+                        }
+                        if ui.button("Travel Journal").clicked() {
+                            self.active_tab = ActiveViewTab::Journal;
+                            ui.close();
+                        }
+                        if ui.button("Sight Chat").clicked() {
+                            self.active_tab = ActiveViewTab::SightChat;
+                            ui.close();
+                        }
+                        if ui.button("Sensory Atmosphere").clicked() {
+                            self.active_tab = ActiveViewTab::SensoryAtmosphere;
+                            ui.close();
+                        }
+                        if ui.button("Route Planner").clicked() {
+                            self.active_tab = ActiveViewTab::RoutePlanner;
+                            ui.close();
+                        }
+                        if ui.button("Stay Itineraries").clicked() {
+                            self.active_tab = ActiveViewTab::Itineraries;
+                            ui.close();
+                        }
+                        if ui.button("Fleet Transit").clicked() {
+                            self.active_tab = ActiveViewTab::Transit;
+                            ui.close();
+                        }
+                        ui.separator();
+                        if ui.button("Focus Selected Waypoint (Ctrl+F)").clicked() {
+                            self.focus_selected();
+                            ui.close();
+                        }
+                        if ui.button("Center & Reset Map Viewport").clicked() {
+                            self.reset_active_map();
+                            ui.close();
+                        }
+                        ui.separator();
+                        if ui.button("Country sketch (chrono map)").clicked() {
+                            self.active_tab = ActiveViewTab::ChronoMap;
+                            ui.close();
+                        }
+                        ui.separator();
+                        let skin_menu_lbl = format!(
+                            "{} ▸",
+                            travelcraft_core::i18n::t(
+                                travelcraft_core::i18n::I18nKey::ViewSkin,
+                                loc
+                            )
+                        );
+                        ui.menu_button(skin_menu_lbl, |ui| {
+                            for &sk in skins::Skin::ALL {
+                                if ui.selectable_label(self.skin == sk, sk.label()).clicked() {
+                                    self.set_skin(sk);
+                                    ui.close();
+                                }
+                            }
+                        });
+                    },
+                );
 
                 // Menu 4: Insert
-                ui.menu_button("Insert", |ui| {
-                    if ui.button("Insert Photo Entry...").clicked() {
-                        self.active_tab = ActiveViewTab::SightLens;
-                        self.status_msg =
-                            "Enter photo URI or paste coordinate for SightLens entry".to_string();
-                        ui.close();
-                    }
-                    ui.separator();
-                    if ui.button("Import Region Pack...").clicked() {
-                        self.active_dialog = Some(ActiveDialog::ImportRegionPack);
-                        ui.close();
-                    }
-                });
+                ui.menu_button(
+                    travelcraft_core::i18n::t(travelcraft_core::i18n::I18nKey::MenuInsert, loc),
+                    |ui| {
+                        if ui.button("Insert Photo Entry...").clicked() {
+                            self.active_tab = ActiveViewTab::SightLens;
+                            self.status_msg =
+                                "Enter photo URI or paste coordinate for SightLens entry"
+                                    .to_string();
+                            ui.close();
+                        }
+                        ui.separator();
+                        if ui.button("Import Region Pack...").clicked() {
+                            self.active_dialog = Some(ActiveDialog::ImportRegionPack);
+                            ui.close();
+                        }
+                    },
+                );
 
                 // Menu 5: Modify
-                ui.menu_button("Modify", |ui| {
-                    ui.menu_button("Adjust Stay Duration ▸", |ui| {
-                        for d in [1u32, 2, 3, 5, 7, 14] {
-                            if ui.button(format!("{d} Days")).clicked() {
-                                self.stay_days = d;
-                                self.refresh_itinerary();
+                ui.menu_button(
+                    travelcraft_core::i18n::t(travelcraft_core::i18n::I18nKey::MenuModify, loc),
+                    |ui| {
+                        ui.menu_button("Adjust Stay Duration ▸", |ui| {
+                            for d in [1u32, 2, 3, 5, 7, 14] {
+                                if ui.button(format!("{d} Days")).clicked() {
+                                    self.stay_days = d;
+                                    self.refresh_itinerary();
+                                    ui.close();
+                                }
+                            }
+                        });
+                    },
+                );
+
+                // Menu 6: Commands
+                ui.menu_button(
+                    travelcraft_core::i18n::t(travelcraft_core::i18n::I18nKey::MenuCommands, loc),
+                    |ui| {
+                        if ui.button("Shorten route").clicked() {
+                            self.shorten_route();
+                            ui.close();
+                        }
+                        if !self.fleet.is_empty() && ui.button("Check connected servers").clicked()
+                        {
+                            self.active_tab = ActiveViewTab::Transit;
+                            self.run_transit("status");
+                            ui.close();
+                        }
+                        if ui.button("Find nearby...").clicked() {
+                            self.active_tab = ActiveViewTab::Nearby;
+                            ui.close();
+                        }
+                        if let Some(hub) =
+                            connections_view::ConnectionsState::url(&self.engine, INTEL_HUB_SETTING)
+                        {
+                            if ui.button("Publish current sight to Intel Hub").clicked() {
+                                self.start_publish(hub);
                                 ui.close();
                             }
                         }
-                    });
-                });
-
-                // Menu 6: Commands
-                ui.menu_button("Commands", |ui| {
-                    if ui.button("Shorten route").clicked() {
-                        self.shorten_route();
-                        ui.close();
-                    }
-                    if !self.fleet.is_empty() && ui.button("Check connected servers").clicked() {
-                        self.active_tab = ActiveViewTab::Transit;
-                        self.run_transit("status");
-                        ui.close();
-                    }
-                    if ui.button("Find nearby...").clicked() {
-                        self.active_tab = ActiveViewTab::Nearby;
-                        ui.close();
-                    }
-                    if let Some(hub) =
-                        connections_view::ConnectionsState::url(&self.engine, INTEL_HUB_SETTING)
-                    {
-                        if ui.button("Publish current sight to Intel Hub").clicked() {
-                            self.start_publish(hub);
+                        if ui.button("Query Offline Sight Chat").clicked() {
+                            self.active_tab = ActiveViewTab::SightChat;
                             ui.close();
                         }
-                    }
-                    if ui.button("Query Offline Sight Chat").clicked() {
-                        self.active_tab = ActiveViewTab::SightChat;
-                        ui.close();
-                    }
-                });
+                    },
+                );
 
                 // Menu 7: Window
-                ui.menu_button("Window", |ui| {
-                    if ui.button("Reset Layout").clicked() {
-                        self.active_tab = ActiveViewTab::CityMap;
-                        self.city_canvas.go_home();
-                        self.status_msg = "Reset workstation layout to the city map".to_string();
-                        ui.close();
-                    }
-                    ui.separator();
-                    if ui.button("Map Viewport").clicked() {
-                        self.active_tab = ActiveViewTab::CityMap;
-                        ui.close();
-                    }
-                    if ui.button("Trip kanban").clicked() {
-                        self.active_tab = ActiveViewTab::Kanban;
-                        ui.close();
-                    }
-                    if ui.button("Sights Inspector").clicked() {
-                        self.active_tab = ActiveViewTab::WaypointDetail;
-                        ui.close();
-                    }
-                    if ui.button("Dossier Drawer").clicked() {
-                        self.active_tab = ActiveViewTab::Itineraries;
-                        ui.close();
-                    }
-                });
+                ui.menu_button(
+                    travelcraft_core::i18n::t(travelcraft_core::i18n::I18nKey::MenuWindow, loc),
+                    |ui| {
+                        if ui.button("Reset Layout").clicked() {
+                            self.active_tab = ActiveViewTab::CityMap;
+                            self.city_canvas.go_home();
+                            self.status_msg =
+                                "Reset workstation layout to the city map".to_string();
+                            ui.close();
+                        }
+                        ui.separator();
+                        if ui.button("Map Viewport").clicked() {
+                            self.active_tab = ActiveViewTab::CityMap;
+                            ui.close();
+                        }
+                        if ui.button("Trip kanban").clicked() {
+                            self.active_tab = ActiveViewTab::Kanban;
+                            ui.close();
+                        }
+                        if ui.button("Sights Inspector").clicked() {
+                            self.active_tab = ActiveViewTab::WaypointDetail;
+                            ui.close();
+                        }
+                        if ui.button("Dossier Drawer").clicked() {
+                            self.active_tab = ActiveViewTab::Itineraries;
+                            ui.close();
+                        }
+                    },
+                );
 
                 // Menu 8: Help (10-Item Craft Help Menu Standard)
-                ui.menu_button("Help", |ui| {
-                    if ui.button("Command Palette... (Ctrl+K)").clicked() {
-                        self.active_dialog = Some(ActiveDialog::CommandPalette);
-                        ui.close();
-                    }
-                    if ui.button("Keyboard Shortcuts... (F1)").clicked() {
-                        self.active_dialog = Some(ActiveDialog::KeyboardShortcuts);
-                        ui.close();
-                    }
-                    ui.separator();
-                    if ui.button("Getting Started...").clicked() {
-                        self.active_dialog =
-                            Some(ActiveDialog::HelpCenter(HelpCenterTab::GetStarted));
-                        ui.close();
-                    }
-                    if ui.button("Usage (GUI, CLI & MCP)...").clicked() {
-                        self.active_dialog = Some(ActiveDialog::HelpCenter(HelpCenterTab::Usage));
-                        ui.close();
-                    }
-                    if ui.button("Tips & Tricks...").clicked() {
-                        self.active_dialog =
-                            Some(ActiveDialog::HelpCenter(HelpCenterTab::TipsAndTricks));
-                        ui.close();
-                    }
-                    if ui.button("Common Pitfalls & Safety...").clicked() {
-                        self.active_dialog =
-                            Some(ActiveDialog::HelpCenter(HelpCenterTab::PitfallsAndSafety));
-                        ui.close();
-                    }
-                    if ui.button("Planned Extensions...").clicked() {
-                        self.active_dialog =
-                            Some(ActiveDialog::HelpCenter(HelpCenterTab::PlannedExtensions));
-                        ui.close();
-                    }
-                    if ui.button("Bundled Skills...").clicked() {
-                        self.active_dialog = Some(ActiveDialog::HelpCenter(HelpCenterTab::Skills));
-                        ui.close();
-                    }
-                    if ui.button("Project Files & Docs...").clicked() {
-                        self.active_dialog =
-                            Some(ActiveDialog::HelpCenter(HelpCenterTab::ProjectDocs));
-                        ui.close();
-                    }
-                    ui.separator();
-                    if ui.button("Licenses & Notices...").clicked() {
-                        self.active_dialog = Some(ActiveDialog::LicensesNotices);
-                        ui.close();
-                    }
-                    if ui.button("Welcome Screen...").clicked() {
-                        self.welcome.open = true;
-                        ui.close();
-                    }
-                    if ui.button("About TravelCraft").clicked() {
-                        self.active_dialog = Some(ActiveDialog::About);
-                        ui.close();
-                    }
-                });
+                ui.menu_button(
+                    travelcraft_core::i18n::t(travelcraft_core::i18n::I18nKey::MenuHelp, loc),
+                    |ui| {
+                        if ui.button("Command Palette... (Ctrl+K)").clicked() {
+                            self.active_dialog = Some(ActiveDialog::CommandPalette);
+                            ui.close();
+                        }
+                        if ui.button("Keyboard Shortcuts... (F1)").clicked() {
+                            self.active_dialog = Some(ActiveDialog::KeyboardShortcuts);
+                            ui.close();
+                        }
+                        ui.separator();
+                        if ui.button("Getting Started...").clicked() {
+                            self.active_dialog =
+                                Some(ActiveDialog::HelpCenter(HelpCenterTab::GetStarted));
+                            ui.close();
+                        }
+                        if ui.button("Usage (GUI, CLI & MCP)...").clicked() {
+                            self.active_dialog =
+                                Some(ActiveDialog::HelpCenter(HelpCenterTab::Usage));
+                            ui.close();
+                        }
+                        if ui.button("Tips & Tricks...").clicked() {
+                            self.active_dialog =
+                                Some(ActiveDialog::HelpCenter(HelpCenterTab::TipsAndTricks));
+                            ui.close();
+                        }
+                        if ui.button("Common Pitfalls & Safety...").clicked() {
+                            self.active_dialog =
+                                Some(ActiveDialog::HelpCenter(HelpCenterTab::PitfallsAndSafety));
+                            ui.close();
+                        }
+                        if ui.button("Planned Extensions...").clicked() {
+                            self.active_dialog =
+                                Some(ActiveDialog::HelpCenter(HelpCenterTab::PlannedExtensions));
+                            ui.close();
+                        }
+                        if ui.button("Bundled Skills...").clicked() {
+                            self.active_dialog =
+                                Some(ActiveDialog::HelpCenter(HelpCenterTab::Skills));
+                            ui.close();
+                        }
+                        if ui.button("Project Files & Docs...").clicked() {
+                            self.active_dialog =
+                                Some(ActiveDialog::HelpCenter(HelpCenterTab::ProjectDocs));
+                            ui.close();
+                        }
+                        ui.separator();
+                        if ui.button("Licenses & Notices...").clicked() {
+                            self.active_dialog = Some(ActiveDialog::LicensesNotices);
+                            ui.close();
+                        }
+                        if ui.button("Welcome Screen...").clicked() {
+                            self.welcome.open = true;
+                            ui.close();
+                        }
+                        if ui.button("About TravelCraft").clicked() {
+                            self.active_dialog = Some(ActiveDialog::About);
+                            ui.close();
+                        }
+                    },
+                );
 
                 // Right quick toggles & sovereignty badge
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -2008,17 +2093,26 @@ impl eframe::App for TravelCraftApp {
                             for loc_item in travelcraft_core::i18n::AppLocale::all() {
                                 let text =
                                     format!("{} {}", loc_item.flag(), loc_item.display_name());
-                                let _ = ui.selectable_value(&mut self.locale, *loc_item, text);
+                                if ui
+                                    .selectable_value(&mut self.locale, *loc_item, text)
+                                    .changed()
+                                {
+                                    let code = self.locale.code().to_string();
+                                    self.save_setting("locale", &code);
+                                }
                             }
                         });
 
-                    let theme_icon = if self.is_dark_theme {
-                        "Dark HC"
-                    } else {
-                        "Light HC"
-                    };
-                    if ui.button(theme_icon).clicked() {
-                        self.toggle_theme();
+                    let mut next_skin = self.skin;
+                    egui::ComboBox::from_id_salt("topbar_skin_selector")
+                        .selected_text(self.skin.label())
+                        .show_ui(ui, |ui| {
+                            for &sk in skins::Skin::ALL {
+                                let _ = ui.selectable_value(&mut next_skin, sk, sk.label());
+                            }
+                        });
+                    if next_skin != self.skin {
+                        self.set_skin(next_skin);
                     }
 
                     // Edition Switcher in top bar
@@ -2055,333 +2149,384 @@ impl eframe::App for TravelCraftApp {
             });
         });
 
-        // 2. SUB-BAR: Tab navigation & Status
-        egui::Panel::top("sub_bar").show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.heading("TravelCraft - Chrono-Cartography Studio");
-                ui.separator();
-                if ui
-                    .selectable_label(self.active_tab == ActiveViewTab::CityMap, "Maps")
-                    .clicked()
-                {
-                    self.active_tab = ActiveViewTab::CityMap;
-                }
-                if ui
-                    .selectable_label(self.active_tab == ActiveViewTab::Kanban, "Kanban")
-                    .clicked()
-                {
-                    self.active_tab = ActiveViewTab::Kanban;
-                }
-                if ui
-                    .selectable_label(self.active_tab == ActiveViewTab::Cartridges, "Cartridges")
-                    .clicked()
-                {
-                    self.active_tab = ActiveViewTab::Cartridges;
-                }
-                if ui
-                    .selectable_label(self.active_tab == ActiveViewTab::Notebook, "Notebook")
-                    .clicked()
-                {
-                    self.active_tab = ActiveViewTab::Notebook;
-                }
-                for (tab, key) in [
-                    (
-                        ActiveViewTab::WaypointDetail,
-                        travelcraft_core::i18n::I18nKey::TabWaypointDetail,
-                    ),
-                    (
-                        ActiveViewTab::SensoryAtmosphere,
-                        travelcraft_core::i18n::I18nKey::TabSensoryAtmosphere,
-                    ),
-                    (
-                        ActiveViewTab::RoutePlanner,
-                        travelcraft_core::i18n::I18nKey::TabRoutePlanner,
-                    ),
-                    (
-                        ActiveViewTab::Itineraries,
-                        travelcraft_core::i18n::I18nKey::TabItineraries,
-                    ),
-                    (
-                        ActiveViewTab::SightLens,
-                        travelcraft_core::i18n::I18nKey::TabSightLens,
-                    ),
-                    (
-                        ActiveViewTab::SightChat,
-                        travelcraft_core::i18n::I18nKey::TabSightChat,
-                    ),
-                    (
-                        ActiveViewTab::Journal,
-                        travelcraft_core::i18n::I18nKey::TabJournal,
-                    ),
-                    (
-                        ActiveViewTab::Transit,
-                        travelcraft_core::i18n::I18nKey::TabTransit,
-                    ),
-                ] {
-                    let label = travelcraft_core::i18n::t(key, self.locale);
-                    if ui.selectable_label(self.active_tab == tab, label).clicked() {
-                        self.active_tab = tab;
+        // 2. SUB-BAR: Tab navigation & Status (toggleable via View -> Show Top Tab Bar / Ctrl+B)
+        if self.show_tab_bar {
+            egui::Panel::top("sub_bar").show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.heading("TravelCraft");
+                    ui.separator();
+                    for (tab, key) in [
+                        (
+                            ActiveViewTab::CityMap,
+                            travelcraft_core::i18n::I18nKey::TabCityMap,
+                        ),
+                        (
+                            ActiveViewTab::Kanban,
+                            travelcraft_core::i18n::I18nKey::TabKanban,
+                        ),
+                        (
+                            ActiveViewTab::Cartridges,
+                            travelcraft_core::i18n::I18nKey::TabCartridges,
+                        ),
+                        (
+                            ActiveViewTab::Notebook,
+                            travelcraft_core::i18n::I18nKey::TabNotebook,
+                        ),
+                        (
+                            ActiveViewTab::ChronoMap,
+                            travelcraft_core::i18n::I18nKey::TabChronoMap,
+                        ),
+                        (
+                            ActiveViewTab::WaypointDetail,
+                            travelcraft_core::i18n::I18nKey::TabWaypointDetail,
+                        ),
+                        (
+                            ActiveViewTab::SensoryAtmosphere,
+                            travelcraft_core::i18n::I18nKey::TabSensoryAtmosphere,
+                        ),
+                        (
+                            ActiveViewTab::RoutePlanner,
+                            travelcraft_core::i18n::I18nKey::TabRoutePlanner,
+                        ),
+                        (
+                            ActiveViewTab::Itineraries,
+                            travelcraft_core::i18n::I18nKey::TabItineraries,
+                        ),
+                        (
+                            ActiveViewTab::SightLens,
+                            travelcraft_core::i18n::I18nKey::TabSightLens,
+                        ),
+                        (
+                            ActiveViewTab::SightChat,
+                            travelcraft_core::i18n::I18nKey::TabSightChat,
+                        ),
+                        (
+                            ActiveViewTab::Journal,
+                            travelcraft_core::i18n::I18nKey::TabJournal,
+                        ),
+                        (
+                            ActiveViewTab::Transit,
+                            travelcraft_core::i18n::I18nKey::TabTransit,
+                        ),
+                        (
+                            ActiveViewTab::Nearby,
+                            travelcraft_core::i18n::I18nKey::TabNearby,
+                        ),
+                        (
+                            ActiveViewTab::VirtualTravel,
+                            travelcraft_core::i18n::I18nKey::TabVirtualTravel,
+                        ),
+                        (
+                            ActiveViewTab::Transmigrate500,
+                            travelcraft_core::i18n::I18nKey::TabTransmigrate500,
+                        ),
+                    ] {
+                        let label = travelcraft_core::i18n::t(key, self.locale);
+                        if ui.selectable_label(self.active_tab == tab, label).clicked() {
+                            self.active_tab = tab;
+                        }
                     }
-                }
-                if ui
-                    .selectable_label(self.active_tab == ActiveViewTab::Nearby, "Nearby")
-                    .clicked()
-                {
-                    self.active_tab = ActiveViewTab::Nearby;
-                }
-                if ui
-                    .selectable_label(
-                        self.active_tab == ActiveViewTab::VirtualTravel,
-                        "Virtual Travel",
-                    )
-                    .clicked()
-                {
-                    self.active_tab = ActiveViewTab::VirtualTravel;
-                }
-                if ui
-                    .selectable_label(
-                        self.active_tab == ActiveViewTab::Transmigrate500,
-                        "500 Places",
-                    )
-                    .clicked()
-                {
-                    self.active_tab = ActiveViewTab::Transmigrate500;
-                }
-                ui.separator();
-                if ui
-                    .selectable_label(
-                        self.active_tab == ActiveViewTab::LlmSettings,
-                        "LLM & Settings",
-                    )
-                    .clicked()
-                {
-                    self.active_tab = ActiveViewTab::LlmSettings;
-                }
-                ui.separator();
-                if ui
-                    .selectable_label(self.chat_dock.open, "Chat (Ctrl+J)")
-                    .clicked()
-                {
-                    self.chat_dock.open = !self.chat_dock.open;
-                }
-                ui.separator();
-                ui.label(&self.status_msg);
+                    ui.separator();
+                    let settings_lbl = travelcraft_core::i18n::t(
+                        travelcraft_core::i18n::I18nKey::TabSettings,
+                        self.locale,
+                    );
+                    if ui
+                        .selectable_label(
+                            self.active_tab == ActiveViewTab::LlmSettings,
+                            settings_lbl,
+                        )
+                        .clicked()
+                    {
+                        self.active_tab = ActiveViewTab::LlmSettings;
+                    }
+                    ui.separator();
+                    if ui
+                        .selectable_label(self.chat_dock.open, "Chat (Ctrl+J)")
+                        .clicked()
+                    {
+                        self.chat_dock.open = !self.chat_dock.open;
+                    }
+                    ui.separator();
+                    ui.label(&self.status_msg);
+                });
             });
-        });
+        }
 
         // Render modal/popup dialogs (Help suite & Preferences)
         self.render_dialogs(ui.ctx());
 
-        // LEFT PANEL: Country & Waypoint Selector & Sovereign Knowledge Tree
-        egui::Panel::left("left_waypoint_tree")
-            .resizable(true)
-            .default_size(240.0)
-            .size_range(170.0..=420.0)
-            .show(ui, |ui| {
-                ui.set_width(330.0);
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    ui.label(
-                        egui::RichText::new("Country Edition")
-                            .size(17.0)
+        // LEFT PANEL: Collapsible sections (toggleable via View -> Show Sidebar / Ctrl+Shift+B)
+        if self.show_sidebar {
+            egui::Panel::left("left_waypoint_tree")
+                .resizable(true)
+                .default_size(270.0)
+                .size_range(190.0..=420.0)
+                .show(ui, |ui| {
+                    let pal = skins::palette_from_ui(ui);
+                    let loc = self.locale;
+                    egui::ScrollArea::vertical().show(ui, |ui| {
+                        egui::CollapsingHeader::new(
+                            egui::RichText::new(travelcraft_core::i18n::t(
+                                travelcraft_core::i18n::I18nKey::SidebarEdition,
+                                loc,
+                            ))
+                            .size(15.0)
                             .strong()
-                            .color(GOLD),
-                    );
-                    ui.horizontal(|ui| {
-                        let jp_sel = self.selected_country_code == "JP";
-                        if ui.selectable_label(jp_sel, "🗾 JapanCraft").clicked() {
-                            self.selected_country_code = "JP".to_string();
-                            self.selected_waypoint_id = Some("jp_nihonbashi".to_string());
-                            self.selected_info_item_id = None;
-                            self.optimized_route = self.engine.plan_optimized_route("JP").ok();
-                            self.refresh_itinerary();
-                            self.chrono_canvas.reset_country("JP");
-                            self.status_msg = "Selected JapanCraft Edition".to_string();
-                        }
-                        let at_sel = self.selected_country_code == "AT";
-                        if ui.selectable_label(at_sel, "🏰 AustriaCraft").clicked() {
-                            self.selected_country_code = "AT".to_string();
-                            self.selected_waypoint_id = Some("at_stephansdom".to_string());
-                            self.selected_info_item_id = None;
-                            self.optimized_route = self.engine.plan_optimized_route("AT").ok();
-                            self.refresh_itinerary();
-                            self.chrono_canvas.reset_country("AT");
-                            self.status_msg = "Selected AustriaCraft Edition".to_string();
-                        }
-                    });
-
-                    ui.add_space(8.0);
-                    ui.separator();
-
-                    if let Some(country) = self.current_country() {
-                        ui.label(
-                            egui::RichText::new(&country.title)
-                                .size(15.0)
-                                .strong()
-                                .color(TEAL),
-                        );
-                        ui.label(
-                            egui::RichText::new(&country.subtitle)
-                                .size(13.0)
-                                .color(MIST),
-                        );
-                        ui.add_space(8.0);
-
-                        // SEARCH / FILTER INPUT
-                        ui.horizontal(|ui| {
-                            ui.label(egui::RichText::new("🔍").size(14.0));
-                            ui.add(
-                                egui::TextEdit::singleline(&mut self.tree_search_query)
-                                    .hint_text("Filter intel (schnitzel, onsen, beisl)...")
-                                    .desired_width(220.0),
-                            );
-                            if !self.tree_search_query.is_empty() && ui.small_button("✖").clicked()
-                            {
-                                self.tree_search_query.clear();
-                            }
-                        });
-                        ui.add_space(6.0);
-
-                        let query = self.tree_search_query.trim().to_lowercase();
-
-                        // SECTION 1: Chrono-Waypoints
-                        let is_search_active = !query.is_empty();
-                        egui::CollapsingHeader::new(
-                            egui::RichText::new("📍 Chrono-Waypoints & Path")
-                                .size(15.0)
-                                .strong()
-                                .color(GOLD),
+                            .color(pal.accent),
                         )
                         .default_open(true)
                         .show(ui, |ui| {
-                            for route in &country.curated_routes {
-                                ui.label(
-                                    egui::RichText::new(format!("Route: {}", route.title))
-                                        .size(12.0)
-                                        .color(MIST),
-                                );
-                                for wp in &route.waypoints {
-                                    if is_search_active
-                                        && !wp.name.to_lowercase().contains(&query)
-                                        && !wp.region.to_lowercase().contains(&query)
-                                        && !wp.historic_narrative.to_lowercase().contains(&query)
-                                        && !wp
-                                            .culinary_specialty
-                                            .iter()
-                                            .any(|c| c.to_lowercase().contains(&query))
-                                    {
-                                        continue;
-                                    }
-                                    let is_wp_sel =
-                                        self.selected_waypoint_id.as_deref() == Some(&wp.id);
-                                    let wp_title = format!(
-                                        "{} [{}] {}",
-                                        if is_wp_sel { "▶" } else { "•" },
-                                        wp.year_ad,
-                                        wp.name
-                                    );
-                                    if ui
-                                        .selectable_label(
-                                            is_wp_sel,
-                                            egui::RichText::new(wp_title).size(13.5),
-                                        )
-                                        .clicked()
-                                    {
-                                        self.selected_waypoint_id = Some(wp.id.clone());
-                                        self.selected_info_item_id = None;
-                                        self.active_tab = ActiveViewTab::WaypointDetail;
-                                        self.status_msg = format!("Inspecting {}", wp.name);
-                                    }
+                            ui.horizontal(|ui| {
+                                let jp_sel = self.selected_country_code == "JP";
+                                if ui.selectable_label(jp_sel, "JapanCraft").clicked() {
+                                    self.selected_country_code = "JP".to_string();
+                                    self.selected_waypoint_id = Some("jp_nihonbashi".to_string());
+                                    self.selected_info_item_id = None;
+                                    self.optimized_route =
+                                        self.engine.plan_optimized_route("JP").ok();
+                                    self.refresh_itinerary();
+                                    self.chrono_canvas.reset_country("JP");
+                                    self.status_msg = "Selected JapanCraft Edition".to_string();
                                 }
-                            }
+                                let at_sel = self.selected_country_code == "AT";
+                                if ui.selectable_label(at_sel, "AustriaCraft").clicked() {
+                                    self.selected_country_code = "AT".to_string();
+                                    self.selected_waypoint_id = Some("at_stephansdom".to_string());
+                                    self.selected_info_item_id = None;
+                                    self.optimized_route =
+                                        self.engine.plan_optimized_route("AT").ok();
+                                    self.refresh_itinerary();
+                                    self.chrono_canvas.reset_country("AT");
+                                    self.status_msg = "Selected AustriaCraft Edition".to_string();
+                                }
+                            });
                         });
 
-                        ui.add_space(6.0);
-
-                        // SECTION 2: Sovereign Knowledge Tree (Japan or Austria)
-                        let tree_title = if self.selected_country_code == "AT" {
-                            "🌳 AustriaCraft Knowledge Tree"
-                        } else {
-                            "🌳 JapanCraft Knowledge Tree"
-                        };
+                        ui.add_space(4.0);
                         egui::CollapsingHeader::new(
-                            egui::RichText::new(tree_title)
-                                .size(15.0)
-                                .strong()
-                                .color(GOLD),
+                            egui::RichText::new(travelcraft_core::i18n::t(
+                                travelcraft_core::i18n::I18nKey::SidebarExplore,
+                                loc,
+                            ))
+                            .size(15.0)
+                            .strong()
+                            .color(pal.ok),
                         )
                         .default_open(true)
                         .show(ui, |ui| {
-                            let tree = travelcraft_baedeker::BaedekerCatalog::get_knowledge_tree(
-                                &self.selected_country_code,
-                            );
-                            for branch in tree.iter().flat_map(|t| &t.branches) {
-                                let matching_items: Vec<&travelcraft_baedeker::InfoTopicItem> =
-                                    branch
-                                        .items
-                                        .iter()
-                                        .filter(|item| {
-                                            if query.is_empty() {
-                                                true
-                                            } else {
-                                                item.title.to_lowercase().contains(&query)
-                                                    || item.subtitle.to_lowercase().contains(&query)
-                                                    || item.body.to_lowercase().contains(&query)
-                                                    || item
-                                                        .tags
-                                                        .iter()
-                                                        .any(|t| t.to_lowercase().contains(&query))
-                                            }
-                                        })
-                                        .collect();
-
-                                if is_search_active && matching_items.is_empty() {
-                                    continue;
-                                }
-
-                                let branch_header = if is_search_active {
-                                    format!(
-                                        "{} {} ({})",
-                                        branch.icon,
-                                        branch.title,
-                                        matching_items.len()
-                                    )
-                                } else {
-                                    format!("{} {}", branch.icon, branch.title)
-                                };
-
-                                egui::CollapsingHeader::new(
-                                    egui::RichText::new(branch_header)
-                                        .size(13.5)
-                                        .strong()
-                                        .color(TEAL),
+                            if ui
+                                .selectable_label(
+                                    self.active_tab == ActiveViewTab::Transmigrate500,
+                                    "500 Places Atlas (500)",
                                 )
-                                .default_open(is_search_active || true)
-                                .show(ui, |ui| {
-                                    for item in matching_items {
-                                        let is_item_sel =
-                                            self.selected_info_item_id.as_deref() == Some(&item.id);
-                                        let item_title = format!(
-                                            "{} {}",
-                                            if is_item_sel { "▶" } else { "•" },
-                                            item.title
+                                .clicked()
+                            {
+                                self.active_tab = ActiveViewTab::Transmigrate500;
+                            }
+                            if ui
+                                .selectable_label(
+                                    self.active_tab == ActiveViewTab::VirtualTravel,
+                                    "Virtual Travel (Street View / VR)",
+                                )
+                                .clicked()
+                            {
+                                self.active_tab = ActiveViewTab::VirtualTravel;
+                            }
+                            if ui
+                                .selectable_label(
+                                    self.active_tab == ActiveViewTab::ChronoMap,
+                                    "Chrono-Map (OpenStreetMap)",
+                                )
+                                .clicked()
+                            {
+                                self.active_tab = ActiveViewTab::ChronoMap;
+                            }
+                        });
+
+                        ui.add_space(4.0);
+                        ui.separator();
+
+                        if let Some(country) = self.current_country() {
+                            ui.label(
+                                egui::RichText::new(&country.title)
+                                    .size(14.0)
+                                    .strong()
+                                    .color(pal.ok),
+                            );
+                            ui.label(
+                                egui::RichText::new(&country.subtitle)
+                                    .size(12.5)
+                                    .color(pal.muted),
+                            );
+                            ui.add_space(6.0);
+
+                            // SEARCH / FILTER INPUT
+                            ui.horizontal(|ui| {
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut self.tree_search_query)
+                                        .hint_text("Filter intel (schnitzel, onsen, beisl)...")
+                                        .desired_width(190.0),
+                                );
+                                if !self.tree_search_query.is_empty()
+                                    && ui.small_button("X").clicked()
+                                {
+                                    self.tree_search_query.clear();
+                                }
+                            });
+                            ui.add_space(6.0);
+
+                            let query = self.tree_search_query.trim().to_lowercase();
+
+                            // SECTION 1: Chrono-Waypoints
+                            let is_search_active = !query.is_empty();
+                            egui::CollapsingHeader::new(
+                                egui::RichText::new(travelcraft_core::i18n::t(
+                                    travelcraft_core::i18n::I18nKey::SidebarWaypoints,
+                                    loc,
+                                ))
+                                .size(15.0)
+                                .strong()
+                                .color(pal.accent),
+                            )
+                            .default_open(true)
+                            .show(ui, |ui| {
+                                for route in &country.curated_routes {
+                                    ui.label(
+                                        egui::RichText::new(format!("Route: {}", route.title))
+                                            .size(12.0)
+                                            .color(pal.muted),
+                                    );
+                                    for wp in &route.waypoints {
+                                        if is_search_active
+                                            && !wp.name.to_lowercase().contains(&query)
+                                            && !wp.region.to_lowercase().contains(&query)
+                                            && !wp
+                                                .historic_narrative
+                                                .to_lowercase()
+                                                .contains(&query)
+                                            && !wp
+                                                .culinary_specialty
+                                                .iter()
+                                                .any(|c| c.to_lowercase().contains(&query))
+                                        {
+                                            continue;
+                                        }
+                                        let is_wp_sel =
+                                            self.selected_waypoint_id.as_deref() == Some(&wp.id);
+                                        let wp_title = format!(
+                                            "{} [{}] {}",
+                                            if is_wp_sel { "▶" } else { "•" },
+                                            wp.year_ad,
+                                            wp.name
                                         );
-                                        let label = egui::RichText::new(item_title)
-                                            .size(13.0)
-                                            .color(if is_item_sel { GOLD } else { PAPER });
-                                        if ui.selectable_label(is_item_sel, label).clicked() {
-                                            self.selected_info_item_id = Some(item.id.clone());
-                                            self.selected_waypoint_id = None;
+                                        if ui
+                                            .selectable_label(
+                                                is_wp_sel,
+                                                egui::RichText::new(wp_title).size(13.5),
+                                            )
+                                            .clicked()
+                                        {
+                                            self.selected_waypoint_id = Some(wp.id.clone());
+                                            self.selected_info_item_id = None;
                                             self.active_tab = ActiveViewTab::WaypointDetail;
-                                            self.status_msg =
-                                                format!("Selected intel: {}", item.title);
+                                            self.status_msg = format!("Inspecting {}", wp.name);
                                         }
                                     }
-                                });
-                            }
-                        });
-                    }
+                                }
+                            });
+
+                            ui.add_space(6.0);
+
+                            // SECTION 2: Sovereign Knowledge Tree (Japan or Austria)
+                            let tree_title = if self.selected_country_code == "AT" {
+                                "🌳 AustriaCraft Knowledge Tree"
+                            } else {
+                                "🌳 JapanCraft Knowledge Tree"
+                            };
+                            egui::CollapsingHeader::new(
+                                egui::RichText::new(tree_title)
+                                    .size(15.0)
+                                    .strong()
+                                    .color(GOLD),
+                            )
+                            .default_open(true)
+                            .show(ui, |ui| {
+                                let tree =
+                                    travelcraft_baedeker::BaedekerCatalog::get_knowledge_tree(
+                                        &self.selected_country_code,
+                                    );
+                                for branch in tree.iter().flat_map(|t| &t.branches) {
+                                    let matching_items: Vec<&travelcraft_baedeker::InfoTopicItem> =
+                                        branch
+                                            .items
+                                            .iter()
+                                            .filter(|item| {
+                                                if query.is_empty() {
+                                                    true
+                                                } else {
+                                                    item.title.to_lowercase().contains(&query)
+                                                        || item
+                                                            .subtitle
+                                                            .to_lowercase()
+                                                            .contains(&query)
+                                                        || item.body.to_lowercase().contains(&query)
+                                                        || item.tags.iter().any(|t| {
+                                                            t.to_lowercase().contains(&query)
+                                                        })
+                                                }
+                                            })
+                                            .collect();
+
+                                    if is_search_active && matching_items.is_empty() {
+                                        continue;
+                                    }
+
+                                    let branch_header = if is_search_active {
+                                        format!(
+                                            "{} {} ({})",
+                                            branch.icon,
+                                            branch.title,
+                                            matching_items.len()
+                                        )
+                                    } else {
+                                        format!("{} {}", branch.icon, branch.title)
+                                    };
+
+                                    egui::CollapsingHeader::new(
+                                        egui::RichText::new(branch_header)
+                                            .size(13.5)
+                                            .strong()
+                                            .color(TEAL),
+                                    )
+                                    .default_open(is_search_active || true)
+                                    .show(ui, |ui| {
+                                        for item in matching_items {
+                                            let is_item_sel = self.selected_info_item_id.as_deref()
+                                                == Some(&item.id);
+                                            let item_title = format!(
+                                                "{} {}",
+                                                if is_item_sel { "▶" } else { "•" },
+                                                item.title
+                                            );
+                                            let label = egui::RichText::new(item_title)
+                                                .size(13.0)
+                                                .color(if is_item_sel { GOLD } else { PAPER });
+                                            if ui.selectable_label(is_item_sel, label).clicked() {
+                                                self.selected_info_item_id = Some(item.id.clone());
+                                                self.selected_waypoint_id = None;
+                                                self.active_tab = ActiveViewTab::WaypointDetail;
+                                                self.status_msg =
+                                                    format!("Selected intel: {}", item.title);
+                                            }
+                                        }
+                                    });
+                                }
+                            });
+                        }
+                    });
                 });
-            });
+        }
 
         // RIGHT PANEL: Ctrl+J Advisor Chat Dock
         if self.chat_dock.open {

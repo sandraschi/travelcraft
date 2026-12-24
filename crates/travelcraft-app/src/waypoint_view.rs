@@ -18,13 +18,7 @@ use travelcraft_core::TravelCraftEngine;
 
 use crate::wander_view::decode_image_to_color;
 
-const CARD_BG: Color32 = Color32::from_rgb(14, 20, 34);
-const HERO_BG: Color32 = Color32::from_rgb(10, 15, 26);
-const BORDER: Color32 = Color32::from_rgb(56, 82, 120);
-const GOLD: Color32 = Color32::from_rgb(255, 205, 105);
-const TEAL: Color32 = Color32::from_rgb(130, 245, 210);
-const MIST: Color32 = Color32::from_rgb(208, 228, 252);
-const ROSE: Color32 = Color32::from_rgb(255, 145, 145);
+use crate::skins::{palette_from_ui, SkinPalette};
 
 pub enum WaypointDossierAction {
     ShowOnMap,
@@ -131,6 +125,7 @@ pub fn ui_waypoint_dossier(
     state: &mut WaypointDossierState,
 ) -> Option<WaypointDossierAction> {
     state.poll(ui.ctx());
+    let pal = palette_from_ui(ui);
     let mut action: Option<WaypointDossierAction> = None;
 
     egui::ScrollArea::vertical()
@@ -138,8 +133,8 @@ pub fn ui_waypoint_dossier(
         .show(ui, |ui| {
             // 1. Hero Header Card
             egui::Frame::NONE
-                .fill(HERO_BG)
-                .stroke(Stroke::new(1.5, GOLD))
+                .fill(pal.card_bg)
+                .stroke(Stroke::new(1.5, pal.accent))
                 .corner_radius(CornerRadius::same(10))
                 .inner_margin(16.0)
                 .show(ui, |ui| {
@@ -157,12 +152,12 @@ pub fn ui_waypoint_dossier(
                             ui.painter().rect_filled(
                                 rect,
                                 CornerRadius::same(8),
-                                Color32::from_rgb(18, 26, 44),
+                                pal.input_bg,
                             );
                             ui.painter().rect_stroke(
                                 rect,
                                 CornerRadius::same(8),
-                                Stroke::new(1.0, BORDER),
+                                Stroke::new(1.0, pal.border),
                                 egui::StrokeKind::Inside,
                             );
                             ui.painter().text(
@@ -174,7 +169,7 @@ pub fn ui_waypoint_dossier(
                                     "No photo cached yet\nClick 'Load Photo & Essay'"
                                 },
                                 egui::FontId::proportional(13.0),
-                                MIST,
+                                pal.muted,
                             );
                         }
 
@@ -182,17 +177,18 @@ pub fn ui_waypoint_dossier(
 
                         // Title, metadata pills, and primary actions (right)
                         ui.vertical(|ui| {
-                            ui.label(RichText::new(&wp.name).size(26.0).strong().color(GOLD));
+                            ui.label(RichText::new(&wp.name).size(26.0).strong().color(pal.accent));
                             ui.add_space(4.0);
                             ui.horizontal_wrapped(|ui| {
-                                pill(ui, &format_year(wp.year_ad), GOLD);
-                                pill(ui, &wp.region, TEAL);
+                                pill(ui, &pal, &format_year(wp.year_ad), pal.accent);
+                                pill(ui, &pal, &wp.region, pal.ok);
                                 pill(
                                     ui,
+                                    &pal,
                                     &format!("{:.4} N, {:.4} E", wp.lat, wp.lon),
-                                    MIST,
+                                    pal.muted,
                                 );
-                                pill(ui, &wp.sensory_profile.architectural_era, ROSE);
+                                pill(ui, &pal, &wp.sensory_profile.architectural_era, pal.warn);
                             });
 
                             ui.add_space(10.0);
@@ -232,7 +228,7 @@ pub fn ui_waypoint_dossier(
                                     state.start_enrich(engine, wp);
                                 }
                                 if !state.status.is_empty() {
-                                    ui.label(RichText::new(&state.status).small().color(TEAL));
+                                    ui.label(RichText::new(&state.status).small().color(pal.ok));
                                 }
                             });
                         });
@@ -242,11 +238,11 @@ pub fn ui_waypoint_dossier(
             ui.add_space(12.0);
 
             // 2. Editorial Historical Narrative + Wikipedia Essay
-            section_card(ui, "Historical Narrative & Chrono Context", GOLD, |ui| {
+            section_card(ui, &pal, "Historical Narrative & Chrono Context", pal.accent, |ui| {
                 ui.label(
                     RichText::new(&wp.historic_narrative)
                         .size(16.0)
-                        .color(Color32::WHITE),
+                        .color(pal.text),
                 );
 
                 // Chronological context within edition
@@ -260,7 +256,7 @@ pub fn ui_waypoint_dossier(
                         sorted.len(),
                         format_year(wp.year_ad)
                     );
-                    ui.label(RichText::new(rank_note).small().color(TEAL));
+                    ui.label(RichText::new(rank_note).small().color(pal.ok));
                 }
 
                 if let Some(essay) = state.wiki_essays.get(&wp.id) {
@@ -269,10 +265,10 @@ pub fn ui_waypoint_dossier(
                     ui.label(
                         RichText::new("Encyclopedic Background (Wikipedia)")
                             .strong()
-                            .color(TEAL),
+                            .color(pal.ok),
                     );
                     ui.add_space(4.0);
-                    ui.label(RichText::new(essay).size(15.0).color(MIST));
+                    ui.label(RichText::new(essay).size(15.0).color(pal.muted));
                 }
             });
 
@@ -280,19 +276,19 @@ pub fn ui_waypoint_dossier(
 
             // 3. 2x2 Detail Grid: Sensory Atmosphere | Transit & Connections
             ui.columns(2, |cols| {
-                section_card(&mut cols[0], "Sensory Atmosphere Profile", TEAL, |ui| {
-                    kv_row(ui, "Architectural Era", &wp.sensory_profile.architectural_era);
-                    kv_row(ui, "Acoustic Profile", &wp.sensory_profile.acoustic_profile);
-                    kv_row(ui, "Olfactory Notes", &wp.sensory_profile.olfactory_notes);
-                    kv_row(ui, "Light Condition", &wp.sensory_profile.light_condition);
+                section_card(&mut cols[0], &pal, "Sensory Atmosphere Profile", pal.ok, |ui| {
+                    kv_row(ui, &pal, "Architectural Era", &wp.sensory_profile.architectural_era);
+                    kv_row(ui, &pal, "Acoustic Profile", &wp.sensory_profile.acoustic_profile);
+                    kv_row(ui, &pal, "Olfactory Notes", &wp.sensory_profile.olfactory_notes);
+                    kv_row(ui, &pal, "Light Condition", &wp.sensory_profile.light_condition);
                 });
 
-                section_card(&mut cols[1], "Getting There & Nearby Waypoints", GOLD, |ui| {
+                section_card(&mut cols[1], &pal, "Getting There & Nearby Waypoints", pal.accent, |ui| {
                     let transit = transit_blob_for_sight(&wp.id);
-                    ui.label(RichText::new("Transit orientation:").strong().color(TEAL));
-                    ui.label(RichText::new(transit).small().color(MIST));
+                    ui.label(RichText::new("Transit orientation:").strong().color(pal.ok));
+                    ui.label(RichText::new(transit).small().color(pal.muted));
                     ui.add_space(8.0);
-                    ui.label(RichText::new("Nearest edition waypoints:").strong().color(TEAL));
+                    ui.label(RichText::new("Nearest edition waypoints:").strong().color(pal.ok));
 
                     let mut neighbors: Vec<(&ChronoWaypoint, f64, u32, String)> = all_waypoints
                         .iter()
@@ -317,7 +313,7 @@ pub fn ui_waypoint_dossier(
                                     format_duration_minutes(mins)
                                 ))
                                 .small()
-                                .color(MIST),
+                                .color(pal.muted),
                             );
                         });
                     }
@@ -328,26 +324,26 @@ pub fn ui_waypoint_dossier(
 
             // 4. 2x2 Detail Grid (Row 2): Visitor Practicals | Culinary Heritage
             ui.columns(2, |cols| {
-                section_card(&mut cols[0], "Visitor Practicals & Timing", ROSE, |ui| {
-                    ui.label(RichText::new(&wp.visitor_info).size(15.0).color(Color32::WHITE));
+                section_card(&mut cols[0], &pal, "Visitor Practicals & Timing", pal.warn, |ui| {
+                    ui.label(RichText::new(&wp.visitor_info).size(15.0).color(pal.text));
                     ui.add_space(6.0);
                     ui.label(
                         RichText::new(
                             "Tip: Check seasonal hours locally; click 'Nearby (OSM)' above for live cafes, pharmacies, and drinking water around this coordinate.",
                         )
                         .small()
-                        .color(MIST),
+                        .color(pal.muted),
                     );
                 });
 
-                section_card(&mut cols[1], "Culinary Heritage & Local Table", GOLD, |ui| {
+                section_card(&mut cols[1], &pal, "Culinary Heritage & Local Table", pal.accent, |ui| {
                     if wp.culinary_specialty.is_empty() {
-                        ui.label(RichText::new("No specialties catalogued yet.").color(MIST));
+                        ui.label(RichText::new("No specialties catalogued yet.").color(pal.muted));
                     } else {
                         for dish in &wp.culinary_specialty {
                             ui.horizontal(|ui| {
-                                ui.label(RichText::new("*").strong().color(GOLD));
-                                ui.label(RichText::new(dish).size(15.0).color(Color32::WHITE));
+                                ui.label(RichText::new("*").strong().color(pal.accent));
+                                ui.label(RichText::new(dish).size(15.0).color(pal.text));
                             });
                         }
                     }
@@ -358,9 +354,9 @@ pub fn ui_waypoint_dossier(
     action
 }
 
-fn pill(ui: &mut egui::Ui, text: &str, color: Color32) {
+fn pill(ui: &mut egui::Ui, pal: &SkinPalette, text: &str, color: Color32) {
     egui::Frame::NONE
-        .fill(CARD_BG)
+        .fill(pal.card_bg)
         .stroke(Stroke::new(1.0, color))
         .corner_radius(CornerRadius::same(6))
         .inner_margin(egui::Margin::symmetric(8, 3))
@@ -369,10 +365,16 @@ fn pill(ui: &mut egui::Ui, text: &str, color: Color32) {
         });
 }
 
-fn section_card(ui: &mut egui::Ui, title: &str, accent: Color32, body: impl FnOnce(&mut egui::Ui)) {
+fn section_card(
+    ui: &mut egui::Ui,
+    pal: &SkinPalette,
+    title: &str,
+    accent: Color32,
+    body: impl FnOnce(&mut egui::Ui),
+) {
     egui::Frame::NONE
-        .fill(CARD_BG)
-        .stroke(Stroke::new(1.0, BORDER))
+        .fill(pal.card_bg)
+        .stroke(Stroke::new(1.0, pal.border))
         .corner_radius(CornerRadius::same(8))
         .inner_margin(14.0)
         .show(ui, |ui| {
@@ -383,10 +385,10 @@ fn section_card(ui: &mut egui::Ui, title: &str, accent: Color32, body: impl FnOn
         });
 }
 
-fn kv_row(ui: &mut egui::Ui, key: &str, val: &str) {
+fn kv_row(ui: &mut egui::Ui, pal: &SkinPalette, key: &str, val: &str) {
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(format!("{key}:")).strong().color(GOLD));
-        ui.label(RichText::new(val).color(MIST));
+        ui.label(RichText::new(format!("{key}:")).strong().color(pal.accent));
+        ui.label(RichText::new(val).color(pal.muted));
     });
     ui.add_space(3.0);
 }

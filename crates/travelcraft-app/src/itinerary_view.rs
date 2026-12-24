@@ -6,7 +6,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
-use eframe::egui::{self, Color32, RichText, Vec2};
+use crate::skins::palette_from_ui;
+use eframe::egui::{self, RichText, Vec2};
 use travelcraft_baedeker::{ChronoWaypoint, CountryEdition, StayItinerary};
 use travelcraft_core::planner::{
     enrich_itinerary_live_times, format_duration_minutes, LiveGoogleRoutesTransport,
@@ -15,11 +16,6 @@ use travelcraft_core::wander::LiveWanderTransport;
 use travelcraft_core::TravelCraftEngine;
 
 use crate::wander_view::decode_image_to_color;
-
-const CARD_BG: Color32 = Color32::from_rgb(14, 20, 34);
-const GOLD: Color32 = Color32::from_rgb(255, 205, 105);
-const TEAL: Color32 = Color32::from_rgb(130, 245, 210);
-const MIST: Color32 = Color32::from_rgb(208, 228, 252);
 
 pub enum ItineraryAction {
     StayDaysChanged(u32),
@@ -161,6 +157,7 @@ pub fn ui_itineraries_tab(
     stay_days: u32,
     photos: &mut ItineraryPhotoState,
 ) -> Option<ItineraryAction> {
+    let pal = palette_from_ui(ui);
     let mut action: Option<ItineraryAction> = photos
         .poll(ui.ctx())
         .map(|it| ItineraryAction::ReplaceItinerary(Box::new(it)));
@@ -169,13 +166,13 @@ pub fn ui_itineraries_tab(
         RichText::new("Stay-Length Itineraries")
             .strong()
             .size(22.0)
-            .color(GOLD),
+            .color(pal.accent),
     );
     ui.label(
         RichText::new(
             "Geographically clustered days (max 25 km radius per day), leg-by-leg travel times, Wikimedia photos, and direct Virtual Travel previews.",
         )
-        .color(MIST),
+        .color(pal.muted),
     );
 
     let all_stops: Vec<ChronoWaypoint> = edition
@@ -199,7 +196,7 @@ pub fn ui_itineraries_tab(
         ui.label(
             RichText::new(format!("{stay_days}-day pace"))
                 .size(16.0)
-                .color(GOLD),
+                .color(pal.accent),
         );
         ui.separator();
         if ui
@@ -237,7 +234,7 @@ pub fn ui_itineraries_tab(
             }
         }
         if !photos.status.is_empty() {
-            ui.label(RichText::new(&photos.status).small().color(TEAL));
+            ui.label(RichText::new(&photos.status).small().color(pal.ok));
         }
     });
     ui.add_space(6.0);
@@ -251,10 +248,10 @@ pub fn ui_itineraries_tab(
         RichText::new(&itin.pace_label)
             .size(15.0)
             .strong()
-            .color(TEAL),
+            .color(pal.ok),
     );
     if !itin.coverage_note.is_empty() {
-        ui.label(RichText::new(&itin.coverage_note).color(GOLD));
+        ui.label(RichText::new(&itin.coverage_note).color(pal.accent));
     }
     ui.add_space(4.0);
 
@@ -263,12 +260,17 @@ pub fn ui_itineraries_tab(
         .show(ui, |ui| {
             for day in &itin.days {
                 egui::Frame::NONE
-                    .fill(CARD_BG)
-                    .stroke(egui::Stroke::new(1.0, Color32::from_rgb(56, 82, 120)))
+                    .fill(pal.card_bg)
+                    .stroke(egui::Stroke::new(1.0, pal.border))
                     .inner_margin(10.0)
                     .show(ui, |ui| {
                         ui.horizontal_wrapped(|ui| {
-                            ui.label(RichText::new(&day.title).size(18.0).strong().color(GOLD));
+                            ui.label(
+                                RichText::new(&day.title)
+                                    .size(18.0)
+                                    .strong()
+                                    .color(pal.accent),
+                            );
                             if day.transfer_km > 0.5 {
                                 ui.label(
                                     RichText::new(format!(
@@ -276,11 +278,11 @@ pub fn ui_itineraries_tab(
                                         day.transfer_km,
                                         format_duration_minutes(day.transfer_minutes)
                                     ))
-                                    .color(TEAL),
+                                    .color(pal.ok),
                                 );
                             }
                         });
-                        ui.label(RichText::new(&day.note).size(14.0).color(MIST));
+                        ui.label(RichText::new(&day.note).size(14.0).color(pal.muted));
                         ui.add_space(6.0);
 
                         for (idx, wp_id) in day.waypoint_ids.iter().enumerate() {
@@ -325,7 +327,7 @@ pub fn ui_itineraries_tab(
                                             ui.label(
                                                 RichText::new(&w.historic_narrative)
                                                     .small()
-                                                    .color(MIST),
+                                                    .color(pal.muted),
                                             );
                                         }
                                     });
@@ -344,7 +346,7 @@ pub fn ui_itineraries_tab(
                                         leg.source
                                     ))
                                     .small()
-                                    .color(TEAL),
+                                    .color(pal.ok),
                                 );
                             }
                             ui.add_space(4.0);
@@ -361,11 +363,16 @@ pub fn ui_itineraries_tab(
                         itin.left_out.join(", ")
                     ))
                     .small()
-                    .color(MIST),
+                    .color(pal.muted),
                 );
             }
             ui.add_space(6.0);
-            ui.label(RichText::new("Practical").size(15.0).strong().color(GOLD));
+            ui.label(
+                RichText::new("Practical")
+                    .size(15.0)
+                    .strong()
+                    .color(pal.accent),
+            );
             ui.label(&itin.practical_tip);
         });
 

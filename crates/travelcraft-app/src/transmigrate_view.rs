@@ -6,17 +6,14 @@
 
 use std::collections::HashMap;
 
-use eframe::egui::{self, Color32, RichText};
+use eframe::egui::{self, RichText};
 use travelcraft_baedeker::{
     transmigrate_500, TransmigratePlace, TRANSMIGRATE_TARGET, TRANSMIGRATE_WINGS,
 };
 use travelcraft_core::wander::{VirtualPlace, WanderFilter, WanderSort};
 use travelcraft_core::TravelCraftEngine;
 
-const CARD_BG: Color32 = Color32::from_rgb(14, 20, 34);
-const GOLD: Color32 = Color32::from_rgb(255, 205, 105);
-const TEAL: Color32 = Color32::from_rgb(130, 245, 210);
-const MIST: Color32 = Color32::from_rgb(208, 228, 252);
+use crate::skins::palette_from_ui;
 
 pub enum TransmigrateAction {
     Teleport(Box<VirtualPlace>),
@@ -48,6 +45,7 @@ pub fn ui_transmigrate_tab(
     engine: &TravelCraftEngine,
     panel: &mut TransmigratePanel,
 ) -> Option<TransmigrateAction> {
+    let pal = palette_from_ui(ui);
     let mut action: Option<TransmigrateAction> = None;
 
     let saved: HashMap<String, VirtualPlace> = engine
@@ -73,14 +71,14 @@ pub fn ui_transmigrate_tab(
         RichText::new("500 Places You Must See Before You Transmigrate")
             .strong()
             .size(22.0)
-            .color(GOLD),
+            .color(pal.accent),
     );
     ui.horizontal_wrapped(|ui| {
         ui.label(
             RichText::new(format!(
                 "Atlas progress: {stocked} / {TRANSMIGRATE_TARGET} stocked (Complete Atlas)  |  Seen: {seen_count}  |  Starred: {starred_count}"
             ))
-            .color(TEAL)
+            .color(pal.ok)
             .strong(),
         );
     });
@@ -162,7 +160,7 @@ pub fn ui_transmigrate_tab(
         .collect();
 
     if filtered.is_empty() {
-        ui.label(RichText::new("No matching places for the current filter.").color(MIST));
+        ui.label(RichText::new("No matching places for the current filter.").color(pal.muted));
         return action;
     }
 
@@ -176,14 +174,10 @@ pub fn ui_transmigrate_tab(
                 let visits = state.map_or(0, |s| s.visit_count);
 
                 egui::Frame::NONE
-                    .fill(CARD_BG)
+                    .fill(pal.card_bg)
                     .stroke(egui::Stroke::new(
                         1.0,
-                        if is_starred {
-                            GOLD
-                        } else {
-                            Color32::from_rgb(52, 74, 108)
-                        },
+                        if is_starred { pal.accent } else { pal.border },
                     ))
                     .inner_margin(10.0)
                     .show(ui, |ui| {
@@ -192,27 +186,32 @@ pub fn ui_transmigrate_tab(
                                 RichText::new(format!("#{}", item.rank))
                                     .strong()
                                     .size(16.0)
-                                    .color(GOLD),
+                                    .color(pal.accent),
                             );
-                            ui.label(RichText::new(&item.name).strong().size(16.0));
+                            ui.label(
+                                RichText::new(&item.name)
+                                    .strong()
+                                    .size(16.0)
+                                    .color(pal.text),
+                            );
                             ui.label(
                                 RichText::new(format!(
                                     "| {} | {} | {:.4}, {:.4}",
                                     item.country, item.wing, item.lat, item.lon
                                 ))
                                 .small()
-                                .color(TEAL),
+                                .color(pal.ok),
                             );
                             if visits > 0 {
                                 ui.label(
                                     RichText::new(format!("[Seen x{visits}]"))
                                         .small()
-                                        .color(GOLD),
+                                        .color(pal.accent),
                                 );
                             }
                         });
 
-                        ui.label(RichText::new(&item.description).color(MIST));
+                        ui.label(RichText::new(&item.description).color(pal.muted));
                         ui.add_space(4.0);
 
                         ui.horizontal_wrapped(|ui| {

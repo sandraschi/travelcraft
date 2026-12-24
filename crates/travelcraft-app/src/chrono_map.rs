@@ -13,7 +13,7 @@ use travelcraft_baedeker::ChronoWaypoint;
 
 const PAPER_BG: Color32 = Color32::from_rgb(232, 226, 214);
 const GOLD: Color32 = Color32::from_rgb(255, 205, 105);
-const TEAL: Color32 = Color32::from_rgb(130, 245, 210);
+use crate::skins::palette_from_ui;
 const MIST: Color32 = Color32::from_rgb(208, 228, 252);
 const HUD_BG: Color32 = Color32::from_rgba_premultiplied(10, 16, 28, 225);
 
@@ -126,19 +126,20 @@ pub fn ui_chrono_map_tab(
     waypoints: &[ChronoWaypoint],
     selected_waypoint_id: Option<&str>,
 ) -> Option<ChronoMapAction> {
+    let pal = palette_from_ui(ui);
     let mut action: Option<ChronoMapAction> = None;
 
     ui.label(
         RichText::new("Chrono-Cartographic Map (OpenStreetMap)")
             .strong()
             .size(20.0)
-            .color(GOLD),
+            .color(pal.accent),
     );
     ui.label(
         RichText::new(
             "Real OpenStreetMap tiles with chronological route corridors and era-colored waypoints. Drag to pan, scroll to zoom, click any pin to inspect.",
         )
-        .color(MIST),
+        .color(pal.muted),
     );
     ui.add_space(4.0);
 
@@ -163,7 +164,7 @@ pub fn ui_chrono_map_tab(
         ui.label(
             RichText::new(format!("Zoom {z_now:.1}"))
                 .size(14.0)
-                .color(GOLD),
+                .color(pal.accent),
         );
         ui.separator();
         if country_code.eq_ignore_ascii_case("AT") {
@@ -388,12 +389,12 @@ pub fn ui_chrono_map_tab(
                     format_year(w.year_ad)
                 ))
                 .strong()
-                .color(GOLD),
+                .color(pal.accent),
             );
             ui.label(
                 RichText::new(format!("| {}", w.historic_narrative))
                     .small()
-                    .color(TEAL),
+                    .color(pal.muted),
             );
         });
     }

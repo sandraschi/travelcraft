@@ -14,11 +14,7 @@ use travelcraft_core::wander::{
 use travelcraft_core::wander_web::WanderWebServer;
 use travelcraft_core::TravelCraftEngine;
 
-const CARD_BG: Color32 = Color32::from_rgb(14, 20, 34);
-const GOLD: Color32 = Color32::from_rgb(255, 205, 105);
-const TEAL: Color32 = Color32::from_rgb(130, 245, 210);
-const MIST: Color32 = Color32::from_rgb(208, 228, 252);
-const ROSE: Color32 = Color32::from_rgb(255, 135, 135);
+use crate::skins::palette_from_ui;
 
 type FrameRx = Receiver<Result<(Vec<u8>, StreetViewFrameMeta), String>>;
 
@@ -264,6 +260,7 @@ pub fn ui_wander_tab(
     }
 
     panel.poll_async(ui.ctx(), engine);
+    let pal = palette_from_ui(ui);
 
     let mut open_on_map: Option<(f64, f64, String)> = None;
 
@@ -273,7 +270,7 @@ pub fn ui_wander_tab(
             RichText::new("Virtual Travel (Wander)")
                 .strong()
                 .size(18.0)
-                .color(GOLD),
+                .color(pal.accent),
         );
         ui.separator();
         let edit = ui.add(
@@ -296,7 +293,7 @@ pub fn ui_wander_tab(
             }
         }
         ui.separator();
-        ui.label(RichText::new("Viewer:").strong().color(MIST));
+        ui.label(RichText::new("Viewer:").strong().color(pal.muted));
         let mut target_mode: Option<ViewerMode> = None;
         for (mode, lbl) in [
             (ViewerMode::DesktopNative, "Desktop (egui)"),
@@ -366,7 +363,11 @@ pub fn ui_wander_tab(
                     .as_ref()
                     .map(|u| format!("{u}?mode=vr"))
                     .unwrap_or_else(|| format!("{}?mode=vr", srv.local_url));
-                ui.label(RichText::new("Pico Headset URL:").color(GOLD).strong());
+                ui.label(
+                    RichText::new("Pico Headset URL:")
+                        .color(pal.accent)
+                        .strong(),
+                );
                 ui.hyperlink(&vr_url);
                 if ui.small_button("Copy Pico URL").clicked() {
                     ui.ctx().copy_text(vr_url.clone());
@@ -377,12 +378,12 @@ pub fn ui_wander_tab(
                         "(Click any place on Desktop to teleport your Pico automatically)",
                     )
                     .small()
-                    .color(TEAL),
+                    .color(pal.ok),
                 );
             }
             ViewerMode::DesktopBrowser => {
                 let desk_url = format!("{}?mode=desktop", srv.local_url);
-                ui.label(RichText::new("Desktop Browser URL:").color(TEAL).strong());
+                ui.label(RichText::new("Desktop Browser URL:").color(pal.ok).strong());
                 ui.hyperlink(&desk_url);
             }
             ViewerMode::DesktopNative => {}
@@ -392,13 +393,13 @@ pub fn ui_wander_tab(
     let has_google = engine.has_google_maps_api_key();
     ui.horizontal_wrapped(|ui| {
         if has_google {
-            ui.label(RichText::new("Imagery: Google Street View active (live)").color(TEAL));
+            ui.label(RichText::new("Imagery: Google Street View active (live)").color(pal.ok));
         } else {
             ui.label(
                 RichText::new(
                     "Imagery: Keyless mode (KartaView + Wikimedia). Add a Google Maps API key in Settings for full Street View & indoor photospheres.",
                 )
-                .color(MIST)
+                .color(pal.muted)
                 .small(),
             );
         }
@@ -419,7 +420,8 @@ pub fn ui_wander_tab(
     ui.columns(3, |cols| {
         // Left column: destination list, filters, ranking
         egui::Frame::NONE
-            .fill(CARD_BG)
+            .fill(pal.card_bg)
+            .stroke(egui::Stroke::new(1.0, pal.border))
             .inner_margin(8.0)
             .show(&mut cols[0], |ui| {
                 ui.horizontal_wrapped(|ui| {
@@ -461,9 +463,9 @@ pub fn ui_wander_tab(
                         for p in &panel.places {
                             let is_sel = panel.selected_id.as_deref() == Some(p.id.as_str());
                             let frame_stroke = if is_sel {
-                                egui::Stroke::new(2.0, GOLD)
+                                egui::Stroke::new(2.0, pal.accent)
                             } else {
-                                egui::Stroke::new(1.0, Color32::from_rgb(42, 58, 86))
+                                egui::Stroke::new(1.0, pal.border)
                             };
                             egui::Frame::NONE
                                 .stroke(frame_stroke)
@@ -495,7 +497,7 @@ pub fn ui_wander_tab(
                                             p.country, p.category, stars, p.visit_count
                                         ))
                                         .small()
-                                        .color(MIST),
+                                        .color(pal.muted),
                                     );
                                 });
                             ui.add_space(4.0);
@@ -514,12 +516,13 @@ pub fn ui_wander_tab(
 
         // Middle column: interactive Street View / Panorama viewport + camera controls
         egui::Frame::NONE
-            .fill(CARD_BG)
+            .fill(pal.card_bg)
+            .stroke(egui::Stroke::new(1.0, pal.border))
             .inner_margin(8.0)
             .show(&mut cols[1], |ui| {
                 let avail = Vec2::new(ui.available_width().max(260.0), 320.0);
                 let (rect, resp) = ui.allocate_exact_size(avail, Sense::click_and_drag());
-                ui.painter().rect_filled(rect, 4.0, Color32::BLACK);
+                ui.painter().rect_filled(rect, 4.0, pal.input_bg);
 
                 if let Some(ref tex) = panel.texture {
                     let tex_size = tex.size_vec2();
@@ -542,7 +545,7 @@ pub fn ui_wander_tab(
                             "Click 'Load View' or select a destination"
                         },
                         egui::FontId::proportional(15.0),
-                        MIST,
+                        pal.muted,
                     );
                 }
 
@@ -621,7 +624,7 @@ pub fn ui_wander_tab(
                             panel.heading, panel.pitch, panel.fov
                         ))
                         .small()
-                        .color(MIST),
+                        .color(pal.muted),
                     );
                 });
                 if refetch {
@@ -642,13 +645,18 @@ pub fn ui_wander_tab(
                 ui.label(
                     RichText::new(&panel.status)
                         .small()
-                        .color(if panel.loading_frame { GOLD } else { MIST }),
+                        .color(if panel.loading_frame {
+                            pal.accent
+                        } else {
+                            pal.muted
+                        }),
                 );
             });
 
         // Right column: Place details, ranking, starring, notes
         egui::Frame::NONE
-            .fill(CARD_BG)
+            .fill(pal.card_bg)
+            .stroke(egui::Stroke::new(1.0, pal.border))
             .inner_margin(8.0)
             .show(&mut cols[2], |ui| {
                 if let Some(p) = current_place {
@@ -656,14 +664,14 @@ pub fn ui_wander_tab(
                         panel.notes_draft = p.notes.clone();
                         panel.notes_for_id = Some(p.id.clone());
                     }
-                    ui.label(RichText::new(&p.name).strong().size(16.0).color(GOLD));
+                    ui.label(RichText::new(&p.name).strong().size(16.0).color(pal.accent));
                     ui.label(
                         RichText::new(format!(
                             "{} | {} | {:.5}, {:.5}",
                             p.country, p.category, panel.cur_lat, panel.cur_lon
                         ))
                         .small()
-                        .color(TEAL),
+                        .color(pal.ok),
                     );
                     ui.add_space(6.0);
 
@@ -732,11 +740,11 @@ pub fn ui_wander_tab(
                                 meta.source, meta.byte_len
                             ))
                             .small()
-                            .color(MIST),
+                            .color(pal.muted),
                         );
                     }
                 } else {
-                    ui.label(RichText::new("No destination selected.").color(ROSE));
+                    ui.label(RichText::new("No destination selected.").color(pal.danger));
                 }
             });
     });

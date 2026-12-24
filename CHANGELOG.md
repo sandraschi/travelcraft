@@ -19,6 +19,7 @@
 - Added opt-in **Live Transit/Walk Times (Google Routes API v2)** button on the Itineraries tab (in-memory only, keeping offline estimates as the default) and Google Geocoding fallback when Nominatim/Photon misses an arbitrary address.
 - Replaced the stick-figure Chrono-Map outlines with real OpenStreetMap slippy map tiles (`chrono_map.rs`), era-colored waypoint pins, clean route casing, click-to-select, and one-click Virtual Travel teleport.
 - Rebuilt the Chrono-Waypoint detail view as a full editorial Dossier page (`waypoint_view.rs`) with Wikimedia hero photo + Wikipedia essay loader (SQLite-cached), era/GPS pills, 2x2 Sensory Atmosphere / Transit & Nearest Waypoints / Visitor Practicals / Culinary Heritage cards, and one-click Virtual Travel / Map / Sight Chat / Nearby actions.
+- Added 11-skin Craft theming system (`skins.rs` with WCAG 4.5:1 AA contrast tests across Obsidian, Daylight, Starship, Battle, Parchment, Forest, Nord, Solarized Dark/Light, Rose Pine, High Contrast), migrated all views to `SkinPalette` (fixing black-on-black / white-on-white text), added persisted `View -> Show Sidebar (Ctrl+Shift+B)` and `View -> Show Top Tab Bar (Ctrl+B)` switches, made all sidebar sections collapsible, and wired full 7-locale i18n across menus, tabs, and sidebar.
 - Fixed itinerary planner: complete-linkage 25 km geographic day clustering, mode-aware leg-by-leg travel time and distance estimates, inter-day transfer notes, honest coverage reporting, Wikimedia waypoint thumbnails, and one-click "Visit in Virtual Travel" links.
 
 ## 0.3.0 (2026-12-15)
