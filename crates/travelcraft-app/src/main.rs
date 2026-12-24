@@ -10,6 +10,7 @@ mod nearby_view;
 mod settings_view;
 mod transmigrate_view;
 mod wander_view;
+mod waypoint_view;
 mod welcome;
 
 use clap::Parser;
@@ -170,6 +171,7 @@ pub struct TravelCraftApp {
     wander: wander_view::WanderPanel,
     transmigrate: transmigrate_view::TransmigratePanel,
     itinerary_photos: itinerary_view::ItineraryPhotoState,
+    waypoint_dossier: waypoint_view::WaypointDossierState,
     welcome: welcome::WelcomeState,
     connections: connections_view::ConnectionsState,
     publish_job: jobs::Job<Result<PublishReceipt, String>>,
@@ -260,6 +262,7 @@ impl TravelCraftApp {
             wander: wander_view::WanderPanel::default(),
             transmigrate: transmigrate_view::TransmigratePanel::default(),
             itinerary_photos: itinerary_view::ItineraryPhotoState::default(),
+            waypoint_dossier: waypoint_view::WaypointDossierState::default(),
             welcome,
             connections,
             publish_job: jobs::Job::default(),
@@ -2513,40 +2516,38 @@ impl eframe::App for TravelCraftApp {
                             });
                         }
                     } else if let Some(wp) = self.current_waypoint() {
-                        big_heading(ui, "Historical Dossier");
-                        egui::ScrollArea::vertical().show(ui, |ui| {
-                            ui.group(|ui| {
-                                ui.label(
-                                    egui::RichText::new(&wp.name)
-                                        .size(23.0)
-                                        .strong()
-                                        .color(GOLD),
-                                );
-                                ui.label(
-                                    egui::RichText::new(format!(
-                                        "{} | {} AD | {:.4}° N, {:.4}° E",
-                                        wp.region, wp.year_ad, wp.lat, wp.lon
-                                    ))
-                                    .size(16.0)
-                                    .color(MIST),
-                                );
-                                ui.horizontal(|ui| {
-                                    if ui.button("Show on map").clicked() {
-                                        self.focus_selected();
-                                    }
-                                });
-                                ui.separator();
-                                body_text(ui, &wp.historic_narrative);
-                                ui.add_space(8.0);
-                                section_heading(ui, "Visitor Information");
-                                body_text(ui, &wp.visitor_info);
-                                ui.add_space(8.0);
-                                section_heading(ui, "Culinary Heritage");
-                                for dish in &wp.culinary_specialty {
-                                    body_text(ui, &format!("- {dish}"));
+                        let all_wps = self.all_waypoints_flat();
+                        if let Some(act) = waypoint_view::ui_waypoint_dossier(
+                            ui,
+                            &self.engine,
+                            &wp,
+                            &all_wps,
+                            &mut self.waypoint_dossier,
+                        ) {
+                            match act {
+                                waypoint_view::WaypointDossierAction::ShowOnMap => {
+                                    self.focus_selected();
                                 }
-                            });
-                        });
+                                waypoint_view::WaypointDossierAction::VisitVirtual {
+                                    lat,
+                                    lon,
+                                    name,
+                                } => {
+                                    self.wander.jump_to_coords(&self.engine, lat, lon, &name);
+                                    self.active_tab = ActiveViewTab::VirtualTravel;
+                                }
+                                waypoint_view::WaypointDossierAction::OpenSightChat => {
+                                    self.active_tab = ActiveViewTab::SightChat;
+                                }
+                                waypoint_view::WaypointDossierAction::OpenNearby => {
+                                    self.active_tab = ActiveViewTab::Nearby;
+                                }
+                                waypoint_view::WaypointDossierAction::SelectWaypoint(id) => {
+                                    self.selected_waypoint_id = Some(id);
+                                    self.selected_info_item_id = None;
+                                }
+                            }
+                        }
                     }
                 }
 
