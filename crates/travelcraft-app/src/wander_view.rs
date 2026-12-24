@@ -22,6 +22,14 @@ const ROSE: Color32 = Color32::from_rgb(255, 135, 135);
 
 type FrameRx = Receiver<Result<(Vec<u8>, StreetViewFrameMeta), String>>;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ViewerMode {
+    #[default]
+    DesktopNative,
+    DesktopBrowser,
+    PicoVrLan,
+}
+
 pub struct WanderPanel {
     pub query_input: String,
     pub filter: WanderFilter,
@@ -43,7 +51,7 @@ pub struct WanderPanel {
     pending_frame: Option<FrameRx>,
     pending_jump: Option<Receiver<Result<VirtualPlace, String>>>,
     drag_dirty: bool,
-    pub web_lan: bool,
+    pub viewer_mode: ViewerMode,
     web_server: Option<WanderWebServer>,
     initialized: bool,
 }
@@ -72,7 +80,7 @@ impl Default for WanderPanel {
             pending_frame: None,
             pending_jump: None,
             drag_dirty: false,
-            web_lan: false,
+            viewer_mode: ViewerMode::DesktopNative,
             web_server: None,
             initialized: false,
         }
@@ -96,6 +104,7 @@ impl WanderPanel {
         self.fov = place.fov;
         self.notes_draft = place.notes.clone();
         self.notes_for_id = Some(place.id.clone());
+        let _ = engine.wander_set_active_id(&place.id);
         self.status = format!("Loading view for {}...", place.name);
         self.start_fetch_frame(engine, place.clone());
     }
@@ -287,40 +296,96 @@ pub fn ui_wander_tab(
             }
         }
         ui.separator();
-        ui.checkbox(&mut panel.web_lan, "LAN (Pico VR)");
-        if panel.web_server.is_none() {
-            if ui.button("Open Browser / Pico VR").clicked() {
-                let db = engine.db_path().map(PathBuf::from);
-                match WanderWebServer::start(db, panel.web_lan) {
-                    Ok(srv) => {
-                        let url = srv.local_url.clone();
-                        panel.status = match &srv.lan_url {
-                            Some(lan) => format!("WebXR viewer live: {url} (Pico LAN: {lan})"),
-                            None => format!("WebXR viewer live: {url}"),
-                        };
-                        ui.ctx().open_url(egui::OpenUrl::new_tab(url));
-                        panel.web_server = Some(srv);
+        ui.label(RichText::new("Viewer:").strong().color(MIST));
+        let mut target_mode: Option<ViewerMode> = None;
+        for (mode, lbl) in [
+            (ViewerMode::DesktopNative, "Desktop (egui)"),
+            (ViewerMode::DesktopBrowser, "Browser (60fps)"),
+            (ViewerMode::PicoVrLan, "Pico VR (LAN)"),
+        ] {
+            if ui.selectable_label(panel.viewer_mode == mode, lbl).clicked() {
+                target_mode = Some(mode);
+            }
+        }
+        if let Some(next_mode) = target_mode {
+            if next_mode != panel.viewer_mode {
+                if let Some(mut srv) = panel.web_server.take() {
+                    srv.stop();
+                }
+                match next_mode {
+                    ViewerMode::DesktopNative => {
+                        panel.viewer_mode = ViewerMode::DesktopNative;
+                        panel.status = "Desktop native mode active (local web viewer stopped).".into();
                     }
-                    Err(e) => {
-                        panel.status = format!("Web viewer start failed: {e}");
+                    ViewerMode::DesktopBrowser => {
+                        let db = engine.db_path().map(PathBuf::from);
+                        match WanderWebServer::start(db, false) {
+                            Ok(srv) => {
+                                let url = format!("{}?mode=desktop", srv.local_url);
+                                panel.status = format!("Desktop Browser mode active: {url}");
+                                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+                                panel.web_server = Some(srv);
+                                panel.viewer_mode = ViewerMode::DesktopBrowser;
+                            }
+                            Err(e) => {
+                                panel.status = format!("Browser viewer start failed: {e}");
+                            }
+                        }
+                    }
+                    ViewerMode::PicoVrLan => {
+                        let db = engine.db_path().map(PathBuf::from);
+                        match WanderWebServer::start(db, true) {
+                            Ok(srv) => {
+                                panel.status = match &srv.lan_url {
+                                    Some(lan) => format!(
+                                        "Pico VR LAN active! Open {lan}?mode=vr in PICO Browser (auto-syncs with Desktop)."
+                                    ),
+                                    None => format!(
+                                        "Pico VR server started on {}?mode=vr (LAN IP not detected).",
+                                        srv.local_url
+                                    ),
+                                };
+                                panel.web_server = Some(srv);
+                                panel.viewer_mode = ViewerMode::PicoVrLan;
+                            }
+                            Err(e) => {
+                                panel.status = format!("Pico VR server start failed: {e}");
+                            }
+                        }
                     }
                 }
             }
-        } else if ui.button("Stop Web Viewer").clicked() {
-            if let Some(mut srv) = panel.web_server.take() {
-                srv.stop();
-            }
-            panel.status = "WebXR viewer stopped.".into();
         }
     });
 
     if let Some(ref srv) = panel.web_server {
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("Web / Pico VR active:").color(TEAL).strong());
-            ui.hyperlink(&srv.local_url);
-            if let Some(ref lan) = srv.lan_url {
-                ui.label(RichText::new(format!("| Pico Headset URL: {lan}")).color(GOLD));
+        ui.horizontal_wrapped(|ui| match panel.viewer_mode {
+            ViewerMode::PicoVrLan => {
+                let vr_url = srv
+                    .lan_url
+                    .as_ref()
+                    .map(|u| format!("{u}?mode=vr"))
+                    .unwrap_or_else(|| format!("{}?mode=vr", srv.local_url));
+                ui.label(RichText::new("Pico Headset URL:").color(GOLD).strong());
+                ui.hyperlink(&vr_url);
+                if ui.small_button("Copy Pico URL").clicked() {
+                    ui.ctx().copy_text(vr_url.clone());
+                    panel.status = format!("Copied Pico URL: {vr_url}");
+                }
+                ui.label(
+                    RichText::new(
+                        "(Click any place on Desktop to teleport your Pico automatically)",
+                    )
+                    .small()
+                    .color(TEAL),
+                );
             }
+            ViewerMode::DesktopBrowser => {
+                let desk_url = format!("{}?mode=desktop", srv.local_url);
+                ui.label(RichText::new("Desktop Browser URL:").color(TEAL).strong());
+                ui.hyperlink(&desk_url);
+            }
+            ViewerMode::DesktopNative => {}
         });
     }
 

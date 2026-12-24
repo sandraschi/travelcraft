@@ -155,6 +155,44 @@ fn handle_connection(mut stream: TcpStream, db_path: Option<PathBuf>) -> std::io
             .to_string();
             write_json(&mut stream, "200 OK", &body)
         }
+        ("GET", "/api/active") => {
+            let active = engine
+                .wander_active_id()
+                .and_then(|id| engine.wander_get(&id).ok())
+                .or_else(|| {
+                    engine
+                        .wander_list(WanderFilter::All, WanderSort::Rating)
+                        .ok()
+                        .and_then(|v| v.into_iter().next())
+                });
+            match active {
+                Some(place) => {
+                    let body = serde_json::to_string(&place).unwrap_or_else(|_| "{}".into());
+                    write_json(&mut stream, "200 OK", &body)
+                }
+                None => write_json(&mut stream, "404 Not Found", r#"{"error":"no places"}"#),
+            }
+        }
+        ("POST", "/api/active") | ("GET", "/api/set_active") => {
+            let id = query_param(query_str, "id").unwrap_or_default();
+            if id.is_empty() {
+                return write_json(&mut stream, "400 Bad Request", r#"{"error":"missing id"}"#);
+            }
+            match engine
+                .wander_set_active_id(&id)
+                .and_then(|()| engine.wander_get(&id))
+            {
+                Ok(place) => {
+                    let body = serde_json::to_string(&place).unwrap_or_else(|_| "{}".into());
+                    write_json(&mut stream, "200 OK", &body)
+                }
+                Err(e) => write_json(
+                    &mut stream,
+                    "400 Bad Request",
+                    &format!(r#"{{"error":"{}"}}"#, escape_json(&e.to_string())),
+                ),
+            }
+        }
         ("GET", "/api/places") => {
             let filter =
                 WanderFilter::parse(query_param(query_str, "filter").as_deref().unwrap_or("all"));
@@ -371,6 +409,10 @@ const WANDER_HTML: &str = r##"<!DOCTYPE html>
   #info-desc { margin: 0; font-size: 14px; color: #d0e4fc; line-height: 1.5; }
   #info-actions { display: flex; flex-direction: column; gap: 6px; min-width: 170px; }
   .stars button { padding: 4px 7px; font-size: 14px; }
+  body.vr-mode #sidebar { display: none; }
+  body.vr-mode #info { padding: 10px 16px; }
+  body.vr-mode button { padding: 12px 16px; font-size: 16px; }
+  #xr-canvas { width: 100%; height: 100%; display: none; }
   .badge { font-size: 12px; color: #82f5d2; }
 </style>
 </head>
@@ -395,10 +437,15 @@ const WANDER_HTML: &str = r##"<!DOCTYPE html>
   <div id="viewport">
     <div id="pano"></div>
     <img id="fallback-img" alt="Destination view" />
+    <canvas id="xr-canvas"></canvas>
     <div id="hud">
+      <button id="mode-btn" class="gold" onclick="toggleViewerMode()">Switch to VR Layout</button>
+      <button id="xr-btn" onclick="enterWebXR()">Enter Pico VR (WebXR)</button>
+      <button onclick="prevPlace()">Prev</button>
+      <button onclick="nextPlace()">Next</button>
       <button onclick="pan(-35)">Look Left</button>
       <button onclick="pan(35)">Look Right</button>
-      <button onclick="toggleFullscreen()">Fullscreen / Pico VR</button>
+      <button onclick="toggleFullscreen()">Fullscreen</button>
     </div>
   </div>
   <div id="info">
@@ -421,8 +468,21 @@ let filter = 'all';
 let hasGoogle = false;
 let panorama = null;
 let heading = 0;
+let vrMode = new URLSearchParams(window.location.search).get('mode') === 'vr';
+let xrSession = null;
+
+function applyViewerMode() {
+  document.body.classList.toggle('vr-mode', vrMode);
+  document.getElementById('mode-btn').textContent = vrMode ? 'Switch to Desktop Layout' : 'Switch to VR Layout';
+}
+
+function toggleViewerMode() {
+  vrMode = !vrMode;
+  applyViewerMode();
+}
 
 async function init() {
+  applyViewerMode();
   const cfg = await (await fetch('/api/config')).json();
   hasGoogle = !!cfg.has_google_key;
   if (hasGoogle && cfg.google_key) {
@@ -432,7 +492,26 @@ async function init() {
     document.head.appendChild(s);
   }
   await loadPlaces();
-  if (places.length > 0) selectPlace(places[0]);
+  try {
+    const active = await (await fetch('/api/active')).json();
+    if (active && active.id) {
+      selectPlace(active, false);
+    } else if (places.length > 0) {
+      selectPlace(places[0], false);
+    }
+  } catch (_) {
+    if (places.length > 0) selectPlace(places[0], false);
+  }
+  // Auto-follow Desktop selections when in VR mode (polls every 2.5s)
+  setInterval(async () => {
+    if (!vrMode) return;
+    try {
+      const active = await (await fetch('/api/active')).json();
+      if (active && active.id && (!current || current.id !== active.id)) {
+        selectPlace(active, false);
+      }
+    } catch (_) {}
+  }, 2500);
 }
 
 window.onGoogleReady = function() {
@@ -455,9 +534,12 @@ async function loadPlaces() {
   }
 }
 
-function selectPlace(p) {
+function selectPlace(p, syncActive = true) {
   current = p;
   heading = p.heading || 0;
+  if (syncActive && p && p.id) {
+    fetch('/api/active?id=' + encodeURIComponent(p.id), { method: 'POST' }).catch(() => {});
+  }
   document.getElementById('info-title').textContent = p.name;
   document.getElementById('info-desc').textContent = p.description;
   document.getElementById('info-meta').textContent =
@@ -541,6 +623,59 @@ async function ratePlace(r) {
 }
 
 function setFilter(f) { filter = f; loadPlaces(); }
+function nextPlace() {
+  if (!places.length) return;
+  const idx = current ? places.findIndex(p => p.id === current.id) : -1;
+  selectPlace(places[(idx + 1) % places.length]);
+}
+function prevPlace() {
+  if (!places.length) return;
+  const idx = current ? places.findIndex(p => p.id === current.id) : 0;
+  selectPlace(places[(idx - 1 + places.length) % places.length]);
+}
+async function enterWebXR() {
+  if (!navigator.xr) {
+    vrMode = true;
+    applyViewerMode();
+    toggleFullscreen();
+    document.getElementById('info-meta').textContent = 'WebXR API not present in this browser - switched to VR Theater Fullscreen.';
+    return;
+  }
+  const supported = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false);
+  if (!supported) {
+    vrMode = true;
+    applyViewerMode();
+    toggleFullscreen();
+    document.getElementById('info-meta').textContent = 'No VR headset detected - switched to VR Theater Fullscreen.';
+    return;
+  }
+  try {
+    if (xrSession) { await xrSession.end(); xrSession = null; return; }
+    const canvas = document.getElementById('xr-canvas');
+    canvas.style.display = 'block';
+    const gl = canvas.getContext('webgl2', { xrCompatible: true }) || canvas.getContext('webgl', { xrCompatible: true });
+    if (!gl) { toggleFullscreen(); return; }
+    xrSession = await navigator.xr.requestSession('immersive-vr');
+    xrSession.addEventListener('end', () => { xrSession = null; canvas.style.display = 'none'; });
+    xrSession.addEventListener('select', () => { nextPlace(); });
+    await xrSession.updateRenderState({ baseLayer: new XRWebGLLayer(xrSession, gl) });
+    const refSpace = await xrSession.requestReferenceSpace('local');
+    const onFrame = (t, frame) => {
+      if (!xrSession) return;
+      xrSession.requestAnimationFrame(onFrame);
+      const pose = frame.getViewerPose(refSpace);
+      if (!pose) return;
+      const layer = xrSession.renderState.baseLayer;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
+      gl.clearColor(0.02, 0.03, 0.06, 1.0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    };
+    xrSession.requestAnimationFrame(onFrame);
+  } catch (e) {
+    document.getElementById('info-meta').textContent = 'WebXR start failed (' + e.message + ') - use Pico Browser Curved Theater Fullscreen.';
+    toggleFullscreen();
+  }
+}
 function toggleFullscreen() {
   const el = document.getElementById('viewport');
   if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});

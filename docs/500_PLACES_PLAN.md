@@ -57,3 +57,20 @@ Every place integrates directly with TravelCraft's Virtual Travel ("Wander") vie
 4. Valid `wiki_title` for keyless Wikimedia Commons thumbnails and Wikipedia summaries.
 5. Deterministic offline tests verify JSON schema, unique ranks/ids, valid coordinates, and
    wing membership.
+
+---
+
+## Wave 2 Progress (Shipped: 170 / 500)
+
+Wave 2 added 110 verified places across all 10 wings:
+
+- **Sensational Interiors**: 30 / 50 (+22: Melk Abbey, St. Peter's Basilica, Mezquita of Cordoba, Sheikh Zayed Mosque, San Rocco Venice, KHM Cupola Hall, St. Mark's Mosaics, Pantheon Rome, Grand Central, Palau de la Musica, Palais Garnier, Blue Mosque, King's College Chapel, Salt Cathedral of Zipaquira, Shah Mosque Isfahan, Registan Tilya-Kori, etc.)
+- **Active Volcanoes & Calderas**: 30 / 50 (+22: Fagradalsfjall, Erta Ale Lava Lake, Nyiragongo, Crater Lake, Teide, Piton de la Fournaise, Sakurajima, Mount Yasur, Cotopaxi, Villarrica, Kawah Ijen, Mount St. Helens, Yellowstone Grand Prismatic, Ngorongoro Crater, Sete Cidades, Volcan de Fuego, Pinatubo, Tongariro Emerald Lakes, etc.)
+- **High Peaks & Alpine**: 28 / 50 (+22: Jungfraujoch, Dachstein Skywalk, Fitz Roy, Kirkjufell, Trolltunga, Preikestolen, Zugspitze, Seceda, Alpe di Siusi, Moraine Lake, Mount Cook, Denali, Annapurna Base Camp, Laguna 69, Milford Sound, Schilthorn, Kitzsteinhorn, Stelvio Pass, Krimml Falls, Kilimanjaro, Table Mountain, Quiraing)
+- **Lost Cities & Wonders**: 15 / 50 (+8: Chichen Itza, Teotihuacan, Tikal, Bagan, Persepolis, Pompeii, Stonehenge, Easter Island)
+- **Palaces & Strongholds**: 13 / 50 (+8: Forbidden City, Hohensalzburg, Edinburgh Castle, Pena Palace, Generalife, Chambord, Alcazar of Seville, Matsumoto Castle)
+- **Canyons & Extreme Earth**: 14 / 50 (+8: Antelope Canyon, Pamukkale, Ha Long Bay, Giant's Causeway, Verdon Gorge, Fish River Canyon, Lencois Maranhenses, Skocjan Caves)
+- **Iconic Streets & Cities**: 11 / 50 (+6: Prague Old Town, Nyhavn, Chefchaouen, Jemaa el-Fnaa, Times Square, Alfama Lisbon)
+- **Temples & Sanctuaries**: 10 / 50 (+5: Golden Temple, Sumela Monastery, Senso-ji, Shwedagon, Abu Simbel)
+- **Libraries & Architecture**: 10 / 50 (+5: Trinity Long Room, Elbphilharmonie, Guggenheim Bilbao, Vienna State Opera, Bibliotheca Alexandrina)
+- **Edge of the World**: 9 / 50 (+4: Erg Chebbi Sahara, Tromso Fjellheisen, Svalbard, Paradise Bay Antarctica)

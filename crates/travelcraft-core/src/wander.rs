@@ -14,6 +14,7 @@ use crate::{db_err, TravelCraftEngine, TravelCraftError};
 
 const USER_AGENT: &str = "TravelCraft/0.3 (+https://github.com/sandraschi/travelcraft)";
 const SETTING_GOOGLE_MAPS_KEY: &str = "google_maps_api_key";
+const SETTING_WANDER_ACTIVE_ID: &str = "wander_active_place_id";
 
 /// A destination in the Virtual Travel library (built-in preset or user jump).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -700,6 +701,20 @@ impl TravelCraftEngine {
     /// True if a Google Maps API key is available from env or settings.
     pub fn has_google_maps_api_key(&self) -> bool {
         self.google_maps_api_key().is_some()
+    }
+
+    /// Return the currently active Virtual Travel destination id (shared between Desktop and Pico VR).
+    pub fn wander_active_id(&self) -> Option<String> {
+        self.setting_get(SETTING_WANDER_ACTIVE_ID)
+            .ok()
+            .flatten()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+    }
+
+    /// Persist the currently active Virtual Travel destination id so Desktop and Pico VR stay synced.
+    pub fn wander_set_active_id(&self, id: &str) -> Result<(), TravelCraftError> {
+        self.setting_set(SETTING_WANDER_ACTIVE_ID, id.trim())
     }
 
     pub fn wander_list(

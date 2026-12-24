@@ -55,8 +55,8 @@ mod tests {
     fn catalog_parses_with_unique_ids_valid_coords_and_known_wings() {
         let items = transmigrate_500();
         assert!(
-            items.len() >= 60,
-            "expected Wave 1 (>= 60), got {}",
+            items.len() >= 170,
+            "expected Wave 2 (>= 170), got {}",
             items.len()
         );
         let mut ids = HashSet::new();
