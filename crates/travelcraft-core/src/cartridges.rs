@@ -8,9 +8,8 @@ use crate::{db_err, TravelCraftEngine, TravelCraftError};
 use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use travelcraft_baedeker::cartridge::{
-    italy_country_cartridge, venice_city_cartridge, Cartridge, CartridgeKind, CartridgeSummary,
-    CurrentEvent, GeoBbox, Gotcha, LocalSpot, MapViewport, MediaAsset, ResolvedCartridge,
-    SurvivalKit, TransitSnapshot, Zone,
+    Cartridge, CartridgeKind, CartridgeSummary, CurrentEvent, GeoBbox, Gotcha, LocalSpot,
+    MapViewport, MediaAsset, ResolvedCartridge, SurvivalKit, TransitSnapshot, Zone,
 };
 use travelcraft_baedeker::{ArtworkRecord, ChronoWaypoint, StayItinerary};
 
@@ -531,45 +530,31 @@ impl TravelCraftEngine {
         self.cartridge_upsert(&c)
     }
 
-    /// Seed the reference Italy (`it`) + Venice (`it-venice`) cartridge pair (idempotent).
+    /// The Italy (`it`) and Venice (`it-venice`) built-ins. Installs them when missing and never
+    /// overwrites the person's edits; see [`TravelCraftEngine::ensure_builtin_cartridges`].
     pub fn cartridge_seed_venice(&self) -> Result<Vec<CartridgeSummary>, TravelCraftError> {
-        let it = self.cartridge_upsert(&italy_country_cartridge())?;
-        let ve = self.cartridge_upsert(&venice_city_cartridge())?;
-        Ok(vec![it, ve])
+        self.builtin_summaries(&["it", "it-venice"])
     }
 
-    /// Seed the model Japan (`jp`) + Kyoto (`jp-kyoto`) cartridge pair (idempotent).
+    /// The Japan (`jp`) and Kyoto (`jp-kyoto`) built-ins, as [`Self::cartridge_seed_venice`].
     pub fn cartridge_seed_japan(&self) -> Result<Vec<CartridgeSummary>, TravelCraftError> {
-        use travelcraft_baedeker::packs_japan::{japan_country_cartridge, kyoto_city_cartridge};
-        let jp = self.cartridge_upsert(&japan_country_cartridge())?;
-        let ky = self.cartridge_upsert(&kyoto_city_cartridge())?;
-        Ok(vec![jp, ky])
+        self.builtin_summaries(&["jp", "jp-kyoto"])
     }
 
-    /// Seed Austria/Salzburg, UK/London, and France/Paris cartridge pairs (idempotent).
+    /// The Austria, UK and France built-ins with their cities, as [`Self::cartridge_seed_venice`].
     pub fn cartridge_seed_europe(&self) -> Result<Vec<CartridgeSummary>, TravelCraftError> {
-        use travelcraft_baedeker::packs_europe::{
-            austria_country_cartridge, france_country_cartridge, london_city_cartridge,
-            paris_city_cartridge, salzburg_city_cartridge, uk_country_cartridge,
-        };
-        let at = self.cartridge_upsert(&austria_country_cartridge())?;
-        let szg = self.cartridge_upsert(&salzburg_city_cartridge())?;
-        let gb = self.cartridge_upsert(&uk_country_cartridge())?;
-        let lon = self.cartridge_upsert(&london_city_cartridge())?;
-        let fr = self.cartridge_upsert(&france_country_cartridge())?;
-        let par = self.cartridge_upsert(&paris_city_cartridge())?;
-        Ok(vec![at, szg, gb, lon, fr, par])
+        self.builtin_summaries(&["at", "at-salzburg", "gb", "gb-london", "fr", "fr-paris"])
     }
 
-    /// Seed all 5 country cartridges (`it`, `jp`, `at`, `gb`, `fr`) and 5 city cartridges
-    /// (`it-venice`, `jp-kyoto`, `at-salzburg`, `gb-london`, `fr-paris`) (idempotent).
+    /// Every built-in, as [`Self::cartridge_seed_venice`].
     pub fn cartridge_seed_all(&self) -> Result<Vec<CartridgeSummary>, TravelCraftError> {
-        let mut all = self.cartridge_seed_venice()?;
-        all.extend(self.cartridge_seed_japan()?);
-        all.extend(self.cartridge_seed_europe()?);
-        Ok(all)
+        let ids: Vec<String> = travelcraft_baedeker::builtins::builtin_cartridges()
+            .into_iter()
+            .map(|c| c.id)
+            .collect();
+        let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
+        self.builtin_summaries(&refs)
     }
-
     /// Compute an offline slippy-tile prefetch plan for a cartridge's `bbox` via `giscraft-core`.
     pub fn cartridge_tile_plan(
         &self,

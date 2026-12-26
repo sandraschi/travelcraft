@@ -2,6 +2,8 @@
 
 ## Next (after 0.3.0)
 
+- Built-in cartridges are installed on first start and upgraded only when you have not edited them. Your edits and deletions are kept; `travel_cartridge` `restore` brings a built-in back. Before, seeding overwrote your edits.
+
 - Removed controls that only claimed to work: Undo, Redo, Cut, Copy, Paste, Select All, Tune Route Weights, Use current sight, Add Waypoint, Add Custom Sight, Edit Waypoint Notes, and a login that accepted anything. `cargo xtask fake-ui` keeps new ones out.
 - Publishing a sight is real in the app, and the CLI no longer sends the Caravaggio page for an unknown sight.
 - New Nearby tab with OpenStreetMap places around the selected stop.

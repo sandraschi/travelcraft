@@ -3,6 +3,7 @@
 //! Integrates chrono-cartography, offline vector tiles,
 //! and a durable travel journal (SQLite, WAL, synchronous=FULL).
 
+pub mod builtins;
 pub mod cartridges;
 pub mod cities;
 pub mod fleet;
@@ -177,6 +178,8 @@ impl TravelCraftEngine {
             seq: AtomicU64::new(0),
         };
         engine.init_schema()?;
+        Self::create_origins_table(&engine.lock())?;
+        engine.ensure_builtin_cartridges()?;
         Ok(engine)
     }
 

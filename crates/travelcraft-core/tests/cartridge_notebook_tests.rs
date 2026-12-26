@@ -48,6 +48,8 @@ fn cartridge_crud_delete_guard_and_json_roundtrip() -> Result<(), Box<dyn std::e
     let engine = TravelCraftEngine::new_in_memory()?;
     let it = italy_country_cartridge();
     let ve = venice_city_cartridge();
+    // Built-ins are installed on open; start this test without Italy.
+    engine.cartridge_delete("it", true)?;
 
     // City cannot be created before its parent country exists.
     assert!(engine.cartridge_create(&ve).is_err());

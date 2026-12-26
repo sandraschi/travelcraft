@@ -183,11 +183,11 @@ fn tools() -> Value {
         ),
         tool(
             "travel_cartridge",
-            "Country & City Cartridge CRUD (offline field-guide packs with Country->City inheritance) plus giscraft tile planning. Operations: list, get, resolve, create, update, delete, import, export, seed_venice, seed_japan, seed_all, tile_plan, item_upsert, item_remove.",
+            "Country & City Cartridge CRUD (offline field-guide packs with Country->City inheritance) plus giscraft tile planning. Operations: list, get, resolve, create, update, delete, import, export, seed_venice, seed_japan, seed_all, restore, tile_plan, item_upsert, item_remove.",
             json!({
                 "operation": {
                     "type": "string",
-                    "enum": ["list", "get", "resolve", "create", "update", "delete", "import", "export", "seed_venice", "seed_japan", "seed_all", "tile_plan", "item_upsert", "item_remove"]
+                    "enum": ["list", "get", "resolve", "create", "update", "delete", "import", "export", "seed_venice", "seed_japan", "seed_all", "restore", "tile_plan", "item_upsert", "item_remove"]
                 },
                 "id": { "type": "string", "description": "Cartridge id slug, e.g. it, it-venice, jp, jp-kyoto" },
                 "kind": { "type": "string", "enum": ["country", "city"], "description": "Filter for list" },
@@ -548,6 +548,11 @@ fn dispatch_cartridge(engine: &TravelCraftEngine, args: &Value) -> Res {
         "seed_venice" => to_json(&engine.cartridge_seed_venice().map_err(engine_err)?),
         "seed_japan" => to_json(&engine.cartridge_seed_japan().map_err(engine_err)?),
         "seed_all" => to_json(&engine.cartridge_seed_all().map_err(engine_err)?),
+        "restore" => to_json(
+            &engine
+                .cartridge_restore_builtin(str_arg(args, "id")?)
+                .map_err(engine_err)?,
+        ),
         "tile_plan" => {
             let id = str_arg(args, "id")?;
             let min_z = args
