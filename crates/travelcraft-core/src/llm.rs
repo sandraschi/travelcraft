@@ -228,19 +228,19 @@ pub fn chat_tool_catalog() -> Vec<Value> {
         ),
         t(
             "travel_inspect",
-            "Inspect full country briefing by country code (AT or JP).",
+            "Inspect a country or city by code, id or name.",
             json!({ "country": { "type": "string" } }),
             &["country"],
         ),
         t(
             "travel_knowledge_tree",
-            "Knowledge tree for AT or JP.",
+            "Knowledge tree for a country or city (cities inherit their country's).",
             json!({ "country": { "type": "string" } }),
             &["country"],
         ),
         t(
             "travel_plan_route",
-            "Shorter order for the stops of the AT or JP route, with straight-line distances.",
+            "Shorter order for the stops of a place's main route, with straight-line distances.",
             json!({ "country": { "type": "string" } }),
             &["country"],
         ),

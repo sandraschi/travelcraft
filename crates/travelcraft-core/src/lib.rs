@@ -14,6 +14,7 @@ pub mod lens;
 pub mod llm;
 pub mod nearby;
 pub mod notebook;
+pub mod places;
 pub mod planner;
 pub mod publish;
 pub mod skills;
@@ -31,8 +32,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use thiserror::Error;
 use travelcraft_baedeker::{
-    offline_chat_answer, transit_blob_for_sight, BaedekerCatalog, ChronoWaypoint, CountryEdition,
-    RegionPack, SightChatContext, SightHit, StayItinerary,
+    offline_chat_answer, transit_blob_for_sight, BaedekerCatalog, ChronoWaypoint, RegionPack,
+    SightChatContext, SightHit, StayItinerary,
 };
 
 #[derive(Error, Debug)]
@@ -332,30 +333,6 @@ impl TravelCraftEngine {
         self.seed_virtual_presets()?;
         Ok(())
     }
-    pub fn list_countries(&self) -> Vec<CountryEdition> {
-        vec![
-            BaedekerCatalog::get_japan_craft(),
-            BaedekerCatalog::get_austria_craft(),
-        ]
-    }
-
-    pub fn get_country(&self, country_code: &str) -> Result<CountryEdition, TravelCraftError> {
-        match country_code.to_uppercase().as_str() {
-            "JP" | "JAPAN" => Ok(BaedekerCatalog::get_japan_craft()),
-            "AT" | "AUSTRIA" => Ok(BaedekerCatalog::get_austria_craft()),
-            other => Err(TravelCraftError::NotFound(other.to_string())),
-        }
-    }
-
-    /// Retrieve sovereign knowledge tree (hierarchical categorized intel).
-    pub fn get_knowledge_tree(
-        &self,
-        country_code: &str,
-    ) -> Result<travelcraft_baedeker::KnowledgeTree, TravelCraftError> {
-        BaedekerCatalog::get_knowledge_tree(country_code)
-            .ok_or_else(|| TravelCraftError::NotFound(format!("knowledge tree '{country_code}'")))
-    }
-
     /// Import or update an offline region pack into durable storage.
     pub fn import_region_pack(&self, pack: &RegionPack) -> Result<(), TravelCraftError> {
         let conn = self.lock();

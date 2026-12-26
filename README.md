@@ -55,8 +55,9 @@ Travelcraft is an offline, agent-native travel primer. The point is not a better
 
 | You say | Tool the agent calls | You get |
 |---|---|---|
-| "Which country editions are there?" | `travel_countries` | Austria and Japan editions |
+| "Which country editions are there?" | `travel_countries` | Austria, France, Italy, Japan and the UK, each with the stops of its cities |
 | "Plan 3 days in Austria" | `travel_itinerary` (AT, 3) | Day-by-day plan (1, 2, 3, 5, 7 or 14 days) |
+| "Plan 3 days in Venice" | `travel_itinerary` (it-venice, 3) | Day plan for any installed country or city, by code, id or name (Wien works too) |
 | "Shorter route through Japan" | `travel_plan_route` (JP) | The stops in a shorter order, starting at the first: 1070 km instead of 1491 km. Straight-line distances, with an hours and carbon estimate |
 | "What should I know about Venice?" | `travel_cartridge` (`seed_all` once, then `resolve`, `it-venice`) | The offline Venice guide with Italy basics merged in |
 | "Which painting is in this photo?" | `travel_lens` (`identify`) | An answer from a local Ollama vision model, matched against a cartridge. Needs such a model installed |
@@ -77,7 +78,7 @@ Travelcraft is an offline, agent-native travel primer. The point is not a better
 | You say | Why it does not work today | What it would take |
 |---|---|---|
 | "Is it open now?", prices, booking | `travel_nearby` returns the raw `opening_hours` tag but nothing evaluates it, and there is no price or booking data | An opening-hours evaluator; booking is out of scope |
-| "Plan 3 days in Venice" | Cartridges exist for ten places, but itinerary, route, map and trip board read only the Austria and Japan editions | Phase 2 of `docs/superpowers/plans/2026-12-15-honest-core-plan.md` |
+| "Show Venice on the street map" | The street map and trip board still know only Vienna and Tokyo | Task 8 of `docs/superpowers/plans/2026-12-15-honest-core-plan.md` |
 | "Plan 14 days in Austria" | The plan holds one stop per day and ends after day 8, and short plans can put Vienna and Hallstatt on the same day | Phase 3 of the same plan |
 | Contributing back to OpenStreetMap | Travelcraft reads OSM tiles, it does not edit OSM | A mapper workflow belongs in giscraft, not here |
 

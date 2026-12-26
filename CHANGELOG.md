@@ -2,6 +2,8 @@
 
 ## Next (after 0.3.0)
 
+- Every installed country and city can be planned, routed and inspected, by code (IT), id (it-venice) or name (Venice, Wien). A country plan also uses the stops of its cities, so 14 days in Austria now reach Salzburg. New built-in cartridges for Vienna and Tokyo, from the places already in the catalogue. Tokyo has only Nihonbashi so far.
+
 - Built-in cartridges are installed on first start and upgraded only when you have not edited them. Your edits and deletions are kept; `travel_cartridge` `restore` brings a built-in back. Before, seeding overwrote your edits.
 
 - Removed controls that only claimed to work: Undo, Redo, Cut, Copy, Paste, Select All, Tune Route Weights, Use current sight, Add Waypoint, Add Custom Sight, Edit Waypoint Notes, and a login that accepted anything. `cargo xtask fake-ui` keeps new ones out.

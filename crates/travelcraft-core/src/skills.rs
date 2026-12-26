@@ -21,7 +21,7 @@ pub struct SkillSummary {
 pub const SKILLS: &[SkillSrc] = &[
     SkillSrc {
         name: "travelcraft-advisor",
-        description: "Cultural travel advisor for Austria and Japan: itineraries, SightLens art context, nearby POIs, and transit.",
+        description: "Cultural travel advisor for every installed country and city: itineraries, SightLens art context, nearby POIs, and transit.",
         uri: "skill://travelcraft-advisor/SKILL.md",
         content: include_str!("../../../skills/travelcraft-advisor/SKILL.md"),
     },

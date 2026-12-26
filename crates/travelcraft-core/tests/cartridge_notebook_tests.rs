@@ -536,7 +536,10 @@ fn seed_all_installs_all_five_countries_and_five_cities() -> Result<(), Box<dyn 
 {
     let engine = TravelCraftEngine::new_in_memory()?;
     let seeded = engine.cartridge_seed_all()?;
-    assert_eq!(seeded.len(), 10);
+    assert_eq!(
+        seeded.len(),
+        travelcraft_baedeker::builtins::builtin_cartridges().len()
+    );
 
     for country_id in ["it", "jp", "at", "gb", "fr"] {
         let co = engine.cartridge_get(country_id)?;

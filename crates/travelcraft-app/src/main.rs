@@ -1326,7 +1326,7 @@ impl TravelCraftApp {
                                             .color(GOLD),
                                     );
                                     let roadmap = [
-                                        ("Every cartridge everywhere", "Italy, France, the United Kingdom and your own cartridges are stored and searchable, but route, itinerary, map and trip board still know only Austria and Japan."),
+                                        ("Every cartridge on the map", "Route, itinerary, MCP and CLI work for every installed country and city since 2026-12-26. The street map and trip board still know only Vienna and Tokyo."),
                                         ("Local `opening_hours` Evaluator", "Parse and evaluate raw OSM `opening_hours` tags locally so 'is it open now?' works offline."),
                                         ("Expanded Offline SightLens Catalogue", "Grow deterministic GPS + hint coverage for regional museums and landmarks (visual image-model classification remains out of scope)."),
                                         ("Deeper GISCraft Integration", "Richer offline vector tile styling and elevation profiles paired with `giscraft`."),

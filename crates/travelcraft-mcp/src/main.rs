@@ -49,7 +49,7 @@ fn tool(name: &str, desc: &str, props: Value, required: &[&str]) -> Value {
 }
 
 fn tools() -> Value {
-    let country = json!({ "type": "string", "description": "Country edition code: AT or JP" });
+    let country = json!({ "type": "string", "description": "Any installed country or city: code (AT), id (it-venice) or name (Vienna, Wien)" });
     let lat =
         json!({ "type": "number", "description": "Latitude, WGS84. Give it together with lon." });
     let lon =
@@ -100,7 +100,7 @@ fn tools() -> Value {
         ),
         tool(
             "travel_countries",
-            "List the available country editions (Austria, Japan).",
+            "List every installed country with its stops, including the stops of its cities.",
             json!({}),
             &[],
         ),
