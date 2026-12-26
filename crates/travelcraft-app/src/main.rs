@@ -165,6 +165,8 @@ pub struct TravelCraftApp {
     chat_dock: chat_dock::ChatDockState,
     settings: settings_view::SettingsState,
     city_canvas: city_map::CityCanvas,
+    /// Cartridge table stamp the city list was built from.
+    city_stamp: (i64, i64),
     kanban_draft: kanban_view::KanbanDraft,
     cartridge_studio: cartridge_view::CartridgeStudioState,
     nearby: nearby_view::NearbyPanel,
@@ -205,12 +207,15 @@ impl TravelCraftApp {
         let journal_log = engine.list_journal(500).unwrap_or_default();
         let itinerary = engine.plan_itinerary("JP", 3).ok();
         let mut status_msg = persist_note.unwrap_or_else(|| {
-            "Street maps of Vienna and Tokyo are ready. The trip board is under Kanban.".to_string()
+            "Street maps of every installed city are ready. The trip board is under Kanban."
+                .to_string()
         });
         if let Err(err) = engine.kanban_seed_cities() {
             status_msg = format!("{status_msg} Kanban seed failed: {err}");
         }
 
+        let city_views = engine.city_views().unwrap_or_default();
+        let city_stamp = engine.cartridge_stamp();
         let connections = connections_view::ConnectionsState::load(&engine);
         let fleet = FleetBases::load(&engine);
         let welcome = welcome::WelcomeState::load(engine.is_persistent());
@@ -241,7 +246,7 @@ impl TravelCraftApp {
             .map(|s| travelcraft_core::i18n::AppLocale::parse(&s))
             .unwrap_or_default();
 
-        Self {
+        let mut app = Self {
             engine,
             selected_country_code: "JP".to_string(),
             selected_waypoint_id: Some("jp_nihonbashi".to_string()),
@@ -284,7 +289,8 @@ impl TravelCraftApp {
             region_pack_json_input: String::new(),
             chat_dock: chat_dock::ChatDockState::default(),
             settings: settings_view::SettingsState::default(),
-            city_canvas: city_map::CityCanvas::for_country("JP"),
+            city_canvas: city_map::CityCanvas::new(city_views, "jp-tokyo"),
+            city_stamp,
             kanban_draft: kanban_view::KanbanDraft::default(),
             cartridge_studio: cartridge_view::CartridgeStudioState::default(),
             nearby: nearby_view::NearbyPanel::default(),
@@ -297,7 +303,19 @@ impl TravelCraftApp {
             publish_job: jobs::Job::default(),
             transit_job: jobs::Job::default(),
             fleet,
-        }
+        };
+        // The last country the guide showed, if it is still installed.
+        let saved = app
+            .engine
+            .setting_get("guide_country")
+            .ok()
+            .flatten()
+            .filter(|code| app.engine.resolve_place(code).is_ok());
+        let start = saved.unwrap_or_else(|| "JP".to_string());
+        let opening_note = app.status_msg.clone();
+        app.select_country(&start);
+        app.status_msg = opening_note;
+        app
     }
 
     fn load_chat(engine: &TravelCraftEngine) -> Vec<(String, String)> {
@@ -340,6 +358,77 @@ impl TravelCraftApp {
         };
         self.set_skin(next);
     }
+    /// Switch the whole guide to a country: waypoint, route, itinerary,
+    /// street map city and country sketch.
+    fn select_country(&mut self, code: &str) {
+        let code = code.to_ascii_uppercase();
+        self.selected_country_code = code.clone();
+        self.selected_info_item_id = None;
+        self.selected_waypoint_id = self.current_country().and_then(|c| {
+            c.curated_routes
+                .first()?
+                .waypoints
+                .first()
+                .map(|w| w.id.clone())
+        });
+        self.optimized_route = self.engine.plan_optimized_route(&code).ok();
+        self.refresh_itinerary();
+        self.sync_country_extent(&code);
+        self.chrono_canvas.reset_country(&code);
+        self.city_canvas.set_country(&code);
+        self.status_msg = format!("Guide: {}", self.country_title(&code));
+        self.save_setting("guide_country", &code);
+    }
+
+    /// Country sketch extent and city shortcuts from the cartridges.
+    fn sync_country_extent(&mut self, code: &str) {
+        let Ok(place) = self.engine.resolve_place(code) else {
+            return;
+        };
+        let c = &place.cartridge;
+        let home = match (&c.viewport, &c.bbox) {
+            (Some(v), _) => (v.lon, v.lat, v.zoom),
+            (None, Some(b)) => (
+                (b.min_lon + b.max_lon) / 2.0,
+                (b.min_lat + b.max_lat) / 2.0,
+                6.0,
+            ),
+            (None, None) => return,
+        };
+        let cities = self
+            .city_canvas
+            .views()
+            .iter()
+            .filter(|v| v.country_code.eq_ignore_ascii_case(code))
+            .map(|v| (v.title.clone(), v.home))
+            .collect();
+        self.chrono_canvas.set_country_extent(code, home, cities);
+    }
+
+    fn country_title(&self, code: &str) -> String {
+        self.engine
+            .list_countries()
+            .into_iter()
+            .find(|c| c.country_code.eq_ignore_ascii_case(code))
+            .map(|c| c.title)
+            .unwrap_or_else(|| code.to_string())
+    }
+
+    /// Every installed country as a selectable list. Returns the code clicked.
+    fn country_picker(&self, ui: &mut egui::Ui) -> Option<String> {
+        let mut picked = None;
+        for country in self.engine.list_countries() {
+            let on = country
+                .country_code
+                .eq_ignore_ascii_case(&self.selected_country_code);
+            let label = format!("{} ({})", country.title, country.country_code);
+            if ui.selectable_label(on, label).clicked() {
+                picked = Some(country.country_code.clone());
+            }
+        }
+        picked
+    }
+
     fn current_country(&self) -> Option<CountryEdition> {
         let mut ed = self.engine.get_country(&self.selected_country_code).ok()?;
         travelcraft_baedeker::pack_i18n::localize_edition(&mut ed, self.locale.code());
@@ -383,7 +472,8 @@ impl TravelCraftApp {
             .center_on(&self.selected_country_code, lat, lon, z);
     }
 
-    /// Open Vienna or Tokyo on the street map. Anywhere else opens the real OSM Chrono-Map.
+    /// Open the installed city that holds the point on the street map.
+    /// Anywhere else opens the real OSM Chrono-Map.
     fn open_on_map(&mut self, lat: f64, lon: f64, label: &str) {
         if self.city_canvas.show_place(lat, lon) {
             self.active_tab = ActiveViewTab::CityMap;
@@ -846,34 +936,18 @@ impl TravelCraftApp {
                                     }),
                                 ),
                                 (
-                                    "Edition: JapanCraft (Edo to Neo-Tokyo)",
-                                    "Switch active guide edition to Japan (Tokaido route)",
-                                    Box::new(|app| {
-                                        app.selected_country_code = "JP".into();
-                                        app.selected_waypoint_id = Some("jp_nihonbashi".into());
-                                        app.city_canvas.set_city(travelcraft_core::cities::TravelCity::Tokyo);
-                                        app.optimized_route =
-                                            app.engine.plan_optimized_route("JP").ok();
-                                        app.refresh_itinerary();
-                                        app.status_msg = "Loaded JapanCraft Edition".into();
-                                    }),
+                                    "Country: Japan",
+                                    "Switch the guide to Japan",
+                                    Box::new(|app| app.select_country("JP")),
                                 ),
                                 (
-                                    "Edition: AustriaCraft (Habsburg to Alpine)",
-                                    "Switch active guide edition to Austria (Danube to Alps)",
-                                    Box::new(|app| {
-                                        app.selected_country_code = "AT".into();
-                                        app.selected_waypoint_id = Some("at_stephansdom".into());
-                                        app.city_canvas.set_city(travelcraft_core::cities::TravelCity::Vienna);
-                                        app.optimized_route =
-                                            app.engine.plan_optimized_route("AT").ok();
-                                        app.refresh_itinerary();
-                                        app.status_msg = "Loaded AustriaCraft Edition".into();
-                                    }),
+                                    "Country: Austria",
+                                    "Switch the guide to Austria",
+                                    Box::new(|app| app.select_country("AT")),
                                 ),
                                 (
-                                    "View: Vienna and Tokyo maps",
-                                    "OpenStreetMap street maps of the two cities",
+                                    "View: City street maps",
+                                    "OpenStreetMap street maps of every installed city",
                                     Box::new(|app| {
                                         app.active_tab = ActiveViewTab::CityMap;
                                     }),
@@ -1326,7 +1400,7 @@ impl TravelCraftApp {
                                             .color(GOLD),
                                     );
                                     let roadmap = [
-                                        ("Every cartridge on the map", "Route, itinerary, MCP and CLI work for every installed country and city since 2026-12-26. The street map and trip board still know only Vienna and Tokyo."),
+                                        ("Every cartridge on the map", "Route, itinerary, MCP, CLI, street map and trip board work for every installed country and city since 2026-12-26."),
                                         ("Local `opening_hours` Evaluator", "Parse and evaluate raw OSM `opening_hours` tags locally so 'is it open now?' works offline."),
                                         ("Expanded Offline SightLens Catalogue", "Grow deterministic GPS + hint coverage for regional museums and landmarks (visual image-model classification remains out of scope)."),
                                         ("Deeper GISCraft Integration", "Richer offline vector tile styling and elevation profiles paired with `giscraft`."),
@@ -2117,36 +2191,14 @@ impl eframe::App for TravelCraftApp {
                         self.set_skin(next_skin);
                     }
 
-                    // Edition Switcher in top bar
-                    ui.menu_button(
-                        if self.selected_country_code == "JP" {
-                            "🇯🇵 JapanCraft"
-                        } else {
-                            "🇦🇹 AustriaCraft"
-                        },
-                        |ui| {
-                            if ui.button("🇯🇵 JapanCraft (Edo to Neo-Tokyo)").clicked() {
-                                self.selected_country_code = "JP".to_string();
-                                self.selected_waypoint_id = Some("jp_nihonbashi".to_string());
-                                self.city_canvas
-                                    .set_city(travelcraft_core::cities::TravelCity::Tokyo);
-                                self.optimized_route = self.engine.plan_optimized_route("JP").ok();
-                                self.refresh_itinerary();
-                                self.status_msg = "Loaded JapanCraft Edition".to_string();
-                                ui.close();
-                            }
-                            if ui.button("🇦🇹 AustriaCraft (Habsburg to Alpine)").clicked() {
-                                self.selected_country_code = "AT".to_string();
-                                self.selected_waypoint_id = Some("at_stephansdom".to_string());
-                                self.city_canvas
-                                    .set_city(travelcraft_core::cities::TravelCity::Vienna);
-                                self.optimized_route = self.engine.plan_optimized_route("AT").ok();
-                                self.refresh_itinerary();
-                                self.status_msg = "Loaded AustriaCraft Edition".to_string();
-                                ui.close();
-                            }
-                        },
-                    );
+                    // One place picker for every installed country.
+                    let current = self.country_title(&self.selected_country_code);
+                    ui.menu_button(current, |ui| {
+                        if let Some(code) = self.country_picker(ui) {
+                            self.select_country(&code);
+                            ui.close();
+                        }
+                    });
                 });
             });
         });
@@ -2279,30 +2331,9 @@ impl eframe::App for TravelCraftApp {
                         )
                         .default_open(true)
                         .show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                let jp_sel = self.selected_country_code == "JP";
-                                if ui.selectable_label(jp_sel, "JapanCraft").clicked() {
-                                    self.selected_country_code = "JP".to_string();
-                                    self.selected_waypoint_id = Some("jp_nihonbashi".to_string());
-                                    self.selected_info_item_id = None;
-                                    self.optimized_route =
-                                        self.engine.plan_optimized_route("JP").ok();
-                                    self.refresh_itinerary();
-                                    self.chrono_canvas.reset_country("JP");
-                                    self.status_msg = "Selected JapanCraft Edition".to_string();
-                                }
-                                let at_sel = self.selected_country_code == "AT";
-                                if ui.selectable_label(at_sel, "AustriaCraft").clicked() {
-                                    self.selected_country_code = "AT".to_string();
-                                    self.selected_waypoint_id = Some("at_stephansdom".to_string());
-                                    self.selected_info_item_id = None;
-                                    self.optimized_route =
-                                        self.engine.plan_optimized_route("AT").ok();
-                                    self.refresh_itinerary();
-                                    self.chrono_canvas.reset_country("AT");
-                                    self.status_msg = "Selected AustriaCraft Edition".to_string();
-                                }
-                            });
+                            if let Some(code) = self.country_picker(ui) {
+                                self.select_country(&code);
+                            }
                         });
 
                         ui.add_space(4.0);
@@ -2441,11 +2472,10 @@ impl eframe::App for TravelCraftApp {
                             ui.add_space(6.0);
 
                             // SECTION 2: Sovereign Knowledge Tree (Japan or Austria)
-                            let tree_title = if self.selected_country_code == "AT" {
-                                "🌳 AustriaCraft Knowledge Tree"
-                            } else {
-                                "🌳 JapanCraft Knowledge Tree"
-                            };
+                            let tree_title = format!(
+                                "Knowledge tree: {}",
+                                self.country_title(&self.selected_country_code)
+                            );
                             egui::CollapsingHeader::new(
                                 egui::RichText::new(tree_title)
                                     .size(15.0)
@@ -2564,22 +2594,30 @@ impl eframe::App for TravelCraftApp {
         }
 
         // CENTRAL PANEL
+        if matches!(
+            self.active_tab,
+            ActiveViewTab::CityMap | ActiveViewTab::Kanban
+        ) {
+            let stamp = self.engine.cartridge_stamp();
+            if stamp != self.city_stamp {
+                self.city_stamp = stamp;
+                self.city_canvas
+                    .set_views(self.engine.city_views().unwrap_or_default());
+            }
+        }
         egui::CentralPanel::default().show(ui, |ui| {
             match self.active_tab {
                 ActiveViewTab::CityMap => {
                     if let Some(pick) = city_map::show(ui, &mut self.city_canvas) {
-                        if pick.id.starts_with("at_") {
-                            self.selected_country_code = "AT".to_string();
-                            self.selected_waypoint_id = Some(pick.id.clone());
-                        } else if pick.id.starts_with("jp_") {
-                            self.selected_country_code = "JP".to_string();
+                        if !pick.country_code.is_empty() {
+                            self.selected_country_code = pick.country_code.to_ascii_uppercase();
                             self.selected_waypoint_id = Some(pick.id.clone());
                         }
                         self.status_msg = format!("Map: {} ({:.4}, {:.4})", pick.name, pick.lat, pick.lon);
                     }
                 }
                 ActiveViewTab::Kanban => {
-                    if let Some(jump) = kanban_view::show(ui, &self.engine, &mut self.kanban_draft)
+                    if let Some(jump) = kanban_view::show(ui, &self.engine, &mut self.kanban_draft, self.city_canvas.views())
                     {
                         self.open_on_map(jump.lat, jump.lon, &jump.label);
                     }
@@ -3194,12 +3232,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let loaded_packs = engine.list_region_packs()?;
         let kanban_seeded = engine.kanban_seed_cities()?;
         let kanban_cards = engine.kanban_list()?.len();
-        let vienna_places =
-            travelcraft_core::cities::places_in_city(travelcraft_core::cities::TravelCity::Vienna)
-                .len();
-        let tokyo_places =
-            travelcraft_core::cities::places_in_city(travelcraft_core::cities::TravelCity::Tokyo)
-                .len();
+        let vienna_places = engine.city_view("at-vienna")?.places.len();
+        let tokyo_places = engine.city_view("jp-tokyo")?.places.len();
 
         // Only values this run worked out. A feature flag written as `true` proves nothing.
         let smoke_payload = json!({

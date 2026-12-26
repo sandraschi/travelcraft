@@ -37,8 +37,12 @@ pub enum ChronoMapAction {
 }
 
 pub struct ChronoMapCanvas {
-    cam_at: Camera,
-    cam_jp: Camera,
+    /// Whole-country views, keyed by upper-case country code. Set from the
+    /// country cartridge; AT and JP have a built-in fallback.
+    homes: HashMap<String, Camera>,
+    cams: HashMap<String, Camera>,
+    /// City shortcuts per country: title and home view.
+    cities: HashMap<String, Vec<(String, Camera)>>,
     textures: HashMap<String, egui::TextureHandle>,
     failed: HashSet<String>,
     fetching: Option<PendingTile>,
@@ -46,19 +50,35 @@ pub struct ChronoMapCanvas {
     tile_note: String,
 }
 
+const WORLD: Camera = Camera {
+    lng: 0.0,
+    lat: 20.0,
+    zoom: 5.0,
+};
+
 impl Default for ChronoMapCanvas {
     fn default() -> Self {
-        Self {
-            cam_at: Camera {
+        let mut homes = HashMap::new();
+        homes.insert(
+            "AT".to_string(),
+            Camera {
                 lng: 14.3,
                 lat: 47.7,
                 zoom: 7.2,
             },
-            cam_jp: Camera {
+        );
+        homes.insert(
+            "JP".to_string(),
+            Camera {
                 lng: 137.4,
                 lat: 35.4,
                 zoom: 6.4,
             },
+        );
+        Self {
+            homes,
+            cams: HashMap::new(),
+            cities: HashMap::new(),
             textures: HashMap::new(),
             failed: HashSet::new(),
             fetching: None,
@@ -69,12 +89,36 @@ impl Default for ChronoMapCanvas {
 }
 
 impl ChronoMapCanvas {
+    fn home(&self, country_code: &str) -> Camera {
+        self.homes
+            .get(&country_code.to_ascii_uppercase())
+            .copied()
+            .unwrap_or(WORLD)
+    }
+
     fn cam_mut(&mut self, country_code: &str) -> &mut Camera {
-        if country_code.eq_ignore_ascii_case("AT") {
-            &mut self.cam_at
-        } else {
-            &mut self.cam_jp
-        }
+        let home = self.home(country_code);
+        self.cams
+            .entry(country_code.to_ascii_uppercase())
+            .or_insert(home)
+    }
+
+    /// Whole-country view and city shortcuts from the cartridges.
+    pub fn set_country_extent(
+        &mut self,
+        country_code: &str,
+        home: (f64, f64, f32),
+        cities: Vec<(String, (f64, f64, f32))>,
+    ) {
+        let key = country_code.to_ascii_uppercase();
+        let cam = |(lng, lat, zoom): (f64, f64, f32)| Camera {
+            lng,
+            lat,
+            zoom: zoom.clamp(5.0, 16.0),
+        };
+        self.homes.insert(key.clone(), cam(home));
+        self.cities
+            .insert(key, cities.into_iter().map(|(t, h)| (t, cam(h))).collect());
     }
 
     pub fn center_on(&mut self, country_code: &str, lat: f64, lon: f64, zoom: f32) {
@@ -85,19 +129,8 @@ impl ChronoMapCanvas {
     }
 
     pub fn reset_country(&mut self, country_code: &str) {
-        if country_code.eq_ignore_ascii_case("AT") {
-            self.cam_at = Camera {
-                lng: 14.3,
-                lat: 47.7,
-                zoom: 7.2,
-            };
-        } else {
-            self.cam_jp = Camera {
-                lng: 137.4,
-                lat: 35.4,
-                zoom: 6.4,
-            };
-        }
+        let home = self.home(country_code);
+        self.cams.insert(country_code.to_ascii_uppercase(), home);
     }
 }
 
@@ -171,26 +204,18 @@ pub fn ui_chrono_map_tab(
                 .color(pal.accent),
         );
         ui.separator();
-        if country_code.eq_ignore_ascii_case("AT") {
-            if ui.button("Vienna Basin").clicked() {
-                canvas.center_on(country_code, 48.2085, 16.3738, 12.0);
+        let shortcuts = canvas
+            .cities
+            .get(&country_code.to_ascii_uppercase())
+            .cloned()
+            .unwrap_or_default();
+        for (title, cam) in shortcuts {
+            if ui.button(title).clicked() {
+                canvas.center_on(country_code, cam.lat, cam.lng, cam.zoom);
             }
-            if ui.button("Salzkammergut").clicked() {
-                canvas.center_on(country_code, 47.5622, 13.6493, 10.5);
-            }
-            if ui.button("Full Austria").clicked() {
-                canvas.reset_country(country_code);
-            }
-        } else {
-            if ui.button("Tokyo & Edo").clicked() {
-                canvas.center_on(country_code, 35.6840, 139.7745, 11.5);
-            }
-            if ui.button("Kyoto & Kansai").clicked() {
-                canvas.center_on(country_code, 34.9949, 135.7727, 11.5);
-            }
-            if ui.button("Full Japan").clicked() {
-                canvas.reset_country(country_code);
-            }
+        }
+        if ui.button("Whole country").clicked() {
+            canvas.reset_country(country_code);
         }
         if let Some(w) = selected_wp {
             ui.separator();

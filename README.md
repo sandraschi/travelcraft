@@ -78,7 +78,6 @@ Travelcraft is an offline, agent-native travel primer. The point is not a better
 | You say | Why it does not work today | What it would take |
 |---|---|---|
 | "Is it open now?", prices, booking | `travel_nearby` returns the raw `opening_hours` tag but nothing evaluates it, and there is no price or booking data | An opening-hours evaluator; booking is out of scope |
-| "Show Venice on the street map" | The street map and trip board still know only Vienna and Tokyo | Task 8 of `docs/superpowers/plans/2026-12-15-honest-core-plan.md` |
 | "Plan 14 days in Austria" | The plan holds one stop per day and ends after day 8, and short plans can put Vienna and Hallstatt on the same day | Phase 3 of the same plan |
 | Contributing back to OpenStreetMap | Travelcraft reads OSM tiles, it does not edit OSM | A mapper workflow belongs in giscraft, not here |
 

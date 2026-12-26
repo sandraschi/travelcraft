@@ -1,4 +1,4 @@
-//! Street maps of Vienna and Tokyo.
+//! Street maps of every installed city cartridge.
 //! Tiles are keyless OpenStreetMap, cached on disk by giscraft-core.
 //! The country chrono sketch is a different view.
 
@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 use giscraft_core::tiles::{self, Tile};
-use travelcraft_core::cities::{places_in_city, CityPlace, TravelCity};
+use travelcraft_core::cities::{CityPlace, CityView};
 
 const PAPER: egui::Color32 = egui::Color32::from_rgb(232, 226, 214);
 const INK: egui::Color32 = egui::Color32::from_rgb(12, 16, 28);
@@ -19,10 +19,23 @@ struct Camera {
     zoom: f32,
 }
 
+impl Camera {
+    fn home(view: &CityView) -> Self {
+        let (lng, lat, zoom) = view.home;
+        Self {
+            lng,
+            lat,
+            zoom: zoom.clamp(10.0, 17.0),
+        }
+    }
+}
+
 pub struct CityCanvas {
-    pub city: TravelCity,
-    vienna: Camera,
-    tokyo: Camera,
+    /// Installed city cartridges, refreshed with `set_views`.
+    views: Vec<CityView>,
+    /// Id of the city on screen; empty when no city is installed.
+    pub city_id: String,
+    cameras: HashMap<String, Camera>,
     textures: HashMap<String, egui::TextureHandle>,
     failed: HashSet<String>,
     fetching: Option<PendingTile>,
@@ -41,61 +54,100 @@ pub struct MapPick {
     pub name: String,
     pub lat: f64,
     pub lon: f64,
+    /// Country of the city the pin is in, for the country picker.
+    pub country_code: String,
 }
 
 impl CityCanvas {
-    pub fn for_country(code: &str) -> Self {
-        let city = if code.eq_ignore_ascii_case("AT") {
-            TravelCity::Vienna
-        } else {
-            TravelCity::Tokyo
-        };
-        Self::new(city)
-    }
-
-    pub fn new(city: TravelCity) -> Self {
-        let vienna_home = TravelCity::Vienna.home();
-        let tokyo_home = TravelCity::Tokyo.home();
-        Self {
-            city,
-            vienna: Camera {
-                lng: vienna_home.0,
-                lat: vienna_home.1,
-                zoom: vienna_home.2,
-            },
-            tokyo: Camera {
-                lng: tokyo_home.0,
-                lat: tokyo_home.1,
-                zoom: tokyo_home.2,
-            },
+    pub fn new(views: Vec<CityView>, preferred: &str) -> Self {
+        let mut canvas = Self {
+            views: Vec::new(),
+            city_id: String::new(),
+            cameras: HashMap::new(),
             textures: HashMap::new(),
             failed: HashSet::new(),
             fetching: None,
             tiles_blocked: false,
             tile_note: String::new(),
             selected_id: None,
+        };
+        canvas.set_views(views);
+        canvas.set_city(preferred);
+        canvas
+    }
+
+    /// Replace the city list (after a cartridge was added, edited or
+    /// deleted). Cameras of cities that are still there are kept.
+    pub fn set_views(&mut self, views: Vec<CityView>) {
+        self.cameras
+            .retain(|id, _| views.iter().any(|v| &v.id == id));
+        self.views = views;
+        if self.view().is_none() {
+            self.city_id = self.views.first().map(|v| v.id.clone()).unwrap_or_default();
         }
     }
 
-    pub fn set_city(&mut self, city: TravelCity) {
-        self.city = city;
+    pub fn views(&self) -> &[CityView] {
+        &self.views
+    }
+
+    pub fn view(&self) -> Option<&CityView> {
+        self.views.iter().find(|v| v.id == self.city_id)
+    }
+
+    /// Show a city by id. Unknown ids leave the map where it is.
+    pub fn set_city(&mut self, id: &str) -> bool {
+        if self.views.iter().any(|v| v.id == id) {
+            self.city_id = id.to_string();
+            true
+        } else {
+            false
+        }
+    }
+
+    /// First city of a country, for the country picker.
+    pub fn set_country(&mut self, country_code: &str) -> bool {
+        let already = self
+            .view()
+            .is_some_and(|v| v.country_code.eq_ignore_ascii_case(country_code));
+        if already {
+            return true;
+        }
+        let id = self
+            .views
+            .iter()
+            .find(|v| v.country_code.eq_ignore_ascii_case(country_code))
+            .map(|v| v.id.clone());
+        match id {
+            Some(id) => self.set_city(&id),
+            None => false,
+        }
     }
 
     pub fn go_home(&mut self) {
-        let (lng, lat, zoom) = self.city.home();
-        let cam = self.camera_mut();
-        cam.lng = lng;
-        cam.lat = lat;
-        cam.zoom = zoom;
+        if let Some(home) = self.view().map(Camera::home) {
+            *self.camera_mut() = home;
+        }
     }
 
     /// Center a city map on a coordinate. Returns false when the point is
-    /// outside both cities (the caller can open the country sketch).
+    /// outside every installed city (the caller can open the country sketch).
     pub fn show_place(&mut self, lat: f64, lon: f64) -> bool {
-        let Some(city) = TravelCity::from_coords(lat, lon) else {
+        let city = self
+            .views
+            .iter()
+            .filter(|v| v.contains(lat, lon))
+            .min_by(|a, b| {
+                let area = |v: &CityView| {
+                    (v.bbox.max_lat - v.bbox.min_lat) * (v.bbox.max_lon - v.bbox.min_lon)
+                };
+                area(a).total_cmp(&area(b))
+            })
+            .map(|v| v.id.clone());
+        let Some(city) = city else {
             return false;
         };
-        self.city = city;
+        self.city_id = city;
         let cam = self.camera_mut();
         cam.lat = lat;
         cam.lng = lon;
@@ -104,17 +156,19 @@ impl CityCanvas {
     }
 
     fn camera(&self) -> Camera {
-        match self.city {
-            TravelCity::Vienna => self.vienna,
-            TravelCity::Tokyo => self.tokyo,
+        if let Some(cam) = self.cameras.get(&self.city_id) {
+            return *cam;
         }
+        self.view().map(Camera::home).unwrap_or(Camera {
+            lng: 0.0,
+            lat: 20.0,
+            zoom: 10.0,
+        })
     }
 
     fn camera_mut(&mut self) -> &mut Camera {
-        match self.city {
-            TravelCity::Vienna => &mut self.vienna,
-            TravelCity::Tokyo => &mut self.tokyo,
-        }
+        let home = self.camera();
+        self.cameras.entry(self.city_id.clone()).or_insert(home)
     }
 }
 
@@ -122,17 +176,26 @@ pub fn show(ui: &mut egui::Ui, canvas: &mut CityCanvas) -> Option<MapPick> {
     ui.horizontal_wrapped(|ui| {
         ui.heading("Street map");
         ui.separator();
-        if ui
-            .selectable_label(canvas.city == TravelCity::Vienna, "Vienna")
-            .clicked()
-        {
-            canvas.set_city(TravelCity::Vienna);
-        }
-        if ui
-            .selectable_label(canvas.city == TravelCity::Tokyo, "Tokyo")
-            .clicked()
-        {
-            canvas.set_city(TravelCity::Tokyo);
+        let current = canvas
+            .view()
+            .map(|v| v.title.clone())
+            .unwrap_or_else(|| "No city installed".to_string());
+        let mut chosen: Option<String> = None;
+        egui::ComboBox::from_id_salt("street-map-city")
+            .selected_text(current)
+            .show_ui(ui, |ui| {
+                for view in canvas.views() {
+                    let label = format!("{} ({})", view.title, view.country_code);
+                    if ui
+                        .selectable_label(view.id == canvas.city_id, label)
+                        .clicked()
+                    {
+                        chosen = Some(view.id.clone());
+                    }
+                }
+            });
+        if let Some(id) = chosen {
+            canvas.set_city(&id);
         }
         if ui.button("Whole city").clicked() {
             canvas.go_home();
@@ -146,7 +209,7 @@ pub fn show(ui: &mut egui::Ui, canvas: &mut CityCanvas) -> Option<MapPick> {
             cam.zoom = (cam.zoom + 0.5).clamp(10.0, 17.0);
         }
         let cam = canvas.camera();
-        ui.label(format!("{}   z {:.1}", canvas.city.label(), cam.zoom));
+        ui.label(format!("z {:.1}", cam.zoom));
         if ui.button("Retry tiles").clicked() {
             canvas.failed.clear();
             canvas.fetching = None;
@@ -154,9 +217,15 @@ pub fn show(ui: &mut egui::Ui, canvas: &mut CityCanvas) -> Option<MapPick> {
             canvas.tile_note.clear();
         }
     });
+    if canvas.view().is_none() {
+        ui.label(
+            "No city cartridge is installed. Add one in the cartridge studio, or restore a built-in city.",
+        );
+        return None;
+    }
     ui.label(
         egui::RichText::new(
-            "OpenStreetMap streets. Drag to pan, wheel to zoom. Gold dots are catalogue stops. Names show up close, or under the cursor.",
+            "OpenStreetMap streets. Drag to pan, wheel to zoom. Gold dots are the city cartridge's places. Names show up close, or under the cursor.",
         )
         .size(14.0),
     );
@@ -219,11 +288,17 @@ pub fn show(ui: &mut egui::Ui, canvas: &mut CityCanvas) -> Option<MapPick> {
 
     paint_tiles(ui, canvas, &painter, rect, cam);
 
-    let places = places_in_city(canvas.city);
+    let (places, country_code) = canvas
+        .view()
+        .map(|v| (v.places.clone(), v.country_code.clone()))
+        .unwrap_or_default();
     let mut pick = None;
     if response.clicked() {
         if let Some(pos) = response.interact_pointer_pos() {
-            pick = nearest_pin(&places, pos, rect, cam, 16.0);
+            pick = nearest_pin(&places, pos, rect, cam, 16.0).map(|mut p| {
+                p.country_code = country_code.clone();
+                p
+            });
             canvas.selected_id = pick.as_ref().map(|p| p.id.clone());
         }
     }
@@ -248,13 +323,9 @@ pub fn show(ui: &mut egui::Ui, canvas: &mut CityCanvas) -> Option<MapPick> {
         INK,
     );
 
-    match canvas.city {
-        TravelCity::Vienna => canvas.vienna = cam,
-        TravelCity::Tokyo => canvas.tokyo = cam,
-    }
+    *canvas.camera_mut() = cam;
     pick
 }
-
 fn paint_tiles(
     ui: &mut egui::Ui,
     canvas: &mut CityCanvas,
@@ -449,6 +520,7 @@ fn nearest_pin(
                     name: place.name.clone(),
                     lat: place.lat,
                     lon: place.lon,
+                    country_code: String::new(),
                 },
             ));
         }
@@ -487,5 +559,68 @@ fn draw_pin(
             egui::Color32::from_rgba_unmultiplied(255, 252, 245, 230),
         );
         painter.galley(chip.min + egui::vec2(4.0, 2.0), galley, INK);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use travelcraft_core::{TravelCraftEngine, TravelCraftError};
+
+    type R = Result<(), TravelCraftError>;
+
+    fn canvas() -> Result<(TravelCraftEngine, CityCanvas), TravelCraftError> {
+        let engine = TravelCraftEngine::new_in_memory()?;
+        let views = engine.city_views()?;
+        Ok((engine, CityCanvas::new(views, "jp-tokyo")))
+    }
+
+    #[test]
+    fn every_installed_city_is_on_the_picker() -> R {
+        let (_engine, canvas) = canvas()?;
+        assert_eq!(canvas.city_id, "jp-tokyo");
+        let ids: Vec<&str> = canvas.views().iter().map(|v| v.id.as_str()).collect();
+        for id in [
+            "at-vienna",
+            "it-venice",
+            "gb-london",
+            "fr-paris",
+            "jp-kyoto",
+        ] {
+            assert!(ids.contains(&id), "{id} not in {ids:?}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn country_picker_moves_the_street_map() -> R {
+        let (_engine, mut canvas) = canvas()?;
+        assert!(canvas.set_country("IT"));
+        assert_eq!(canvas.city_id, "it-venice");
+        assert!(canvas.set_country("JP"));
+        assert!(canvas.city_id.starts_with("jp-"));
+        assert!(!canvas.set_country("ZZ"));
+        Ok(())
+    }
+
+    #[test]
+    fn show_place_finds_the_city_or_says_no() -> R {
+        let (_engine, mut canvas) = canvas()?;
+        assert!(canvas.show_place(48.2085, 16.3738));
+        assert_eq!(canvas.city_id, "at-vienna");
+        assert!((canvas.camera().zoom - 15.0).abs() < f32::EPSILON);
+        assert!(!canvas.show_place(0.0, 0.0));
+        assert_eq!(canvas.city_id, "at-vienna");
+        Ok(())
+    }
+
+    #[test]
+    fn deleted_city_drops_off_and_the_map_moves_on() -> R {
+        let (engine, mut canvas) = canvas()?;
+        engine.cartridge_delete("jp-tokyo", false)?;
+        canvas.set_views(engine.city_views()?);
+        assert_ne!(canvas.city_id, "jp-tokyo");
+        assert!(canvas.views().iter().all(|v| v.id != "jp-tokyo"));
+        Ok(())
     }
 }

@@ -31,7 +31,7 @@
 | Module / Capability | What It Does |
 | :--- | :--- |
 | **Chrono-GIS & City Maps** | WGS84 vector projection, mouse-wheel zoom & pan, high-contrast Vienna & Tokyo city maps, `giscraft-core` geodesic Haversine distances, and `qgiscraft` (`:11254`) Z16/Z8 slippy-tile math. |
-| **Stay Itineraries & Trip Kanban** | Curated 1/2/3/5/7/14-day itinerary plans per edition (`AT`, `JP`), plus a SQLite-backed Trip Kanban board seeded with Vienna and Tokyo places. |
+| **Stay Itineraries & Trip Kanban** | Curated 1/2/3/5/7/14-day itinerary plans per edition (`AT`, `JP`), plus a SQLite-backed Trip Kanban board seeded with Vienna and Tokyo places; new cards can go to any installed city cartridge. The street map lists every installed city, and the place picker every installed country. |
 | **SightLens & Artwork Dossiers** | Offline deterministic matching by GPS + hint for landmarks and museum masterpieces (Stephansdom, KHM Caravaggio *Rosenkranzmadonna*, Klimt *The Kiss*, Bruegel, Hokusai, plus edition waypoints). |
 | **Sight Chat & `Ctrl+J` AI Chat Dock** | Grounded Q&A combining the sight info blob, `qgiscraft` map blob, and offline/live transit blob. Supports Ollama (`:11434`), LM Studio (`:1234`), Gemini, OpenAI-compatible, and Anthropic, with an automatic `OFFLINE BLOB` extractive fallback and Windows SAPI / `speech-mcp` (`:10909`) voice output. |
 | **Route Optimization** | Finds a shorter order for the stops of a route, starting at the first one, and shows it next to the length of the guide order. Straight-line distances; hours and carbon are estimates. |

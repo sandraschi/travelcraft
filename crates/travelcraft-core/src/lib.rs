@@ -12,6 +12,7 @@ pub mod i18n_pages;
 pub mod kanban;
 pub mod lens;
 pub mod llm;
+pub mod migrate;
 pub mod nearby;
 pub mod notebook;
 pub mod places;
@@ -181,6 +182,7 @@ impl TravelCraftEngine {
         engine.init_schema()?;
         Self::create_origins_table(&engine.lock())?;
         engine.ensure_builtin_cartridges()?;
+        engine.migrate()?;
         Ok(engine)
     }
 

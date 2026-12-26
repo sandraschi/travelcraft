@@ -4,7 +4,7 @@
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
-use crate::cities::{places_in_city, TravelCity};
+use crate::cities::SEED_CITY_IDS;
 use crate::{db_err, TravelCraftEngine, TravelCraftError};
 
 pub const KANBAN_COLUMNS: [&str; 4] = ["backlog", "this_trip", "booked", "done"];
@@ -66,7 +66,8 @@ impl TravelCraftEngine {
         Ok(out)
     }
 
-    /// Insert catalogue stops for Vienna and Tokyo when the board is empty.
+    /// Insert the Vienna and Tokyo cartridge stops when the board is empty.
+    /// A city the user deleted is skipped.
     /// Returns how many cards were inserted. A second call inserts nothing.
     pub fn kanban_seed_cities(&self) -> Result<usize, TravelCraftError> {
         {
@@ -79,8 +80,11 @@ impl TravelCraftEngine {
             }
         }
         let mut rows = Vec::new();
-        for city in [TravelCity::Vienna, TravelCity::Tokyo] {
-            for (index, place) in places_in_city(city).into_iter().enumerate() {
+        for city_id in SEED_CITY_IDS {
+            let Ok(view) = self.city_view(city_id) else {
+                continue;
+            };
+            for (index, place) in view.places.into_iter().enumerate() {
                 let column = if index == 0 { "this_trip" } else { "backlog" };
                 let title: String = place.name.chars().take(200).collect();
                 let note: String = place.note.chars().take(2_000).collect();
@@ -90,7 +94,7 @@ impl TravelCraftEngine {
                     self.new_entry_id("CARD"),
                     column,
                     title,
-                    city.id().to_string(),
+                    view.id.clone(),
                     note,
                     place.lat,
                     place.lon,
@@ -123,8 +127,15 @@ impl TravelCraftEngine {
         let note = note.trim();
         Self::check_text("title", title, 200, true)?;
         Self::check_text("note", note, 2_000, false)?;
-        let city = TravelCity::parse(city)
-            .ok_or_else(|| TravelCraftError::Invalid("city must be vienna or tokyo".to_string()))?;
+        let city = match self.city_view(city.trim()) {
+            Ok(view) => view.id,
+            Err(_) => {
+                return Err(TravelCraftError::Invalid(format!(
+                    "city must be an installed city cartridge id such as at-vienna, not {:?}",
+                    city.trim()
+                )))
+            }
+        };
         let card_id = self.new_entry_id("CARD");
         let conn = self.lock();
         let sort_key: i64 = conn
@@ -138,14 +149,14 @@ impl TravelCraftEngine {
             "INSERT INTO kanban_cards
                 (card_id, column_id, title, city, note, lat, lon, sort_key)
              VALUES (?1, 'backlog', ?2, ?3, ?4, NULL, NULL, ?5)",
-            params![card_id, title, city.id(), note, sort_key],
+            params![card_id, title, city, note, sort_key],
         )
         .map_err(db_err)?;
         Ok(KanbanCard {
             card_id,
             column_id: "backlog".to_string(),
             title: title.to_string(),
-            city: city.id().to_string(),
+            city,
             note: note.to_string(),
             lat: None,
             lon: None,

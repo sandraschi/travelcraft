@@ -49,7 +49,7 @@ is this" questions. Sandra uses the egui app and the iPad dossier page.
 ## UI/UX Architecture & Menu Bar Standard
 
 In accordance with [`CRAFT_MENU_BAR_STANDARD.md`](../../mcp-central-docs/standards/rust-artcraft/CRAFT_MENU_BAR_STANDARD.md):
-- **Pattern 2 (Viewport-Centric Craft Workstation):** Opening canvas is a street map of Vienna or Tokyo, with a trip kanban beside it. The country chrono sketch is still there, under View, out of the main row. Top quick button row acts as accelerators into the `View` menu. To add a new regional guide or routing tool:
+- **Pattern 2 (Viewport-Centric Craft Workstation):** Opening canvas is a street map of any installed city cartridge (Vienna, Tokyo, Venice, London ...), with a trip kanban beside it. The country chrono sketch is still there, under View, out of the main row. Top quick button row acts as accelerators into the `View` menu. To add a new regional guide or routing tool:
   1. Register a visibility toggle in the `View` or `Window` menu.
   2. Add an entry in the sidebar Edition / Sights toolbox.
   3. Call the engine from the menu item. (A `Command::dispatch` bus was planned here and never built.) `cargo xtask fake-ui` rejects items that only set a status text.

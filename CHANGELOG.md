@@ -3,6 +3,7 @@
 ## Next (after 0.3.0)
 
 - Every installed country and city can be planned, routed and inspected, by code (IT), id (it-venice) or name (Venice, Wien). A country plan also uses the stops of its cities, so 14 days in Austria now reach Salzburg. New built-in cartridges for Vienna and Tokyo, from the places already in the catalogue. Tokyo has only Nihonbashi so far.
+- The street map, trip board and country sketch follow the cartridges: every installed city is on the street map, every installed country on one place picker (the JapanCraft/AustriaCraft switches are gone), and the last country is remembered. Trip cards store a city cartridge id; a v0.3.x board is moved over on first start (vienna -> at-vienna, tokyo -> jp-tokyo) after a copy of the database is saved as `travelcraft.db.bak-v0`.
 
 - Built-in cartridges are installed on first start and upgraded only when you have not edited them. Your edits and deletions are kept; `travel_cartridge` `restore` brings a built-in back. Before, seeding overwrote your edits.
 

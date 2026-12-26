@@ -1,7 +1,7 @@
 //! Trip kanban. Drag a card by its title, or use the arrow buttons.
 //! The board is the engine's SQLite table, not a list kept only in the window.
 
-use travelcraft_core::cities::TravelCity;
+use travelcraft_core::cities::CityView;
 use travelcraft_core::kanban::{self, KanbanCard};
 use travelcraft_core::TravelCraftEngine;
 
@@ -13,7 +13,8 @@ const CARD: egui::Color32 = egui::Color32::from_rgb(255, 252, 245);
 pub struct KanbanDraft {
     pub title: String,
     pub note: String,
-    pub city: TravelCity,
+    /// City cartridge id, e.g. `at-vienna`.
+    pub city: String,
     pub error: String,
 }
 
@@ -22,7 +23,7 @@ impl Default for KanbanDraft {
         Self {
             title: String::new(),
             note: String::new(),
-            city: TravelCity::Vienna,
+            city: "at-vienna".to_string(),
             error: String::new(),
         }
     }
@@ -44,11 +45,12 @@ pub fn show(
     ui: &mut egui::Ui,
     engine: &TravelCraftEngine,
     draft: &mut KanbanDraft,
+    cities: &[CityView],
 ) -> Option<MapJump> {
     ui.heading("Trip board");
     ui.label(
         egui::RichText::new(
-            "Vienna and Tokyo stops from the catalogue start here. Drag a title between columns. The board is saved in the travelcraft database.",
+            "Vienna and Tokyo stops start here. New cards can go to any installed city. Drag a title between columns. The board is saved in the travelcraft database.",
         )
         .size(14.0),
     );
@@ -63,11 +65,13 @@ pub fn show(
                 .hint_text("Title")
                 .desired_width(220.0),
         );
+        let selected = city_title(cities, &draft.city);
         egui::ComboBox::from_id_salt("kanban-city")
-            .selected_text(draft.city.label())
+            .selected_text(selected)
             .show_ui(ui, |ui| {
-                ui.selectable_value(&mut draft.city, TravelCity::Vienna, "Vienna");
-                ui.selectable_value(&mut draft.city, TravelCity::Tokyo, "Tokyo");
+                for view in cities {
+                    ui.selectable_value(&mut draft.city, view.id.clone(), &view.title);
+                }
             });
         ui.add(
             egui::TextEdit::singleline(&mut draft.note)
@@ -125,7 +129,7 @@ pub fn show(
                                     let mut any = false;
                                     for card in cards.iter().filter(|c| c.column_id == column) {
                                         any = true;
-                                        draw_card(ui, card, &mut act, &mut jump);
+                                        draw_card(ui, card, cities, &mut act, &mut jump);
                                     }
                                     if !any {
                                         ui.label(
@@ -146,7 +150,7 @@ pub fn show(
 
     let acted = act.is_some();
     match act {
-        Some(Act::Add) => match engine.kanban_add(&draft.title, draft.city.id(), &draft.note) {
+        Some(Act::Add) => match engine.kanban_add(&draft.title, &draft.city, &draft.note) {
             Ok(_) => {
                 draft.title.clear();
                 draft.note.clear();
@@ -177,6 +181,7 @@ pub fn show(
 fn draw_card(
     ui: &mut egui::Ui,
     card: &KanbanCard,
+    cities: &[CityView],
     act: &mut Option<Act>,
     jump: &mut Option<MapJump>,
 ) {
@@ -195,9 +200,7 @@ fn draw_card(
                         .color(INK)
                         .size(14.0),
                 );
-                let city = TravelCity::parse(&card.city)
-                    .map(TravelCity::label)
-                    .unwrap_or("City");
+                let city = city_title(cities, &card.city);
                 ui.label(egui::RichText::new(city).size(12.0).color(GOLD));
                 if !card.note.is_empty() {
                     ui.label(egui::RichText::new(&card.note).size(12.0).color(INK));
@@ -206,8 +209,10 @@ fn draw_card(
     });
     ui.horizontal(|ui| {
         if ui.button("Map").clicked() {
-            let (lng, lat, _zoom) = TravelCity::parse(&card.city)
-                .map(TravelCity::home)
+            let (lng, lat, _zoom) = cities
+                .iter()
+                .find(|v| v.id == card.city)
+                .map(|v| v.home)
                 .unwrap_or((16.373, 48.208, 12.0));
             let lat = card.lat.unwrap_or(lat);
             let lon = card.lon.unwrap_or(lng);
@@ -241,4 +246,13 @@ fn neighbor(column: &str, step: isize) -> Option<&'static str> {
         return None;
     }
     kanban::KANBAN_COLUMNS.get(next as usize).copied()
+}
+
+/// Title of an installed city, or its id when the cartridge is gone.
+fn city_title(cities: &[CityView], id: &str) -> String {
+    cities
+        .iter()
+        .find(|v| v.id == id)
+        .map(|v| v.title.clone())
+        .unwrap_or_else(|| id.to_string())
 }
