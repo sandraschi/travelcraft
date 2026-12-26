@@ -1,0 +1,247 @@
+//! Germany (`de`) and Berlin (`de-berlin`).
+//!
+//! Sight coordinates were checked on 2026-12-26 against English Wikipedia and
+//! Wikidata (P625); the two agreed within 100 m wherever both had a value.
+//! Places to eat were checked against German Wikipedia or OpenStreetMap.
+//! Cafe Einstein Stammhaus was dropped: its article says it has closed.
+
+use crate::cartridge::{
+    Cartridge, CartridgeKind, GeoBbox, Gotcha, MapViewport, PriceTier, SpotCategory, SurvivalKit,
+    TransitSnapshot, CARTRIDGE_SCHEMA_VERSION,
+};
+use crate::packs_build::{eat, phrase, s, stop, zone};
+use crate::{ItineraryDay, StayItinerary};
+
+const CHECKED: &str = "2026-12-26";
+
+pub fn germany_country_cartridge() -> Cartridge {
+    Cartridge {
+        id: s("de"),
+        kind: CartridgeKind::Country,
+        parent_id: None,
+        country_code: s("DE"),
+        title: s("Germany"),
+        subtitle: s("Federal republic, sixteen states"),
+        description: s("Country cartridge for Germany: survival kit, rail basics and phrases. Cities carry the places."),
+        version: s("1.0.0"),
+        schema_version: CARTRIDGE_SCHEMA_VERSION,
+        currency: s("EUR"),
+        languages: vec![s("de")],
+        timezone: s("Europe/Berlin"),
+        sources: vec![s("https://en.wikipedia.org/wiki/Germany")],
+        viewport: Some(MapViewport {
+            lon: 10.45,
+            lat: 51.16,
+            zoom: 5.8,
+        }),
+        bbox: Some(GeoBbox {
+            min_lat: 47.27,
+            max_lat: 55.06,
+            min_lon: 5.87,
+            max_lon: 15.04,
+        }),
+        zones: Vec::new(),
+        survival_kit: SurvivalKit {
+            emergency_number: s("112 fire and ambulance, 110 police"),
+            power_plugs: s("Type C and F, 230 V, 50 Hz"),
+            tap_water: s("Drinkable everywhere; ask for Leitungswasser"),
+            tipping_and_cover: s("Round up or add about 5 to 10 percent; say the total you want to pay when you hand over the money"),
+            transit_basics: s("Regional trains and city transit share one ticket system per region; long-distance ICE/IC trains need their own ticket"),
+            medical_notes: s("Pharmacies (Apotheke) have a red A sign; one per district stays open at night"),
+            general_notes: s("Most shops close on Sundays. Small places and Imbiss stands may take cash only."),
+        },
+        phrases: vec![
+            phrase("Hello", "Guten Tag", "GOO-ten tahk", "Shops and offices; Hallo is fine with younger people"),
+            phrase("Thank you", "Danke", "DAHN-keh", "Everywhere"),
+            phrase("Please / here you are", "Bitte", "BIT-teh", "Also the answer to Danke"),
+            phrase("The bill, please", "Die Rechnung, bitte", "dee RESH-noong BIT-teh", "Cafes and restaurants; staff will not bring it unasked"),
+            phrase("Keep the change", "Stimmt so", "shtimt zoh", "When paying, to include the tip"),
+            phrase("Do you speak English?", "Sprechen Sie Englisch?", "SHPRESH-en zee ENG-lish", "Polite form"),
+        ],
+        waypoints: Vec::new(),
+        artworks: Vec::new(),
+        spots: Vec::new(),
+        transit: TransitSnapshot::default(),
+        itineraries: Vec::new(),
+        routes: Vec::new(),
+        gotchas: vec![Gotcha {
+            id: s("de-sunday"),
+            title: s("Sunday closing"),
+            season: s("All year"),
+            advice: s("Supermarkets and most shops are shut on Sundays and public holidays; stations and airports have the exceptions."),
+        }],
+        events: Vec::new(),
+        events_refreshed_at: None,
+        media: Vec::new(),
+        knowledge_tree: None,
+    }
+}
+
+pub fn berlin_city_cartridge() -> Cartridge {
+    Cartridge {
+        id: s("de-berlin"),
+        kind: CartridgeKind::City,
+        parent_id: Some(s("de")),
+        country_code: s("DE"),
+        title: s("Berlin"),
+        subtitle: s("Capital: the Wall, Museum Island and the Kieze"),
+        description: s("Berlin in 13 sights across 5 districts, 8 places to eat, the airport link and a 3-day plan. Coordinates checked against Wikipedia, Wikidata and OpenStreetMap."),
+        version: s("1.0.0"),
+        schema_version: CARTRIDGE_SCHEMA_VERSION,
+        currency: String::new(),
+        languages: Vec::new(),
+        timezone: String::new(),
+        sources: vec![
+            s("https://en.wikipedia.org/wiki/Berlin"),
+            s("https://www.wikidata.org"),
+            s("https://www.openstreetmap.org"),
+        ],
+        viewport: Some(MapViewport {
+            lon: 13.3950,
+            lat: 52.5130,
+            zoom: 12.0,
+        }),
+        bbox: Some(GeoBbox {
+            min_lat: 52.33,
+            max_lat: 52.68,
+            min_lon: 13.08,
+            max_lon: 13.77,
+        }),
+        zones: vec![
+            zone("tiergarten", "Tiergarten and the government quarter", 52.5150, 13.3700, "Brandenburg Gate, the Reichstag and the Holocaust memorial, a short walk apart along the park's east edge."),
+            zone("mitte", "Mitte", 52.5200, 13.4000, "Museum Island, the cathedral, the TV tower and the old centre around Gendarmenmarkt."),
+            zone("kreuzberg-friedrichshain", "Kreuzberg and Friedrichshain", 52.4990, 13.4200, "The East Side Gallery, the Spree bridges, Tempelhof field and the Imbiss streets."),
+            zone("prenzlauer-berg", "Prenzlauer Berg and Bernauer Strasse", 52.5390, 13.4000, "The Wall memorial, Mauerpark and the old East Berlin tenement streets."),
+            zone("city-west", "City West and Charlottenburg", 52.5070, 13.3200, "The memorial church on Kurfuerstendamm, KaDeWe and Charlottenburg Palace."),
+        ],
+        survival_kit: SurvivalKit {
+            transit_basics: s("U-Bahn, S-Bahn, trams and buses share BVG/VBB tickets. Zones A and B cover the city; the airport and Potsdam need zone C."),
+            general_notes: s("Paper single tickets must be stamped in the machine before you board; inspectors are plain-clothes."),
+            ..SurvivalKit::default()
+        },
+        phrases: vec![phrase("Neighbourhood", "Kiez", "keets", "Berliners name places by their Kiez")],
+        waypoints: vec![
+            stop("de-brandenburger-tor", "Brandenburg Gate", "tiergarten", 52.5163, 13.3777, 1791, "Neoclassical, 1788-1791",
+                "Built 1788-1791 for Frederick William II to plans by Carl Gotthard Langhans, on the site of the old city gate towards Brandenburg an der Havel. Schadow's quadriga stands on top.",
+                "Open square, free, 24 h. Pariser Platz is quietest early in the morning."),
+            stop("de-reichstag", "Reichstag building", "tiergarten", 52.518611, 13.376111, 1894, "Neo-Renaissance, 1884-1894",
+                "Paul Wallot's parliament building of 1884-1894, seat of the Bundestag today.",
+                "The roof terrace and dome are free but need a booked slot on bundestag.de; bring your passport."),
+            stop("de-holocaust-memorial", "Memorial to the Murdered Jews of Europe", "tiergarten", 52.513889, 13.378611, 2005, "Peter Eisenman",
+                "Peter Eisenman's field of 2,711 concrete stelae on a sloping 1.9-hectare site.",
+                "The field is open at all times and free; the information centre lies underneath."),
+            stop("de-museumsinsel", "Museum Island", "mitte", 52.521389, 13.395556, 1830, "Museum buildings 1830-1930",
+                "Five museums built 1830-1930 on the north end of Spree Island: Altes Museum, Neues Museum, Alte Nationalgalerie, Bode-Museum and the Pergamonmuseum. UNESCO World Heritage since 1999.",
+                "The Pergamonmuseum closed in 2023 for renovation; check smb.museum for what is open before you go."),
+            stop("de-berliner-dom", "Berlin Cathedral", "mitte", 52.519167, 13.401111, 1905, "Renaissance and Baroque Revival, 1894-1905",
+                "Julius Raschdorff's cathedral of 1894-1905 at the Lustgarten, the largest Protestant church in Germany and the Hohenzollern dynastic tomb.",
+                "Ticketed; the dome gallery has a view over Museum Island."),
+            stop("de-fernsehturm", "Fernsehturm (TV Tower)", "mitte", 52.520833, 13.409444, 1969, "GDR, 1965-1969",
+                "Built 1965-1969 by the GDR as a broadcast tower and a statement of power; at 368 m it is the tallest structure in Germany.",
+                "Ticketed viewing floor; book a time slot online to skip the queue at Alexanderplatz."),
+            stop("de-checkpoint-charlie", "Checkpoint Charlie", "mitte", 52.5075, 13.390278, 1961, "Cold War crossing",
+                "The best-known crossing between East and West Berlin; Soviet and American tanks faced each other here in 1961.",
+                "The booth is a replica. The Topography of Terror documentation centre is a few minutes west."),
+            stop("de-east-side-gallery", "East Side Gallery", "kreuzberg-friedrichshain", 52.503056, 13.444722, 1990, "Berlin Wall, painted 1990",
+                "1,316 m of the Wall along the Spree, painted in spring 1990 by 118 artists from 21 countries: the longest surviving section.",
+                "Free, outdoors. Walk from Ostbahnhof to the Oberbaum Bridge."),
+            stop("de-tempelhofer-feld", "Tempelhofer Feld", "kreuzberg-friedrichshain", 52.4733, 13.4014, 2010, "Former airport",
+                "The old Tempelhof airfield, a park since 2010; at 355 hectares the largest in Berlin.",
+                "Free; gates open at sunrise and close at sunset. Runways are good for cycling and skating."),
+            stop("de-mauer-gedenkstaette", "Berlin Wall Memorial", "prenzlauer-berg", 52.535, 13.3897, 1998, "Memorial since 1998",
+                "The memorial on Bernauer Strasse, created in 1998: a 60 m stretch of the border strip, the Chapel of Reconciliation and the documentation centre.",
+                "Outdoor area free and always open; the documentation centre has a viewing tower."),
+            stop("de-mauerpark", "Mauerpark", "prenzlauer-berg", 52.543611, 13.403333, 1961, "Berlin Wall death strip, 1961-1989",
+                "A park on a former section of the Wall and its death strip, on the line between Prenzlauer Berg and Wedding's Gesundbrunnen.",
+                "Busy on Sundays with the flea market; Konnopke's Imbiss is ten minutes' walk east."),
+            stop("de-schloss-charlottenburg", "Charlottenburg Palace", "city-west", 52.5209, 13.2957, 1699, "Baroque, late 17th century",
+                "A Baroque palace begun at the end of the 17th century and greatly extended in the 18th, largely for Frederick the Great, with a formal garden and woodland behind.",
+                "Palace rooms ticketed; the garden is free."),
+            stop("de-gedaechtniskirche", "Kaiser Wilhelm Memorial Church", "city-west", 52.505, 13.335, 1895, "1890s church, war ruin",
+                "The church of the 1890s was badly damaged in a 1943 air raid; its broken tower stands beside the post-war church on Breitscheidplatz.",
+                "Free. KaDeWe is one stop or a short walk east along Tauentzienstrasse."),
+        ],
+        artworks: Vec::new(),
+        spots: vec![
+            eat("spot-de-konnopke", "Konnopke's Imbiss", SpotCategory::Restaurant, PriceTier::Budget, "prenzlauer-berg", "Schoenhauser Allee 44b, under the U2 viaduct", 52.540486, 13.412176, "EUR",
+                "Currywurst stand under the elevated U2; counted as the first in East Berlin to sell currywurst, in 1960.",
+                &["currywurst", "imbiss"], &["https://de.wikipedia.org/wiki/Konnopke%E2%80%99s_Imbi%C3%9F"], CHECKED),
+            eat("spot-de-curry36", "Curry 36", SpotCategory::Restaurant, PriceTier::Budget, "kreuzberg-friedrichshain", "Mehringdamm 36", 52.493494, 13.387719, "EUR",
+                "Kreuzberg currywurst stand named after its house number; one of the best known in Berlin.",
+                &["currywurst", "imbiss"], &["https://de.wikipedia.org/wiki/Curry_36"], CHECKED),
+            eat("spot-de-mustafas", "Mustafa's Gemuese Kebap", SpotCategory::Restaurant, PriceTier::Budget, "kreuzberg-friedrichshain", "Mehringdamm 32", 52.493449, 13.388524, "EUR",
+                "Vegetable kebab stand a few doors from Curry 36; expect a queue.",
+                &["kebab", "vegetarian"], &["https://www.openstreetmap.org/node/7060011377", "http://www.mustafas.de"], CHECKED),
+            eat("spot-de-markthalle-neun", "Markthalle Neun", SpotCategory::Market, PriceTier::Budget, "kreuzberg-friedrichshain", "Eisenbahnstrasse 42-43", 52.502169, 13.431494, "EUR",
+                "Kreuzberg market hall with food stalls and producers.",
+                &["market", "street food"], &["https://www.openstreetmap.org/relation/9503840", "https://markthalleneun.de/"], CHECKED),
+            eat("spot-de-letzte-instanz", "Zur letzten Instanz", SpotCategory::Restaurant, PriceTier::Midrange, "mitte", "Waisenstrasse 14-16", 52.517344, 13.413781, "EUR",
+                "One of the oldest inns in Berlin, started in the 16th century; the listed building is a post-war rebuild. Old Berlin dishes.",
+                &["german", "historic"], &["https://de.wikipedia.org/wiki/Zur_letzten_Instanz"], CHECKED),
+            eat("spot-de-lutter-wegner", "Lutter & Wegner", SpotCategory::Restaurant, PriceTier::Splurge, "mitte", "Charlottenstrasse 56, Gendarmenmarkt", 52.513264, 13.391155, "EUR",
+                "Restaurant and Sekt house going back to the early 19th century, back on Gendarmenmarkt since 1997.",
+                &["german", "austrian", "wine"], &["https://de.wikipedia.org/wiki/Lutter_%26_Wegner"], CHECKED),
+            eat("spot-de-claerchens", "Claerchens Ballhaus", SpotCategory::Restaurant, PriceTier::Midrange, "mitte", "Auguststrasse 24", 52.526944, 13.396667, "EUR",
+                "Dance hall with a restaurant on Auguststrasse in Mitte.",
+                &["dance hall", "german"], &["https://de.wikipedia.org/wiki/Cl%C3%A4rchens_Ballhaus"], CHECKED),
+            eat("spot-de-kadewe", "KaDeWe food floor", SpotCategory::Market, PriceTier::Splurge, "city-west", "Tauentzienstrasse 21-24", 52.501667, 13.341111, "EUR",
+                "The food floor of the Kaufhaus des Westens department store: counters to eat at and delicatessen to take away.",
+                &["food hall", "deli"], &["https://en.wikipedia.org/wiki/Kaufhaus_des_Westens"], CHECKED),
+        ],
+        transit: TransitSnapshot {
+            summary: s("U-Bahn and S-Bahn do most of the work; the Ringbahn (S41 clockwise, S42 anticlockwise) circles the centre. Trams run mainly in the former East."),
+            lines: vec![
+                s("U2: Potsdamer Platz - Alexanderplatz - Eberswalder Strasse (Konnopke's, Mauerpark)"),
+                s("U6: Friedrichstrasse - Kochstrasse (Checkpoint Charlie) - Mehringdamm (Curry 36, Mustafa's)"),
+                s("S-Bahn east-west line: Charlottenburg - Zoologischer Garten - Hauptbahnhof - Friedrichstrasse - Alexanderplatz - Ostbahnhof"),
+                s("Bus 100 and 200: City West to Alexanderplatz past most of the Tiergarten and Mitte sights"),
+            ],
+            airport_links: vec![
+                s("BER airport: FEX Airport Express to Hauptbahnhof, or S9 and S45 S-Bahn; all need an ABC ticket"),
+            ],
+            passes: vec![
+                s("Deutschlandticket: monthly subscription valid on all local and regional transport in Germany"),
+                s("Day tickets and 7-day tickets for zones AB, or ABC with the airport"),
+            ],
+            tips: vec![s("Stamp paper tickets before boarding; the app tickets are already valid.")],
+        },
+        itineraries: vec![StayItinerary {
+            country_code: s("DE"),
+            total_days: 3,
+            pace_label: s("3 days in Berlin: centre, Museum Island, the Wall"),
+            days: vec![
+                ItineraryDay {
+                    day: 1,
+                    title: s("Government quarter"),
+                    waypoint_ids: vec![s("de-brandenburger-tor"), s("de-reichstag"), s("de-holocaust-memorial")],
+                    note: s("Book the Reichstag dome slot in advance; walk to the memorial afterwards."),
+                    ..ItineraryDay::default()
+                },
+                ItineraryDay {
+                    day: 2,
+                    title: s("Museum Island and Mitte"),
+                    waypoint_ids: vec![s("de-museumsinsel"), s("de-berliner-dom"), s("de-fernsehturm"), s("de-checkpoint-charlie")],
+                    note: s("Museums in the morning, the TV tower at dusk, dinner at Zur letzten Instanz."),
+                    ..ItineraryDay::default()
+                },
+                ItineraryDay {
+                    day: 3,
+                    title: s("Where the Wall stood"),
+                    waypoint_ids: vec![s("de-mauer-gedenkstaette"), s("de-mauerpark"), s("de-east-side-gallery")],
+                    note: s("Bernauer Strasse first, Mauerpark, then the S-Bahn to Ostbahnhof for the East Side Gallery."),
+                    ..ItineraryDay::default()
+                },
+            ],
+            practical_tip: s("An AB day ticket covers each day; buy ABC on the day you go to or from BER."),
+            source: s("authored"),
+            left_out: vec![s("de-tempelhofer-feld"), s("de-schloss-charlottenburg"), s("de-gedaechtniskirche")],
+            coverage_note: String::new(),
+        }],
+        routes: Vec::new(),
+        gotchas: Vec::new(),
+        events: Vec::new(),
+        events_refreshed_at: None,
+        media: Vec::new(),
+        knowledge_tree: None,
+    }
+}

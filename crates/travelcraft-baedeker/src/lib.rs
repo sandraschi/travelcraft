@@ -16,8 +16,11 @@
 pub mod builtins;
 pub mod cartridge;
 pub mod pack_i18n;
+pub(crate) mod packs_build;
+pub mod packs_china;
 pub mod packs_cities;
 pub mod packs_europe;
+pub mod packs_germany;
 pub mod packs_japan;
 pub mod presets;
 pub mod transmigrate;

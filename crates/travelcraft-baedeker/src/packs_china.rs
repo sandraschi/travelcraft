@@ -1,0 +1,227 @@
+//! China (`cn`) and Shenzhen (`cn-shenzhen`).
+//!
+//! Sight coordinates were checked on 2026-12-26 against English Wikipedia and
+//! Wikidata (P625); dates and figures in the text come from the same articles.
+//! Wikipedia lists almost no Shenzhen restaurants, so the places to eat are
+//! branches found in OpenStreetMap with the chain's own website. They are
+//! positions, not reviews.
+
+use crate::cartridge::{
+    Cartridge, CartridgeKind, GeoBbox, Gotcha, MapViewport, PriceTier, SpotCategory, SurvivalKit,
+    TransitSnapshot, CARTRIDGE_SCHEMA_VERSION,
+};
+use crate::packs_build::{eat, phrase, s, stop, zone};
+
+const CHECKED: &str = "2026-12-26";
+
+pub fn china_country_cartridge() -> Cartridge {
+    Cartridge {
+        id: s("cn"),
+        kind: CartridgeKind::Country,
+        parent_id: None,
+        country_code: s("CN"),
+        title: s("China"),
+        subtitle: s("People's Republic of China"),
+        description: s("Country cartridge for mainland China: survival kit, payment and phrases. Cities carry the places."),
+        version: s("1.0.0"),
+        schema_version: CARTRIDGE_SCHEMA_VERSION,
+        currency: s("CNY"),
+        languages: vec![s("zh")],
+        timezone: s("Asia/Shanghai"),
+        sources: vec![s("https://en.wikipedia.org/wiki/China")],
+        viewport: Some(MapViewport {
+            lon: 104.0,
+            lat: 35.0,
+            zoom: 5.0,
+        }),
+        bbox: Some(GeoBbox {
+            min_lat: 18.1,
+            max_lat: 53.6,
+            min_lon: 73.5,
+            max_lon: 134.8,
+        }),
+        zones: Vec::new(),
+        survival_kit: SurvivalKit {
+            emergency_number: s("110 police, 120 ambulance, 119 fire"),
+            power_plugs: s("Types A, C and I, 220 V, 50 Hz"),
+            tap_water: s("Not for drinking from the tap; boil it or buy bottled water"),
+            tipping_and_cover: s("Tipping is not expected"),
+            transit_basics: s("Metro and buses take Alipay or WeChat Pay QR codes; long-distance trains need your passport for the ticket and at the gate"),
+            medical_notes: s("International clinics in the big cities; carry your passport and travel insurance papers"),
+            general_notes: s("Set up Alipay or WeChat Pay with your foreign card before you arrive; many places take no cash or cards."),
+        },
+        phrases: vec![
+            phrase("Hello", "你好 (Nǐ hǎo)", "nee how", "Everywhere"),
+            phrase("Thank you", "谢谢 (Xièxie)", "syeh-syeh", "Everywhere"),
+            phrase("How much is it?", "多少钱? (Duōshao qián?)", "dwor-shao chyen", "Markets and shops"),
+            phrase("The bill, please", "买单 (Mǎidān)", "my-dan", "Restaurants; often you pay by scanning a QR code at the table"),
+            phrase("Not spicy, please", "不要辣 (Bú yào là)", "boo yow lah", "When ordering"),
+            phrase("I don't speak Chinese", "我不会说中文 (Wǒ bú huì shuō Zhōngwén)", "wor boo hway shwor jong-wen", "Then show the text on your phone"),
+        ],
+        waypoints: Vec::new(),
+        artworks: Vec::new(),
+        spots: Vec::new(),
+        transit: TransitSnapshot::default(),
+        itineraries: Vec::new(),
+        routes: Vec::new(),
+        gotchas: vec![
+            Gotcha {
+                id: s("cn-apps"),
+                title: s("Apps that do not work"),
+                season: s("All year"),
+                advice: s("Google services, WhatsApp and many Western sites are blocked on mainland networks. Download offline maps (TravelCraft's cartridges work offline) before you cross."),
+            },
+            Gotcha {
+                id: s("cn-entry"),
+                title: s("Entry rules change"),
+                season: s("All year"),
+                advice: s("Visa-free and transit rules for China change often; check the Chinese embassy for your passport before you book."),
+            },
+        ],
+        events: Vec::new(),
+        events_refreshed_at: None,
+        media: Vec::new(),
+        knowledge_tree: None,
+    }
+}
+
+pub fn shenzhen_city_cartridge() -> Cartridge {
+    Cartridge {
+        id: s("cn-shenzhen"),
+        kind: CartridgeKind::City,
+        parent_id: Some(s("cn")),
+        country_code: s("CN"),
+        title: s("Shenzhen"),
+        subtitle: s("Futian axis, Huaqiangbei, old Nantou and the bay"),
+        description: s("Shenzhen in 13 sights across 5 areas, 8 places to eat (chain branches from OpenStreetMap), the airport and Hong Kong links. Coordinates checked against Wikipedia, Wikidata and OpenStreetMap."),
+        version: s("1.0.0"),
+        schema_version: CARTRIDGE_SCHEMA_VERSION,
+        currency: String::new(),
+        languages: Vec::new(),
+        timezone: String::new(),
+        sources: vec![
+            s("https://en.wikipedia.org/wiki/Shenzhen"),
+            s("https://www.wikidata.org"),
+            s("https://www.openstreetmap.org"),
+        ],
+        viewport: Some(MapViewport {
+            lon: 114.0500,
+            lat: 22.5450,
+            zoom: 11.0,
+        }),
+        // The southern edge also takes in the north of Hong Kong; a box cannot
+        // follow the Shenzhen River.
+        bbox: Some(GeoBbox {
+            min_lat: 22.46,
+            max_lat: 22.87,
+            min_lon: 113.75,
+            max_lon: 114.63,
+        }),
+        zones: vec![
+            zone("futian", "Futian", 22.5410, 114.0550, "The planned centre: the Futian axis from Lianhua Mountain past the Civic Center, the Ping An tower and the Huaqiangbei electronics markets."),
+            zone("luohu", "Luohu and the north", 22.5600, 114.1300, "The old town at Dongmen, the Hong Kong border at Luohu, Fairy Lake below Wutong Mountain and the Dafen painters' village."),
+            zone("nanshan", "Nanshan", 22.5350, 113.9500, "Overseas Chinese Town's theme parks, the old county town of Nantou and the Shenzhen Bay shore."),
+            zone("shekou", "Shekou", 22.4900, 113.9150, "The southern tip of the Nanshan peninsula: Sea World, the ferry port and the arts centre."),
+            zone("east", "Yantian and Dapeng", 22.6000, 114.4000, "Beaches and the Ming fortress on the eastern coast; half a day or more from the centre."),
+        ],
+        survival_kit: SurvivalKit {
+            transit_basics: s("Shenzhen Metro reaches every area here except Dapeng. Pay at the gate with an Alipay or WeChat Pay transit QR code, or a Shenzhen Tong card."),
+            general_notes: s("Mandarin is spoken everywhere; Cantonese is common too. Hong Kong is a border crossing away: bring your passport."),
+            ..SurvivalKit::default()
+        },
+        phrases: vec![phrase("Metro", "地铁 (Dìtiě)", "dee-tyeh", "Signs and when asking the way")],
+        waypoints: vec![
+            stop("cn-lianhuashan", "Lianhuashan Park", "futian", 22.555, 114.05, 1997, "Urban hill park, 1997",
+                "A 150-hectare hill park opened in 1997 at the northern end of the Futian business district, where the city's central axis begins.",
+                "Free. Children's Palace metro station is within walking distance."),
+            stop("cn-civic-center", "Civic Center", "futian", 22.54613, 114.05449, 1996, "Lee/Timchula Architects",
+                "The government building at the heart of the Futian plan, on an axis running 2 km from Lianhua Mountain to the Exhibition Center. Its curved roof wing takes a southern Chinese roof form; the design won a 1996 competition.",
+                "Seen best from Lianhuashan Park or the square in front."),
+            stop("cn-pingan", "Ping An Finance Centre", "futian", 22.536667, 114.050278, 2017, "Supertall, 2017",
+                "A 115-storey, 599.1 m skyscraper completed in 2017: the tallest building in Shenzhen.",
+                "Ticketed observation deck near the top; not worth it on hazy days."),
+            stop("cn-huaqiangbei", "Huaqiangbei", "futian", 22.5457, 114.087, 1980, "Grew in the Special Economic Zone after 1980",
+                "One of the largest electronics markets in the world: malls of components, phones and gadgets along a 1 km street north of Shennan Road, with about 38,000 businesses in 2020.",
+                "Huaqiang Road metro station is at the south end. Test before you pay and expect copies."),
+            stop("cn-dongmen", "Dongmen (Laojie)", "luohu", 22.547778, 114.115556, 1725, "Market town, about 300 years old",
+                "One of the oldest parts of Shenzhen: set up about 300 years ago as the centre of the Shenzhen market town that gave the city its name, so it is also called Laojie, Old Street. The streets were pedestrianised in 1999.",
+                "Laojie metro station, exit A. Busiest in the evening."),
+            stop("cn-fairy-lake", "Fairy Lake Botanical Garden", "luohu", 22.571111, 114.164167, 1983, "Botanical garden, founded 1983",
+                "A 546-hectare botanical garden at the foot of Wutong Mountain, beside the Shenzhen Reservoir. Founded in 1983 and open to the public since 1988; home of the National Cycad Conservation Center.",
+                "Ticketed. Wutong Mountain, the highest in Shenzhen at 943.7 m, rises behind it."),
+            stop("cn-dafen", "Dafen Village", "luohu", 22.612363, 114.131601, 1989, "Artists' village since 1989",
+                "A painters' quarter in Buji, Longgang, that since 1989 has made replicas of masterworks and paintings to order as a cottage industry.",
+                "Free to walk around; studios sell and take commissions."),
+            stop("cn-window-of-the-world", "Window of the World", "nanshan", 22.537514, 113.969756, 1994, "Theme park, 1994",
+                "Theme park opened in 1994 with about 130 reproductions of world landmarks, built so that mainland visitors could see them when travel abroad was hard.",
+                "Ticketed. Window of the World metro station is at the gate."),
+            stop("cn-nantou", "Nantou old town", "nanshan", 22.546307, 113.916456, 331, "Walled county town",
+                "Nantou's history goes back to 331 CE. The walled town was the administrative centre of Xin'an County and guarded the sea route to the Pearl River and Guangzhou.",
+                "Free to walk the old streets."),
+            stop("cn-shenzhen-bay-park", "Shenzhen Bay Park", "nanshan", 22.52203, 113.95811, 2011, "Seaside park, 2011",
+                "A 108-hectare park along the Shenzhen Bay shore, opened in 2011. Its eastern part lies in the Shenzhen Mangrove Nature Reserve, known for its birds.",
+                "Free; good for a walk or a cycle along the bay at sunset."),
+            stop("cn-sea-world-arts", "Sea World Culture and Arts Center", "shekou", 22.483, 113.912, 2017, "Fumihiko Maki, 2017",
+                "Culture and arts centre in Shekou's Sea World, designed by Fumihiko Maki and completed in 2017; a joint venture of China Merchants Group and the Victoria and Albert Museum.",
+                "Check what is on before you go."),
+            stop("cn-dameisha", "Dameisha Beach", "east", 22.596311, 114.305057, 1999, "Public beach since 1999",
+                "One of the largest beaches in Shenzhen, on the north shore of Mirs Bay in Yantian, open to the public since 1999.",
+                "Very busy on summer weekends."),
+            stop("cn-dapeng", "Dapeng Fortress", "east", 22.596967, 114.50886, 1394, "Ming fortress, 1394",
+                "A walled village built in 1394 against pirates; in 1571 it held out against a siege of more than forty days. The local dialect mixes Hakka and Cantonese.",
+                "About 55 km from the centre: plan half a day and go by bus or taxi."),
+        ],
+        artworks: Vec::new(),
+        spots: vec![
+            eat("spot-cn-haidilao", "Haidilao Hot Pot", SpotCategory::Restaurant, PriceTier::Midrange, "luohu", "Youyi Road, Luohu", 22.5405679, 114.1148667, "CNY",
+                "Branch of the hotpot chain; good for groups.",
+                &["hotpot", "chain"], &["https://www.openstreetmap.org/node/4204498605", "https://www.haidilao.com"], CHECKED),
+            eat("spot-cn-tanyu", "Tanyu grilled fish", SpotCategory::Restaurant, PriceTier::Midrange, "luohu", "", 22.5474002, 114.1109058, "CNY",
+                "Branch of a grilled-fish chain near Dongmen.",
+                &["fish", "chain"], &["https://www.openstreetmap.org/node/13255236518", "https://www.tanyuchina.com/"], CHECKED),
+            eat("spot-cn-laowanhui", "Laowanhui Xi'an noodles", SpotCategory::Restaurant, PriceTier::Budget, "luohu", "", 22.5438121, 114.1189354, "CNY",
+                "Branch of a Xi'an noodle chain near Dongmen.",
+                &["noodles", "chain"], &["https://www.openstreetmap.org/node/13255244727", "http://laowanhui.com/"], CHECKED),
+            eat("spot-cn-xiao-noodles", "Xiao Noodles", SpotCategory::Restaurant, PriceTier::Budget, "luohu", "", 22.534658, 114.1129566, "CNY",
+                "Branch of a small-bowl noodle chain.",
+                &["noodles", "chain"], &["https://www.openstreetmap.org/node/13255293104", "https://xiaonoodles.com/"], CHECKED),
+            eat("spot-cn-chef-fei", "Chef Fei", SpotCategory::Restaurant, PriceTier::Midrange, "futian", "", 22.5356516, 114.0486077, "CNY",
+                "Branch of a Hunan chain named for its chilli-fried pork, near the Ping An tower.",
+                &["hunan", "chain"], &["https://www.openstreetmap.org/node/13255211562", "https://www.feidachu.com.cn/"], CHECKED),
+            eat("spot-cn-pang-gelia", "Pang Gelia crab pot", SpotCategory::Restaurant, PriceTier::Midrange, "futian", "", 22.5357812, 114.054445, "CNY",
+                "Branch of a chain serving crab and chicken pots.",
+                &["seafood", "chain"], &["https://www.openstreetmap.org/node/13255293159", "http://www.panggelia.com/"], CHECKED),
+            eat("spot-cn-tsui-wah", "Tsui Wah", SpotCategory::Restaurant, PriceTier::Budget, "nanshan", "Haiyuan 1st Road, at the HKU-Shenzhen Hospital", 22.5296922, 113.9906974, "CNY",
+                "Branch of the Hong Kong cha chaan teng chain.",
+                &["hong kong", "chain"], &["https://www.openstreetmap.org/node/9345244064", "https://www.tsuiwah.com"], CHECKED),
+            eat("spot-cn-taier", "Taier sauerkraut fish", SpotCategory::Restaurant, PriceTier::Midrange, "shekou", "", 22.5046255, 113.9185673, "CNY",
+                "Branch of a chain serving Sichuan sauerkraut fish.",
+                &["sichuan", "chain"], &["https://www.openstreetmap.org/node/13233903689", "http://www.taierjm.com/about.html"], CHECKED),
+        ],
+        transit: TransitSnapshot {
+            summary: s("Shenzhen Metro is the way around; buses fill the gaps. Futian is the hub for high-speed trains to Hong Kong."),
+            lines: vec![
+                s("Line 1: Luohu - Laojie (Dongmen) - Huaqiang Road - Window of the World - towards the airport"),
+                s("Line 2: Shekou and Sea World - Window of the World - Futian"),
+                s("Line 11: Futian - Bao'an Airport, the airport express"),
+            ],
+            airport_links: vec![s("Bao'an International Airport (SZX): Metro Line 11 to Futian, or Line 1 from Airport East")],
+            passes: vec![s("No tourist pass needed: transit QR codes in Alipay or WeChat Pay charge per trip")],
+            tips: vec![
+                s("Hong Kong: high-speed trains from Futian station to West Kowloon; the Luohu and Futian checkpoints connect to the MTR East Rail line."),
+            ],
+        },
+        itineraries: Vec::new(),
+        routes: Vec::new(),
+        gotchas: vec![Gotcha {
+            id: s("cn-sz-passport"),
+            title: s("Passport for bookings"),
+            season: s("All year"),
+            advice: s("Train tickets, hotels and many timed museum or park bookings ask for your passport number; keep it with you."),
+        }],
+        events: Vec::new(),
+        events_refreshed_at: None,
+        media: Vec::new(),
+        knowledge_tree: None,
+    }
+}
