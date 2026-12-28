@@ -5600,7 +5600,7 @@ checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
 name = "travelcraft-app"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "chrono",
  "clap",
@@ -5620,7 +5620,7 @@ dependencies = [
 
 [[package]]
 name = "travelcraft-baedeker"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -5628,7 +5628,7 @@ dependencies = [
 
 [[package]]
 name = "travelcraft-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "chrono",
  "giscraft-core",
@@ -5645,7 +5645,7 @@ dependencies = [
 
 [[package]]
 name = "travelcraft-mcp"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "chrono",
  "serde",
