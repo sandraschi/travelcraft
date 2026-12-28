@@ -156,6 +156,37 @@ pub struct PlannedTransitTrip {
     pub legs: Vec<PlannedLeg>,
 }
 
+#[derive(Debug, Clone)]
+pub struct VehicleSegment {
+    pub route_name: String,
+    pub headsign: String,
+    pub mode: TransitMode,
+    pub color_rgb: [u8; 3],
+    pub from_name: String,
+    pub to_name: String,
+    pub from_lat: f64,
+    pub from_lon: f64,
+    pub to_lat: f64,
+    pub to_lon: f64,
+    pub dep_secs: u32,
+    pub arr_secs: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct ActiveVehicle {
+    pub route_name: String,
+    pub headsign: String,
+    pub mode: TransitMode,
+    pub color_rgb: [u8; 3],
+    pub lat: f64,
+    pub lon: f64,
+    pub bearing_rad: f32,
+    pub from_name: String,
+    pub next_stop_name: String,
+    pub next_arrival_hhmm: String,
+    pub secs_to_next_stop: u32,
+}
+
 #[derive(Clone)]
 pub struct TransitOverlay {
     pub feed_label: String,
@@ -163,6 +194,7 @@ pub struct TransitOverlay {
     pub stops: Vec<TransitStop>,
     pub lines: Vec<TransitLine>,
     departures_by_stop: HashMap<String, Vec<RawDeparture>>,
+    segments_by_hour: Vec<Vec<VehicleSegment>>,
     net: Option<Arc<TransitNet>>,
 }
 
@@ -192,6 +224,76 @@ impl TransitOverlay {
                 use chrono::Timelike;
                 now.hour() * 3600 + now.minute() * 60 + now.second()
             })
+    }
+
+    /// Current local seconds-since-midnight in the feed's timezone (with sub-second precision).
+    pub fn current_local_secs_f64(&self) -> f64 {
+        let whole = f64::from(self.current_local_secs());
+        let sub = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| f64::from(d.subsec_millis()) / 1000.0)
+            .unwrap_or(0.0);
+        whole + sub
+    }
+
+    /// Interpolate near-real-time vehicle positions at `now_secs` from GTFS stop-to-stop
+    /// departure and next-station arrival times, optionally filtered to a map bounding box.
+    pub fn active_vehicles(
+        &self,
+        now_secs: f64,
+        bbox: Option<(f64, f64, f64, f64)>,
+        limit: usize,
+    ) -> Vec<ActiveVehicle> {
+        if self.segments_by_hour.is_empty() || limit == 0 || now_secs < 0.0 {
+            return Vec::new();
+        }
+        let hour = ((now_secs as usize) / 3600).min(self.segments_by_hour.len() - 1);
+        let start_hour = hour.saturating_sub(1);
+        let mut out = Vec::new();
+
+        for bucket in &self.segments_by_hour[start_hour..=hour] {
+            for seg in bucket {
+                let dep = f64::from(seg.dep_secs);
+                let arr = f64::from(seg.arr_secs);
+                if now_secs < dep || now_secs > arr {
+                    continue;
+                }
+                let span = (arr - dep).max(1.0);
+                let t = ((now_secs - dep) / span).clamp(0.0, 1.0);
+                let lat = seg.from_lat + (seg.to_lat - seg.from_lat) * t;
+                let lon = seg.from_lon + (seg.to_lon - seg.from_lon) * t;
+                if let Some((min_lat, max_lat, min_lon, max_lon)) = bbox {
+                    if lat < min_lat || lat > max_lat || lon < min_lon || lon > max_lon {
+                        continue;
+                    }
+                }
+                let dlat = seg.to_lat - seg.from_lat;
+                let dlon = (seg.to_lon - seg.from_lon) * lat.to_radians().cos();
+                let bearing_rad = dlon.atan2(dlat) as f32;
+                let secs_left = (arr - now_secs).max(0.0).round() as u32;
+                out.push(ActiveVehicle {
+                    route_name: seg.route_name.clone(),
+                    headsign: seg.headsign.clone(),
+                    mode: seg.mode,
+                    color_rgb: seg.color_rgb,
+                    lat,
+                    lon,
+                    bearing_rad,
+                    from_name: seg.from_name.clone(),
+                    next_stop_name: seg.to_name.clone(),
+                    next_arrival_hhmm: hhmm(seg.arr_secs),
+                    secs_to_next_stop: secs_left,
+                });
+            }
+        }
+        out.sort_by(|a, b| {
+            b.mode
+                .priority()
+                .cmp(&a.mode.priority())
+                .then_with(|| a.route_name.cmp(&b.route_name))
+        });
+        out.truncate(limit);
+        out
     }
 
     /// Plan a real multi-leg public transport trip using `giscraft_core::transit::TransitNet`.
@@ -501,6 +603,7 @@ pub fn fetch_live_stops_overlay(
         stops,
         lines: Vec::new(),
         departures_by_stop: HashMap::new(),
+        segments_by_hour: Vec::new(),
         net: None,
     })
 }
@@ -527,6 +630,9 @@ pub fn load_gtfs_overlay(path: &Path) -> Result<TransitOverlay, TravelCraftError
     let mut stop_routes: HashMap<String, BTreeSet<String>> = HashMap::new();
     let mut stop_mode: HashMap<String, TransitMode> = HashMap::new();
     let mut departures_by_stop: HashMap<String, Vec<RawDeparture>> = HashMap::new();
+    let mut segments_by_hour: Vec<Vec<VehicleSegment>> = vec![Vec::new(); 28];
+    let mut seen_segments: std::collections::HashSet<(String, String, String, u32)> =
+        std::collections::HashSet::new();
 
     let mut route_shape: HashMap<String, String> = HashMap::new();
     let mut route_fallback_pts: HashMap<String, Vec<(f64, f64)>> = HashMap::new();
@@ -536,6 +642,11 @@ pub fn load_gtfs_overlay(path: &Path) -> Result<TransitOverlay, TravelCraftError
             continue;
         };
         let mode = TransitMode::from_route_type(route.route_type);
+        let color_rgb = route
+            .color
+            .as_ref()
+            .map(|c| [c.r, c.g, c.b])
+            .unwrap_or_else(|| mode.default_rgb());
         let short_name = route
             .short_name
             .as_deref()
@@ -560,6 +671,7 @@ pub fn load_gtfs_overlay(path: &Path) -> Result<TransitOverlay, TravelCraftError
         }
 
         let mut trip_pts = Vec::new();
+        let mut prev_stop: Option<(String, String, f64, f64, u32)> = None;
         for st in &trip.stop_times {
             let sid = &st.stop.id;
             stop_routes
@@ -587,6 +699,46 @@ pub fn load_gtfs_overlay(path: &Path) -> Result<TransitOverlay, TravelCraftError
             }
             if let (Some(lat), Some(lon)) = (st.stop.latitude, st.stop.longitude) {
                 trip_pts.push((lat, lon));
+                let sname = st
+                    .stop
+                    .name
+                    .clone()
+                    .filter(|s| !s.trim().is_empty())
+                    .unwrap_or_else(|| sid.clone());
+                if let (Some((p_id, p_name, p_lat, p_lon, p_dep)), Some(arr)) =
+                    (&prev_stop, st.arrival_time.or(st.departure_time))
+                {
+                    if arr > *p_dep && (arr - *p_dep) <= 3600 {
+                        let hour = (*p_dep as usize) / 3600;
+                        if hour < segments_by_hour.len() {
+                            let dedup_key =
+                                (short_name.clone(), p_id.clone(), sid.clone(), *p_dep / 60);
+                            if seen_segments.insert(dedup_key) {
+                                segments_by_hour[hour].push(VehicleSegment {
+                                    route_name: short_name.clone(),
+                                    headsign: headsign.clone(),
+                                    mode,
+                                    color_rgb,
+                                    from_name: p_name.clone(),
+                                    to_name: sname.clone(),
+                                    from_lat: *p_lat,
+                                    from_lon: *p_lon,
+                                    to_lat: lat,
+                                    to_lon: lon,
+                                    dep_secs: *p_dep,
+                                    arr_secs: arr,
+                                });
+                            }
+                        }
+                    }
+                }
+                if let Some(dep) = st.departure_time.or(st.arrival_time) {
+                    prev_stop = Some((sid.clone(), sname, lat, lon, dep));
+                } else {
+                    prev_stop = None;
+                }
+            } else {
+                prev_stop = None;
             }
         }
         if trip_pts.len() >= 2 && !route_shape.contains_key(&route.id) {
@@ -679,6 +831,7 @@ pub fn load_gtfs_overlay(path: &Path) -> Result<TransitOverlay, TravelCraftError
         stops,
         lines,
         departures_by_stop,
+        segments_by_hour,
         net,
     })
 }
@@ -776,6 +929,15 @@ mod tests {
                 );
                 assert_eq!(trip.arrive_hhmm, "08:17");
             }
+
+            // Halfway between 08:10 (Stephansplatz) and 08:13 (Karlsplatz) -> 08:11:30
+            let vehicles = ov.active_vehicles((8 * 3600 + 11 * 60 + 30) as f64, None, 20);
+            assert_eq!(vehicles.len(), 1);
+            assert_eq!(vehicles[0].route_name, "U1");
+            assert_eq!(vehicles[0].next_stop_name, "Karlsplatz");
+            assert_eq!(vehicles[0].next_arrival_hhmm, "08:13");
+            assert_eq!(vehicles[0].secs_to_next_stop, 90);
+            assert!((vehicles[0].lat - (48.2082 + 48.2003) / 2.0).abs() < 1e-4);
         }
     }
 }

@@ -319,6 +319,7 @@ pub fn show(
         None
     };
     let transit_clicked = transit_overlay::paint_overlay(
+        ui.ctx(),
         &painter,
         rect,
         cam.lng,

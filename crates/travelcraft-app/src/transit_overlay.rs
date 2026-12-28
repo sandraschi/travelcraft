@@ -10,13 +10,16 @@ use travelcraft_core::cities::CityPlace;
 use travelcraft_core::fleet::{transit_with, FleetBases, HttpFleet, TransitRequest};
 use travelcraft_core::transit_map::{
     discover_local_gtfs_feeds, download_gtfs_feed, fetch_live_stops_overlay, gtfs_feeds_dir,
-    known_feed_for_city, load_gtfs_overlay, PlannedTransitTrip, TransitOverlay, TransitStop,
+    known_feed_for_city, load_gtfs_overlay, ActiveVehicle, PlannedTransitTrip, TransitOverlay,
+    TransitStop,
 };
 
 use crate::skins::palette_from_ui;
 
 pub struct TransitMapState {
     pub enabled: bool,
+    pub show_vehicles: bool,
+    pub last_vehicle_count: usize,
     pub path_input: String,
     pub discovered: Vec<PathBuf>,
     discovered_once: bool,
@@ -38,6 +41,8 @@ impl Default for TransitMapState {
     fn default() -> Self {
         Self {
             enabled: true,
+            show_vehicles: true,
+            last_vehicle_count: 0,
             path_input: String::new(),
             discovered: Vec::new(),
             discovered_once: false,
@@ -229,6 +234,12 @@ pub fn ui_toolbar(
 
     ui.horizontal_wrapped(|ui| {
         ui.checkbox(&mut state.enabled, "Transit overlay (GTFS)");
+        if state.overlay.is_some() {
+            ui.checkbox(
+                &mut state.show_vehicles,
+                format!("Live vehicles ({})", state.last_vehicle_count),
+            );
+        }
 
         if let Some(known) = known_feed_for_city(city_id) {
             let target = gtfs_feeds_dir().join(known.filename);
@@ -391,6 +402,7 @@ pub fn ui_toolbar(
 /// Returns `true` if a transit stop was clicked (and selected).
 #[allow(clippy::too_many_arguments)]
 pub fn paint_overlay(
+    ctx: &egui::Context,
     painter: &egui::Painter,
     rect: Rect,
     cam_lng: f64,
@@ -519,7 +531,98 @@ pub fn paint_overlay(
         }
     }
 
-    if let Some((stop, pos)) = hover_stop {
+    // 4. Near-real-time interpolated GTFS vehicles (smoothly gliding toward next station)
+    let mut hover_vehicle: Option<(ActiveVehicle, Pos2)> = None;
+    let mut best_veh_d2 = 16.0_f32 * 16.0_f32;
+    if state.show_vehicles {
+        let (west, north) = tiles::unproject(
+            rect.min.x, rect.min.y, cam_lng, cam_lat, cam_zoom, center.x, center.y,
+        );
+        let (east, south) = tiles::unproject(
+            rect.max.x, rect.max.y, cam_lng, cam_lat, cam_zoom, center.x, center.y,
+        );
+        let now_secs = ov.current_local_secs_f64();
+        let vehicles = ov.active_vehicles(now_secs, Some((south, north, west, east)), 180);
+        state.last_vehicle_count = vehicles.len();
+        if !vehicles.is_empty() {
+            ctx.request_repaint_after(std::time::Duration::from_secs(1));
+        }
+
+        for veh in vehicles {
+            let (x, y) = tiles::project(
+                veh.lon, veh.lat, cam_lng, cam_lat, cam_zoom, center.x, center.y,
+            );
+            let pos = Pos2::new(x, y);
+            if !rect.contains(pos) {
+                continue;
+            }
+            let [r, g, b] = veh.color_rgb;
+            let fill = Color32::from_rgb(r, g, b);
+
+            // Directional pointer tip in travel direction
+            let dir = egui::vec2(veh.bearing_rad.sin(), -veh.bearing_rad.cos());
+            let perp = egui::vec2(-dir.y, dir.x);
+            let tip = pos + dir * 13.0;
+            let base_l = pos + dir * 4.0 + perp * 4.5;
+            let base_r = pos + dir * 4.0 - perp * 4.5;
+            clip.add(egui::Shape::convex_polygon(
+                vec![tip, base_l, base_r],
+                fill,
+                Stroke::new(1.0, Color32::WHITE),
+            ));
+
+            // Compact line badge pill
+            let short: String = veh.route_name.chars().take(5).collect();
+            let galley = clip.layout_no_wrap(short, FontId::proportional(10.5), Color32::WHITE);
+            let pill_size = galley.size() + egui::vec2(8.0, 4.0);
+            let pill_rect = Rect::from_center_size(pos, pill_size);
+            clip.rect_filled(pill_rect, CornerRadius::same(5), fill);
+            clip.rect_stroke(
+                pill_rect,
+                CornerRadius::same(5),
+                Stroke::new(1.5, Color32::WHITE),
+                egui::StrokeKind::Outside,
+            );
+            clip.galley(pill_rect.min + egui::vec2(4.0, 2.0), galley, Color32::WHITE);
+
+            if let Some(hp) = hover_pos {
+                let d2 = pos.distance_sq(hp);
+                if d2 < best_veh_d2 {
+                    best_veh_d2 = d2;
+                    hover_vehicle = Some((veh, pos));
+                }
+            }
+        }
+    } else {
+        state.last_vehicle_count = 0;
+    }
+
+    if let Some((veh, pos)) = hover_vehicle {
+        let eta = if veh.secs_to_next_stop >= 60 {
+            format!(
+                "{}m {:02}s",
+                veh.secs_to_next_stop / 60,
+                veh.secs_to_next_stop % 60
+            )
+        } else {
+            format!("{}s", veh.secs_to_next_stop)
+        };
+        let label = format!(
+            "{} -> {} | Next: {} in {eta} ({})",
+            veh.route_name, veh.headsign, veh.next_stop_name, veh.next_arrival_hhmm
+        );
+        let galley = clip.layout_no_wrap(label, FontId::proportional(12.0), Color32::WHITE);
+        let tip = Rect::from_min_size(
+            pos + egui::vec2(12.0, -28.0),
+            galley.size() + egui::vec2(10.0, 6.0),
+        );
+        clip.rect_filled(
+            tip,
+            CornerRadius::same(4),
+            Color32::from_rgba_unmultiplied(12, 18, 30, 240),
+        );
+        clip.galley(tip.min + egui::vec2(5.0, 3.0), galley, Color32::WHITE);
+    } else if let Some((stop, pos)) = hover_stop {
         let routes = if stop.route_names.is_empty() {
             String::new()
         } else {
