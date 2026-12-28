@@ -5632,6 +5632,7 @@ version = "0.3.0"
 dependencies = [
  "chrono",
  "giscraft-core",
+ "gtfs-structures",
  "lenscraft-core",
  "reqwest",
  "rusqlite",
