@@ -18,6 +18,7 @@ use travelcraft_core::planner::{estimate_leg, format_duration_minutes};
 use travelcraft_core::wander::LiveWanderTransport;
 use travelcraft_core::TravelCraftEngine;
 
+use crate::photo_vault::{draw_photo_slot, PhotoVault};
 use crate::wander_view::decode_image_to_color;
 
 use crate::skins::{palette_from_ui, SkinPalette};
@@ -125,11 +126,13 @@ pub fn ui_waypoint_dossier(
     wp: &ChronoWaypoint,
     all_waypoints: &[ChronoWaypoint],
     state: &mut WaypointDossierState,
+    vault: &mut PhotoVault,
     locale: AppLocale,
 ) -> Option<WaypointDossierAction> {
     state.poll(ui.ctx());
     let pal = palette_from_ui(ui);
     let mut action: Option<WaypointDossierAction> = None;
+    let vault_tex = vault.ensure(ui.ctx(), engine, &wp.id, &wp.name, wp.lat, wp.lon);
 
     egui::ScrollArea::vertical()
         .id_salt("waypoint_dossier_scroll")
@@ -144,37 +147,10 @@ pub fn ui_waypoint_dossier(
                     ui.horizontal_top(|ui| {
                         // Hero photo slot (left)
                         let photo_size = Vec2::new(260.0, 174.0);
-                        if let Some(tex) = state.photos.get(&wp.id) {
-                            ui.add(
-                                egui::Image::new((tex.id(), photo_size))
-                                    .corner_radius(CornerRadius::same(8)),
-                            );
-                        } else {
-                            let (rect, _) =
-                                ui.allocate_exact_size(photo_size, egui::Sense::hover());
-                            ui.painter().rect_filled(
-                                rect,
-                                CornerRadius::same(8),
-                                pal.input_bg,
-                            );
-                            ui.painter().rect_stroke(
-                                rect,
-                                CornerRadius::same(8),
-                                Stroke::new(1.0, pal.border),
-                                egui::StrokeKind::Inside,
-                            );
-                            ui.painter().text(
-                                rect.center(),
-                                egui::Align2::CENTER_CENTER,
-                                if state.loading_for.as_deref() == Some(wp.id.as_str()) {
-                                    "Loading Wikimedia photo..."
-                                } else {
-                                    "No photo cached yet\nClick 'Load Photo & Essay'"
-                                },
-                                egui::FontId::proportional(13.0),
-                                pal.muted,
-                            );
-                        }
+                        let hero_tex = state.photos.get(&wp.id).map(|t| t.id()).or(vault_tex);
+                        let hero_loading = state.loading_for.as_deref() == Some(wp.id.as_str())
+                            || vault.is_loading(&wp.id);
+                        draw_photo_slot(ui, hero_tex, hero_loading, photo_size, &pal);
 
                         ui.add_space(14.0);
 
@@ -233,6 +209,7 @@ pub fn ui_waypoint_dossier(
                                     )
                                     .clicked()
                                 {
+                                    vault.retry(&wp.id);
                                     state.start_enrich(engine, wp);
                                 }
                                 if !state.status.is_empty() {
@@ -272,7 +249,12 @@ pub fn ui_waypoint_dossier(
                     ui.label(RichText::new(rank_note).small().color(pal.ok));
                 }
 
-                if let Some(essay) = state.wiki_essays.get(&wp.id) {
+                if let Some(essay) = state
+                    .wiki_essays
+                    .get(&wp.id)
+                    .map(String::as_str)
+                    .or_else(|| vault.essay(&wp.id))
+                {
                     ui.add_space(10.0);
                     ui.separator();
                     ui.label(

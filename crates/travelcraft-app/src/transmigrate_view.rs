@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use eframe::egui::{self, RichText};
+use eframe::egui::{self, RichText, Vec2};
 use travelcraft_baedeker::{
     transmigrate_500, TransmigratePlace, TRANSMIGRATE_TARGET, TRANSMIGRATE_WINGS,
 };
@@ -15,6 +15,7 @@ use travelcraft_core::i18n_pages::tr;
 use travelcraft_core::wander::{VirtualPlace, WanderFilter, WanderSort};
 use travelcraft_core::TravelCraftEngine;
 
+use crate::photo_vault::{draw_photo_slot, PhotoVault};
 use crate::skins::palette_from_ui;
 
 pub enum TransmigrateAction {
@@ -46,6 +47,7 @@ pub fn ui_transmigrate_tab(
     ui: &mut egui::Ui,
     engine: &TravelCraftEngine,
     panel: &mut TransmigratePanel,
+    vault: &mut PhotoVault,
     locale: AppLocale,
 ) -> Option<TransmigrateAction> {
     let pal = palette_from_ui(ui);
@@ -191,77 +193,103 @@ pub fn ui_transmigrate_tab(
                     ))
                     .inner_margin(10.0)
                     .show(ui, |ui| {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label(
-                                RichText::new(format!("#{}", item.rank))
-                                    .strong()
-                                    .size(16.0)
-                                    .color(pal.accent),
-                            );
-                            ui.label(
-                                RichText::new(&item.name)
-                                    .strong()
-                                    .size(16.0)
-                                    .color(pal.text),
-                            );
-                            ui.label(
-                                RichText::new(format!(
-                                    "| {} | {} | {:.4}, {:.4}",
-                                    item.country, item.wing, item.lat, item.lon
-                                ))
-                                .small()
-                                .color(pal.ok),
-                            );
-                            if visits > 0 {
-                                ui.label(
-                                    RichText::new(format!("[Seen x{visits}]"))
-                                        .small()
-                                        .color(pal.accent),
-                                );
-                            }
-                        });
-
-                        ui.label(RichText::new(&item.description).color(pal.muted));
-                        ui.add_space(4.0);
-
-                        ui.horizontal_wrapped(|ui| {
-                            if ui
-                                .button(tr("Teleport (Street View / VR)", locale))
-                                .clicked()
-                            {
-                                if let Ok(vp) = engine.wander_record_visit(&item.id) {
-                                    action = Some(TransmigrateAction::Teleport(Box::new(vp)));
-                                }
-                            }
-                            if ui.button(tr("Show on Map", locale)).clicked() {
-                                action = Some(TransmigrateAction::ShowOnMap {
-                                    lat: item.lat,
-                                    lon: item.lon,
-                                    name: item.name.clone(),
-                                });
-                            }
-                            let star_lbl = if is_starred {
-                                tr("Unstar", locale)
+                        ui.horizontal_top(|ui| {
+                            let thumb_size = Vec2::new(144.0, 96.0);
+                            let visible = ui.is_rect_visible(egui::Rect::from_min_size(
+                                ui.cursor().min,
+                                thumb_size,
+                            ));
+                            let tex = if visible {
+                                vault.ensure(
+                                    ui.ctx(),
+                                    engine,
+                                    &item.id,
+                                    &item.name,
+                                    item.lat,
+                                    item.lon,
+                                )
                             } else {
-                                tr("Star", locale)
+                                None
                             };
-                            if ui.button(star_lbl).clicked() {
-                                let _ = engine.wander_star(&item.id, !is_starred);
-                            }
-                            ui.label(tr("Rank:", locale));
-                            for r in 1..=5u8 {
-                                let lbl = if r <= rating {
-                                    format!("[{r}*]")
-                                } else {
-                                    format!("{r}")
-                                };
-                                if ui.small_button(lbl).clicked() {
-                                    let _ = engine.wander_rate(&item.id, r);
-                                }
-                            }
-                            if visits == 0 && ui.small_button(tr("Mark Seen", locale)).clicked() {
-                                let _ = engine.wander_record_visit(&item.id);
-                            }
+                            draw_photo_slot(ui, tex, vault.is_loading(&item.id), thumb_size, &pal);
+                            ui.add_space(10.0);
+                            ui.vertical(|ui| {
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.label(
+                                        RichText::new(format!("#{}", item.rank))
+                                            .strong()
+                                            .size(16.0)
+                                            .color(pal.accent),
+                                    );
+                                    ui.label(
+                                        RichText::new(&item.name)
+                                            .strong()
+                                            .size(16.0)
+                                            .color(pal.text),
+                                    );
+                                    ui.label(
+                                        RichText::new(format!(
+                                            "| {} | {} | {:.4}, {:.4}",
+                                            item.country, item.wing, item.lat, item.lon
+                                        ))
+                                        .small()
+                                        .color(pal.ok),
+                                    );
+                                    if visits > 0 {
+                                        ui.label(
+                                            RichText::new(format!("[Seen x{visits}]"))
+                                                .small()
+                                                .color(pal.accent),
+                                        );
+                                    }
+                                });
+
+                                ui.label(RichText::new(&item.description).color(pal.muted));
+                                ui.add_space(4.0);
+
+                                ui.horizontal_wrapped(|ui| {
+                                    if ui
+                                        .button(tr("Teleport (Street View / VR)", locale))
+                                        .clicked()
+                                    {
+                                        if let Ok(vp) = engine.wander_record_visit(&item.id) {
+                                            action =
+                                                Some(TransmigrateAction::Teleport(Box::new(vp)));
+                                        }
+                                    }
+                                    if ui.button(tr("Show on Map", locale)).clicked() {
+                                        action = Some(TransmigrateAction::ShowOnMap {
+                                            lat: item.lat,
+                                            lon: item.lon,
+                                            name: item.name.clone(),
+                                        });
+                                    }
+                                    let star_lbl = if is_starred {
+                                        tr("Unstar", locale)
+                                    } else {
+                                        tr("Star", locale)
+                                    };
+                                    if ui.button(star_lbl).clicked() {
+                                        let _ = engine.wander_star(&item.id, !is_starred);
+                                    }
+                                    ui.label(tr("Rank:", locale));
+                                    for r in 1..=5u8 {
+                                        let lbl = if r <= rating {
+                                            format!("[{r}*]")
+                                        } else {
+                                            format!("{r}")
+                                        };
+                                        if ui.small_button(lbl).clicked() {
+                                            let _ = engine.wander_rate(&item.id, r);
+                                        }
+                                    }
+                                    if visits == 0
+                                        && ui.small_button(tr("Mark Seen", locale)).clicked()
+                                    {
+                                        let _ = engine.wander_record_visit(&item.id);
+                                    }
+                                });
+                            });
                         });
                     });
                 ui.add_space(6.0);

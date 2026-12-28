@@ -7,6 +7,7 @@ mod itinerary_view;
 mod jobs;
 mod kanban_view;
 mod nearby_view;
+mod photo_vault;
 mod settings_view;
 mod skins;
 mod transmigrate_view;
@@ -174,6 +175,7 @@ pub struct TravelCraftApp {
     transmigrate: transmigrate_view::TransmigratePanel,
     itinerary_photos: itinerary_view::ItineraryPhotoState,
     waypoint_dossier: waypoint_view::WaypointDossierState,
+    photo_vault: photo_vault::PhotoVault,
     welcome: welcome::WelcomeState,
     connections: connections_view::ConnectionsState,
     publish_job: jobs::Job<Result<PublishReceipt, String>>,
@@ -298,6 +300,7 @@ impl TravelCraftApp {
             transmigrate: transmigrate_view::TransmigratePanel::default(),
             itinerary_photos: itinerary_view::ItineraryPhotoState::default(),
             waypoint_dossier: waypoint_view::WaypointDossierState::default(),
+            photo_vault: photo_vault::PhotoVault::default(),
             welcome,
             connections,
             publish_job: jobs::Job::default(),
@@ -1709,6 +1712,7 @@ fn body_text(ui: &mut egui::Ui, text: &str) {
 impl eframe::App for TravelCraftApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        self.photo_vault.poll(&ctx);
         let (wheel_y, zoom_reset) = ctx.input(|i| {
             let ctrl = i.modifiers.ctrl || i.modifiers.command;
             (
@@ -2715,6 +2719,7 @@ impl eframe::App for TravelCraftApp {
                             &wp,
                             &all_wps,
                             &mut self.waypoint_dossier,
+                            &mut self.photo_vault,
                             self.locale,
                         ) {
                             match act {
@@ -2798,6 +2803,7 @@ impl eframe::App for TravelCraftApp {
                         self.itinerary.as_ref(),
                         self.stay_days,
                         &mut self.itinerary_photos,
+                        &mut self.photo_vault,
                         self.locale,
                     ) {
                         match act {
@@ -3144,6 +3150,7 @@ impl eframe::App for TravelCraftApp {
                         ui,
                         &self.engine,
                         &mut self.transmigrate,
+                        &mut self.photo_vault,
                         self.locale,
                     ) {
                         match act {
@@ -3169,6 +3176,7 @@ impl eframe::App for TravelCraftApp {
                         ui,
                         &self.engine,
                         &mut self.cartridge_studio,
+                        &mut self.photo_vault,
                         self.locale,
                     );
                 }

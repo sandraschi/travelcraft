@@ -442,15 +442,23 @@ impl WanderTransport for LiveWanderTransport {
         lat: f64,
         lon: f64,
     ) -> Result<Option<WikiSummary>, TravelCraftError> {
+        let mut fallback_without_thumb: Option<WikiSummary> = None;
         if let Some(hint) = title_hint {
             if let Some(summary) = self.fetch_wiki_page(hint)? {
-                return Ok(Some(summary));
+                if summary.thumbnail_url.is_some() {
+                    return Ok(Some(summary));
+                }
+                fallback_without_thumb = Some(summary);
             }
         }
         if let Some(geo_title) = self.wiki_geosearch_title(lat, lon) {
-            return self.fetch_wiki_page(&geo_title);
+            if let Some(geo_summary) = self.fetch_wiki_page(&geo_title)? {
+                if geo_summary.thumbnail_url.is_some() || fallback_without_thumb.is_none() {
+                    return Ok(Some(geo_summary));
+                }
+            }
         }
-        Ok(None)
+        Ok(fallback_without_thumb)
     }
 
     fn google_streetview_meta(
@@ -1238,7 +1246,29 @@ impl TravelCraftEngine {
         Ok((bytes, mime))
     }
 
-    /// Fetch and cache a Wikimedia thumbnail for an arbitrary named landmark (used by itineraries).
+    /// Synchronous offline lookup for a previously cached place photo in SQLite.
+    pub fn cached_place_photo(
+        &self,
+        place_id: &str,
+    ) -> Result<Option<(Vec<u8>, String, String)>, TravelCraftError> {
+        let cache_key = format!("place-photo:{place_id}");
+        let conn = self.lock();
+        conn.query_row(
+            "SELECT bytes, mime_type, source FROM media_cache WHERE cache_key = ?1",
+            params![cache_key],
+            |row| {
+                Ok((
+                    row.get::<_, Vec<u8>>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
+            },
+        )
+        .optional()
+        .map_err(db_err)
+    }
+
+    /// Fetch and cache a Wikimedia (or KartaView fallback) thumbnail for an arbitrary named landmark.
     pub fn fetch_place_photo_with(
         &self,
         place_id: &str,
@@ -1247,31 +1277,23 @@ impl TravelCraftEngine {
         lon: f64,
         transport: &dyn WanderTransport,
     ) -> Result<Option<(Vec<u8>, String, String)>, TravelCraftError> {
-        let cache_key = format!("place-photo:{place_id}");
-        {
-            let conn = self.lock();
-            if let Some((bytes, mime, source)) = conn
-                .query_row(
-                    "SELECT bytes, mime_type, source FROM media_cache WHERE cache_key = ?1",
-                    params![cache_key],
-                    |row| {
-                        Ok((
-                            row.get::<_, Vec<u8>>(0)?,
-                            row.get::<_, String>(1)?,
-                            row.get::<_, String>(2)?,
-                        ))
-                    },
-                )
-                .optional()
-                .map_err(db_err)?
-            {
-                return Ok(Some((bytes, mime, source)));
-            }
+        if let Some(hit) = self.cached_place_photo(place_id)? {
+            return Ok(Some(hit));
         }
-        let Some(summary) = transport.wiki_summary(Some(title_hint), lat, lon)? else {
-            return Ok(None);
-        };
-        let Some(url) = summary.thumbnail_url else {
+        let cache_key = format!("place-photo:{place_id}");
+        let summary = transport.wiki_summary(Some(title_hint), lat, lon)?;
+        let extract = summary
+            .as_ref()
+            .map(|s| s.extract.clone())
+            .unwrap_or_default();
+        let img_url = summary.and_then(|s| s.thumbnail_url).or_else(|| {
+            transport
+                .kartaview_nearby(lat, lon)
+                .ok()
+                .flatten()
+                .map(|(u, _, _)| u)
+        });
+        let Some(url) = img_url else {
             return Ok(None);
         };
         let (bytes, mime) = transport.fetch_bytes(&url)?;
@@ -1281,9 +1303,9 @@ impl TravelCraftEngine {
             let _ = conn.execute(
                 "INSERT OR REPLACE INTO media_cache (cache_key, mime_type, bytes, source, fetched_at)
                  VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![cache_key, mime, bytes, summary.extract, now],
+                params![cache_key, mime, bytes, extract, now],
             );
         }
-        Ok(Some((bytes, mime, summary.extract)))
+        Ok(Some((bytes, mime, extract)))
     }
 }

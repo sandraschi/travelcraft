@@ -1,5 +1,8 @@
 //! egui views for Country/City Cartridges, Offline Phrasebook/Translate, and Universal Notebook.
 
+use crate::photo_vault::{draw_photo_slot, PhotoVault};
+use crate::skins::palette_from_ui;
+use eframe::egui::Vec2;
 use travelcraft_baedeker::cartridge::{CartridgeKind, PriceTier, ResolvedCartridge, SpotCategory};
 use travelcraft_baedeker::pack_i18n::{localize_cartridge, localize_cartridge_title};
 use travelcraft_core::cartridges::{CartridgeFilter, CartridgeTilePlan};
@@ -73,8 +76,10 @@ pub fn ui_cartridges_tab(
     ui: &mut egui::Ui,
     engine: &TravelCraftEngine,
     state: &mut CartridgeStudioState,
+    vault: &mut PhotoVault,
     locale: AppLocale,
 ) {
+    let pal = palette_from_ui(ui);
     ui.horizontal_wrapped(|ui| {
         ui.heading("Cartridges (Country -> City)");
         ui.separator();
@@ -207,18 +212,36 @@ pub fn ui_cartridges_tab(
                     ui.label("Select a cartridge on the left.");
                     return;
                 };
+                let hero_title_en = resolved.cartridge.title.clone();
+                let hero_coords = resolved
+                    .cartridge
+                    .viewport
+                    .as_ref()
+                    .map(|v| (v.lat, v.lon))
+                    .or_else(|| resolved.cartridge.waypoints.first().map(|w| (w.lat, w.lon)));
                 localize_cartridge(&mut resolved, locale.code());
                 let c = &resolved.cartridge;
-                ui.heading(format!("{} ({})", c.title, c.id));
-                if !c.subtitle.is_empty() {
-                    ui.label(&c.subtitle);
-                }
-                ui.label(format!(
-                    "Currency: {} | Timezone: {} | Parent: {}",
-                    resolved.effective_currency,
-                    resolved.effective_timezone,
-                    resolved.parent_id.as_deref().unwrap_or("none")
-                ));
+                ui.horizontal_top(|ui| {
+                    if let Some((lat, lon)) = hero_coords {
+                        let hero_id = format!("cartridge-hero-{}", c.id);
+                        let hero_size = Vec2::new(200.0, 128.0);
+                        let tex = vault.ensure(ui.ctx(), engine, &hero_id, &hero_title_en, lat, lon);
+                        draw_photo_slot(ui, tex, vault.is_loading(&hero_id), hero_size, &pal);
+                        ui.add_space(10.0);
+                    }
+                    ui.vertical(|ui| {
+                        ui.heading(format!("{} ({})", c.title, c.id));
+                        if !c.subtitle.is_empty() {
+                            ui.label(&c.subtitle);
+                        }
+                        ui.label(format!(
+                            "Currency: {} | Timezone: {} | Parent: {}",
+                            resolved.effective_currency,
+                            resolved.effective_timezone,
+                            resolved.parent_id.as_deref().unwrap_or("none")
+                        ));
+                    });
+                });
                 if c.kind == CartridgeKind::Country {
                     let child_cities: Vec<_> = summaries
                         .iter()
@@ -357,9 +380,38 @@ pub fn ui_cartridges_tab(
                 if !c.waypoints.is_empty() {
                     ui.collapsing(format!("Chrono-Waypoints ({})", c.waypoints.len()), |ui| {
                         for wp in &c.waypoints {
-                            ui.strong(format!("{} ({} AD)", wp.name, wp.year_ad));
-                            ui.label(&wp.historic_narrative);
-                            ui.label(format!("Practical: {}", wp.visitor_info));
+                            ui.horizontal_top(|ui| {
+                                let thumb_size = Vec2::new(104.0, 68.0);
+                                let visible = ui.is_rect_visible(egui::Rect::from_min_size(
+                                    ui.cursor().min,
+                                    thumb_size,
+                                ));
+                                let tex = if visible {
+                                    vault.ensure(
+                                        ui.ctx(),
+                                        engine,
+                                        &wp.id,
+                                        &wp.name,
+                                        wp.lat,
+                                        wp.lon,
+                                    )
+                                } else {
+                                    None
+                                };
+                                draw_photo_slot(
+                                    ui,
+                                    tex,
+                                    vault.is_loading(&wp.id),
+                                    thumb_size,
+                                    &pal,
+                                );
+                                ui.add_space(8.0);
+                                ui.vertical(|ui| {
+                                    ui.strong(format!("{} ({} AD)", wp.name, wp.year_ad));
+                                    ui.label(&wp.historic_narrative);
+                                    ui.label(format!("Practical: {}", wp.visitor_info));
+                                });
+                            });
                             ui.separator();
                         }
                     });

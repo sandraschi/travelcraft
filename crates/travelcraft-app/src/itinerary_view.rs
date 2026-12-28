@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
+use crate::photo_vault::{draw_photo_slot, PhotoVault};
 use crate::skins::palette_from_ui;
 use eframe::egui::{self, RichText, Vec2};
 use travelcraft_baedeker::{ChronoWaypoint, CountryEdition, StayItinerary};
@@ -151,6 +152,7 @@ impl ItineraryPhotoState {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn ui_itineraries_tab(
     ui: &mut egui::Ui,
     engine: &TravelCraftEngine,
@@ -158,6 +160,7 @@ pub fn ui_itineraries_tab(
     itinerary: Option<&StayItinerary>,
     stay_days: u32,
     photos: &mut ItineraryPhotoState,
+    vault: &mut PhotoVault,
     locale: AppLocale,
 ) -> Option<ItineraryAction> {
     let pal = palette_from_ui(ui);
@@ -292,12 +295,28 @@ pub fn ui_itineraries_tab(
                         for (idx, wp_id) in day.waypoint_ids.iter().enumerate() {
                             if let Some(w) = all_stops.iter().find(|s| &s.id == wp_id) {
                                 ui.horizontal_top(|ui| {
-                                    if let Some(tex) = photos.textures.get(&w.id) {
-                                        let size = Vec2::new(112.0, 74.0);
-                                        ui.add(
-                                            egui::Image::new((tex.id(), size)).corner_radius(4.0),
-                                        );
-                                    }
+                                    let size = Vec2::new(112.0, 74.0);
+                                    let visible = ui.is_rect_visible(egui::Rect::from_min_size(
+                                        ui.cursor().min,
+                                        size,
+                                    ));
+                                    let tex =
+                                        photos.textures.get(&w.id).map(|t| t.id()).or_else(|| {
+                                            if visible {
+                                                vault.ensure(
+                                                    ui.ctx(),
+                                                    engine,
+                                                    &w.id,
+                                                    &w.name,
+                                                    w.lat,
+                                                    w.lon,
+                                                )
+                                            } else {
+                                                None
+                                            }
+                                        });
+                                    draw_photo_slot(ui, tex, vault.is_loading(&w.id), size, &pal);
+                                    ui.add_space(8.0);
                                     ui.vertical(|ui| {
                                         ui.horizontal_wrapped(|ui| {
                                             ui.label(

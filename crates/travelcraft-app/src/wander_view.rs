@@ -257,7 +257,10 @@ pub fn ui_wander_tab(
                 panel.pitch = first.pitch;
                 panel.fov = first.fov;
                 panel.notes_draft = first.notes.clone();
-                panel.notes_for_id = Some(first.id);
+                panel.notes_for_id = Some(first.id.clone());
+                if engine.is_persistent() {
+                    panel.start_fetch_frame(engine, first);
+                }
             }
         }
     }
