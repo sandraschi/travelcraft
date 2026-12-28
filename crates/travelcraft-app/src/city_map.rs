@@ -7,6 +7,9 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 use giscraft_core::tiles::{self, Tile};
 use travelcraft_core::cities::{CityPlace, CityView};
+use travelcraft_core::fleet::FleetBases;
+
+use crate::transit_overlay::{self, TransitMapState};
 
 const PAPER: egui::Color32 = egui::Color32::from_rgb(232, 226, 214);
 const INK: egui::Color32 = egui::Color32::from_rgb(12, 16, 28);
@@ -172,7 +175,12 @@ impl CityCanvas {
     }
 }
 
-pub fn show(ui: &mut egui::Ui, canvas: &mut CityCanvas) -> Option<MapPick> {
+pub fn show(
+    ui: &mut egui::Ui,
+    canvas: &mut CityCanvas,
+    transit: &mut TransitMapState,
+    fleet: &FleetBases,
+) -> Option<MapPick> {
     ui.horizontal_wrapped(|ui| {
         ui.heading("Street map");
         ui.separator();
@@ -232,8 +240,14 @@ pub fn show(ui: &mut egui::Ui, canvas: &mut CityCanvas) -> Option<MapPick> {
     if !canvas.tile_note.is_empty() {
         ui.colored_label(egui::Color32::from_rgb(180, 40, 40), &canvas.tile_note);
     }
+    transit_overlay::ui_toolbar(ui, transit, fleet);
 
-    let height = (ui.available_height() - 28.0).max(360.0);
+    let reserve = if transit.selected_stop_id.is_some() {
+        190.0
+    } else {
+        28.0
+    };
+    let height = (ui.available_height() - reserve).max(320.0);
     let (response, painter) = ui.allocate_painter(
         egui::vec2(ui.available_width(), height),
         egui::Sense::click_and_drag(),
@@ -288,13 +302,30 @@ pub fn show(ui: &mut egui::Ui, canvas: &mut CityCanvas) -> Option<MapPick> {
 
     paint_tiles(ui, canvas, &painter, rect, cam);
 
+    let clicked_pos = if response.clicked() {
+        response.interact_pointer_pos()
+    } else {
+        None
+    };
+    let transit_clicked = transit_overlay::paint_overlay(
+        &painter,
+        rect,
+        cam.lng,
+        cam.lat,
+        cam.zoom,
+        transit,
+        fleet,
+        hover,
+        clicked_pos,
+    );
+
     let (places, country_code) = canvas
         .view()
         .map(|v| (v.places.clone(), v.country_code.clone()))
         .unwrap_or_default();
     let mut pick = None;
-    if response.clicked() {
-        if let Some(pos) = response.interact_pointer_pos() {
+    if !transit_clicked {
+        if let Some(pos) = clicked_pos {
             pick = nearest_pin(&places, pos, rect, cam, 16.0).map(|mut p| {
                 p.country_code = country_code.clone();
                 p
@@ -324,6 +355,10 @@ pub fn show(ui: &mut egui::Ui, canvas: &mut CityCanvas) -> Option<MapPick> {
     );
 
     *canvas.camera_mut() = cam;
+    if transit.selected_stop_id.is_some() {
+        ui.add_space(6.0);
+        transit_overlay::ui_stop_popup(ui, transit, fleet);
+    }
     pick
 }
 fn paint_tiles(

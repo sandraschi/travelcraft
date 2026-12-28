@@ -19,6 +19,7 @@ pub mod places;
 pub mod planner;
 pub mod publish;
 pub mod skills;
+pub mod transit_map;
 pub mod translate;
 pub mod wander;
 pub mod wander_web;

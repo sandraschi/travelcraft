@@ -10,6 +10,7 @@ mod nearby_view;
 mod photo_vault;
 mod settings_view;
 mod skins;
+mod transit_overlay;
 mod transmigrate_view;
 mod wander_view;
 mod waypoint_view;
@@ -176,6 +177,7 @@ pub struct TravelCraftApp {
     itinerary_photos: itinerary_view::ItineraryPhotoState,
     waypoint_dossier: waypoint_view::WaypointDossierState,
     photo_vault: photo_vault::PhotoVault,
+    transit_map: transit_overlay::TransitMapState,
     welcome: welcome::WelcomeState,
     connections: connections_view::ConnectionsState,
     publish_job: jobs::Job<Result<PublishReceipt, String>>,
@@ -301,6 +303,7 @@ impl TravelCraftApp {
             itinerary_photos: itinerary_view::ItineraryPhotoState::default(),
             waypoint_dossier: waypoint_view::WaypointDossierState::default(),
             photo_vault: photo_vault::PhotoVault::default(),
+            transit_map: transit_overlay::TransitMapState::default(),
             welcome,
             connections,
             publish_job: jobs::Job::default(),
@@ -2612,7 +2615,12 @@ impl eframe::App for TravelCraftApp {
         egui::CentralPanel::default().show(ui, |ui| {
             match self.active_tab {
                 ActiveViewTab::CityMap => {
-                    if let Some(pick) = city_map::show(ui, &mut self.city_canvas) {
+                    if let Some(pick) = city_map::show(
+                        ui,
+                        &mut self.city_canvas,
+                        &mut self.transit_map,
+                        &self.fleet,
+                    ) {
                         if !pick.country_code.is_empty() {
                             self.selected_country_code = pick.country_code.to_ascii_uppercase();
                             self.selected_waypoint_id = Some(pick.id.clone());
