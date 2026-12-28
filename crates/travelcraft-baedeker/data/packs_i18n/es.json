@@ -281,6 +281,54 @@
       "tipping_and_cover": "Sin propina; todo está incluido en estancias en ryokan.",
       "transit_basics": "Prioriza metro, JR y líneas Keihan/Hankyu para evitar autobuses saturados.",
       "general_notes": "Visita Fushimi Inari, Kiyomizu-dera y Arashiyama antes de las 8h o al anochecer."
+    },
+    "at-vienna": {
+      "title": "Viena",
+      "subtitle": "Innere Stadt, Ringstrasse y barrio de los museos",
+      "description": "Cartucho sin conexión para Viena: casco histórico, Ringstrasse, museos, cafés y Beisls.",
+      "tipping_and_cover": "Redondea 5-10% directamente al pagar.",
+      "transit_basics": "Wiener Linien U1/U3/U4 y tranvías D/1/71; billete diario 8 EUR.",
+      "general_notes": "Evita restaurantes con menús con fotos en la puerta; dos callejones más allá comen los locales."
+    },
+    "jp-tokyo": {
+      "title": "Tokio",
+      "subtitle": "Distritos centrales de Nihonbashi a Ueno",
+      "description": "Cartucho sin conexión para Tokio: lugares de Edo, museos, transporte urbano y consejos diarios.",
+      "tipping_and_cover": "No se deja propina en Tokio; el servicio excelente es la norma.",
+      "transit_basics": "Tarjeta IC Suica/Pasmo (también digital) para metro, JR Yamanote y autobuses.",
+      "general_notes": "Los konbini ofrecen onigiri y café económicos, y sushi rebajado tras las 19h."
+    },
+    "de": {
+      "title": "Alemania",
+      "subtitle": "República Federal, dieciséis estados",
+      "description": "Cartucho país para Alemania: kit práctico, normas ferroviarias y frases básicas.",
+      "tipping_and_cover": "Redondea o suma un 5-10% indicando el total al pagar.",
+      "transit_basics": "Trenes regionales y transporte urbano comparten tarifa regional; los ICE/IC requieren billete propio.",
+      "general_notes": "Casi todas las tiendas cierran los domingos. Puestos pequeños y Imbiss suelen pedir efectivo."
+    },
+    "de-berlin": {
+      "title": "Berlín",
+      "subtitle": "Capital: el Muro, la Isla de los Museos y los Kieze",
+      "description": "Berlín en 13 lugares en 5 distritos, 8 sitios para comer, conexión al aeropuerto y plan de 3 días.",
+      "tipping_and_cover": "Redondea 5-10% directamente al pagar.",
+      "transit_basics": "U-Bahn, S-Bahn, tranvía y bus comparten billetes BVG/VBB (zonas AB en ciudad, ABC para aeropuerto BER y Potsdam).",
+      "general_notes": "Valida los billetes de papel antes de subir; los revisores van de paisano."
+    },
+    "cn": {
+      "title": "China",
+      "subtitle": "República Popular China",
+      "description": "Cartucho país para China continental: kit práctico, pagos móviles y frases básicas.",
+      "tipping_and_cover": "No se espera propina.",
+      "transit_basics": "Metro y autobuses aceptan códigos QR de Alipay o WeChat Pay; los trenes de larga distancia exigen pasaporte.",
+      "general_notes": "Configura Alipay o WeChat Pay con tu tarjeta extranjera antes de viajar; muchos locales no aceptan efectivo ni tarjetas."
+    },
+    "cn-shenzhen": {
+      "title": "Shenzhen",
+      "subtitle": "Eje de Futian, Huaqiangbei, casco antiguo de Nantou y la bahía",
+      "description": "Shenzhen en 13 lugares en 5 áreas, 8 sitios para comer, conexiones con el aeropuerto y Hong Kong.",
+      "tipping_and_cover": "Sin propina.",
+      "transit_basics": "El metro de Shenzhen llega a casi todas las zonas salvo Dapeng; paga con QR de Alipay/WeChat o tarjeta Shenzhen Tong.",
+      "general_notes": "Se habla mandarín en todas partes y el cantonés es común. Lleva pasaporte para cruzar a Hong Kong."
     }
   }
 }

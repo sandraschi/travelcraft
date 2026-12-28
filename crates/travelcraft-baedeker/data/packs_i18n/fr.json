@@ -281,6 +281,54 @@
       "tipping_and_cover": "Aucun pourboire ; tout est compris dans les séjours en ryokan.",
       "transit_basics": "Privilégiez métro, JR et lignes Keihan/Hankyu pour éviter les bus saturés.",
       "general_notes": "Visitez Fushimi Inari, Kiyomizu-dera et Arashiyama avant 8h ou en soirée."
+    },
+    "at-vienna": {
+      "title": "Vienne",
+      "subtitle": "Innere Stadt, Ringstrasse et quartier des musées",
+      "description": "Cartouche hors ligne pour Vienne : centre historique, Ringstrasse, musées, cafés et Beisls.",
+      "tipping_and_cover": "Arrondir de 5 à 10 % directement au moment de régler.",
+      "transit_basics": "Wiener Linien U1/U3/U4 et trams D/1/71 ; pass journée 8 EUR.",
+      "general_notes": "Évitez les cartes illustrées à l'entrée ; les meilleures auberges locales se cachent deux ruelles plus loin."
+    },
+    "jp-tokyo": {
+      "title": "Tokyo",
+      "subtitle": "Arrondissements centraux de Nihonbashi à Ueno",
+      "description": "Cartouche hors ligne pour Tokyo : repères d'Edo, musées, transports urbains et conseils quotidiens.",
+      "tipping_and_cover": "Aucun pourboire à Tokyo : un service irréprochable est la norme.",
+      "transit_basics": "Carte IC Suica/Pasmo (ou version mobile) pour le métro, la ligne Yamanote et les bus.",
+      "general_notes": "Les konbini proposent onigiri et café pas chers, et des sushis à prix réduit après 19h."
+    },
+    "de": {
+      "title": "Allemagne",
+      "subtitle": "République fédérale, seize Länder",
+      "description": "Cartouche pays pour l'Allemagne : kit pratique, bases ferroviaires et guide de conversation.",
+      "tipping_and_cover": "Arrondir ou ajouter 5 à 10 % en annonçant le total souhaité au paiement.",
+      "transit_basics": "Trains régionaux et transports urbains partagent un tarif régional ; les ICE/IC nécessitent un billet dédié.",
+      "general_notes": "La plupart des commerces ferment le dimanche. Petits stands et Imbiss préfèrent souvent les espèces."
+    },
+    "de-berlin": {
+      "title": "Berlin",
+      "subtitle": "Capitale : le Mur, l'Île aux Musées et les Kieze",
+      "description": "Berlin en 13 sites sur 5 quartiers, 8 adresses où manger, liaison aéroport et plan sur 3 jours.",
+      "tipping_and_cover": "Arrondir de 5 à 10 % au moment de payer.",
+      "transit_basics": "U-Bahn, S-Bahn, trams et bus partagent les billets BVG/VBB (zones AB en ville, ABC pour l'aéroport BER et Potsdam).",
+      "general_notes": "Compostez les billets papier avant de monter ; les contrôleurs opèrent en civil."
+    },
+    "cn": {
+      "title": "Chine",
+      "subtitle": "République populaire de Chine",
+      "description": "Cartouche pays pour la Chine continentale : kit pratique, paiements mobiles et guide de conversation.",
+      "tipping_and_cover": "Le pourboire n'est pas pratiqué.",
+      "transit_basics": "Métro et bus acceptent les QR codes Alipay ou WeChat Pay ; le passeport est requis pour les trains longue distance.",
+      "general_notes": "Configurez Alipay ou WeChat Pay avec votre carte étrangère avant le départ ; beaucoup d'endroits refusent espèces et cartes."
+    },
+    "cn-shenzhen": {
+      "title": "Shenzhen",
+      "subtitle": "Axe de Futian, Huaqiangbei, vieille ville de Nantou et la baie",
+      "description": "Shenzhen en 13 sites sur 5 secteurs, 8 adresses, liaisons aéroport et Hong Kong.",
+      "tipping_and_cover": "Aucun pourboire attendu.",
+      "transit_basics": "Le métro de Shenzhen dessert presque tous les secteurs sauf Dapeng ; payez par QR Alipay/WeChat ou carte Shenzhen Tong.",
+      "general_notes": "Le mandarin est parlé partout et le cantonais est courant. Prenez votre passeport pour passer à Hong Kong."
     }
   }
 }

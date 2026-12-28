@@ -281,6 +281,54 @@
       "tipping_and_cover": "Kein Trinkgeld; bei Ryokan-Aufenthalten ist alles im Preis enthalten.",
       "transit_basics": "U-Bahn, JR und Keihan/Hankyu-Züge bevorzugen, um überfüllte Stadtbusse zu meiden.",
       "general_notes": "Fushimi Inari, Kiyomizu-dera und Arashiyama vor 8 Uhr oder abends besuchen."
+    },
+    "at-vienna": {
+      "title": "Wien",
+      "subtitle": "Innere Stadt, Ringstraße und Museumsquartier",
+      "description": "Offline-Stadt-Cartridge für Wien: Innere Stadt, Ringstraße, Museen, Kaffeehäuser und Beisls.",
+      "tipping_and_cover": "5-10% Trinkgeld direkt beim Bezahlen aufrunden.",
+      "transit_basics": "Wiener Linien U1/U3/U4 und Straßenbahnen D/1/71; 24h-Ticket EUR 8.",
+      "general_notes": "Beisl-Regel: Lokale mit Foto-Speisekarten am Eingang meiden; zwei Gassen weiter essen Einheimische besser."
+    },
+    "jp-tokyo": {
+      "title": "Tokio",
+      "subtitle": "Zentrale Bezirke von Nihonbashi bis Ueno",
+      "description": "Offline-Stadt-Cartridge für Tokio: historische Edo-Wurzeln, Museen, Nahverkehr und Alltagstipps.",
+      "tipping_and_cover": "Kein Trinkgeld in Tokio - erstklassiger Service ist selbstverständlich.",
+      "transit_basics": "Suica/Pasmo IC-Karte (auch digital auf iPhone) für U-Bahn, JR Yamanote und Busse.",
+      "general_notes": "Konbini (55.000 Filialen) bieten günstige Onigiri, Kaffee und ab 19 Uhr oft reduziertes Sushi."
+    },
+    "de": {
+      "title": "Deutschland",
+      "subtitle": "Bundesrepublik, sechzehn Länder",
+      "description": "Länder-Cartridge für Deutschland: Reise-Kit, Bahn-Grundlagen und Sprachführer. Städte tragen die Orte.",
+      "tipping_and_cover": "Aufrunden oder ca. 5-10% geben; Wunschbetrag direkt beim Zahlen nennen.",
+      "transit_basics": "Regionalzüge und ÖPNV nutzen regionale Verkehrsverbünde; Fernverkehr (ICE/IC) braucht eigenes Ticket.",
+      "general_notes": "Sonntags schließen die meisten Geschäfte. Kleine Imbisse nehmen oft nur Bargeld."
+    },
+    "de-berlin": {
+      "title": "Berlin",
+      "subtitle": "Hauptstadt: Mauer, Museumsinsel und die Kieze",
+      "description": "Berlin in 13 Sehenswürdigkeiten über 5 Viertel, 8 Essensadressen, Flughafenanbindung und 3-Tage-Plan.",
+      "tipping_and_cover": "5-10% direkt beim Zahlen aufrunden.",
+      "transit_basics": "U-Bahn, S-Bahn, Tram und Bus teilen BVG/VBB-Tickets (AB für die Stadt, ABC für Flughafen BER und Potsdam).",
+      "general_notes": "Papiertickets vor Fahrtantritt entwerten; Kontrollen erfolgen in Zivil."
+    },
+    "cn": {
+      "title": "China",
+      "subtitle": "Volksrepublik China",
+      "description": "Länder-Cartridge für Festlandchina: Reise-Kit, mobiles Bezahlen und Sprachführer. Städte tragen die Orte.",
+      "tipping_and_cover": "Trinkgeld ist nicht üblich.",
+      "transit_basics": "U-Bahn und Busse nutzen Alipay- oder WeChat-Pay-QR-Codes; Fernzüge erfordern den Reisepass am Gate.",
+      "general_notes": "Alipay oder WeChat Pay vor Abreise mit ausländischer Karte einrichten; viele Orte nehmen kein Bargeld oder westliche Karten."
+    },
+    "cn-shenzhen": {
+      "title": "Shenzhen",
+      "subtitle": "Futian-Achse, Huaqiangbei, Altstadt Nantou und die Bucht",
+      "description": "Shenzhen in 13 Sehenswürdigkeiten über 5 Gebiete, 8 Essensadressen, Flughafen- und Hongkong-Verbindungen.",
+      "tipping_and_cover": "Kein Trinkgeld erwartet.",
+      "transit_basics": "Die Shenzhen Metro erreicht fast alle Ziele außer Dapeng; Zahlung per Alipay/WeChat-QR oder Shenzhen Tong.",
+      "general_notes": "Mandarin wird überall gesprochen, Kantonesisch ist verbreitet. Für Hongkong-Abstecher Reisepass mitnehmen."
     }
   }
 }

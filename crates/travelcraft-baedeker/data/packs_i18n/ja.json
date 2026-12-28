@@ -281,6 +281,54 @@
       "tipping_and_cover": "チップ不要。旅館宿泊もサービス料込み。",
       "transit_basics": "混雑する市バスを避け、地下鉄・JR・京阪・阪急を優先利用。",
       "general_notes": "伏見稲荷・清水寺・嵐山は朝8時前または夕方が快適。"
+    },
+    "at-vienna": {
+      "title": "ウィーン",
+      "subtitle": "内市街・リング通り・美術館地区",
+      "description": "ウィーンのオフライン都市ガイド：内市街、リング通り、美術館、伝統カフェとバイスル。",
+      "tipping_and_cover": "会計時に直接5〜10%上乗せして支払う。",
+      "transit_basics": "ウィーン市交通局 U1/U3/U4・路面電車 D/1/71。24時間券8ユーロ。",
+      "general_notes": "写真付きメニューの観光客向け店は避け、路地裏の地元バイスルへ。"
+    },
+    "jp-tokyo": {
+      "title": "東京",
+      "subtitle": "日本橋から上野までの都心エリア",
+      "description": "東京のオフライン都市ガイド：江戸の名所、美術館、都市交通、実用メモ。",
+      "tipping_and_cover": "チップ不要。丁寧なサービスが標準。",
+      "transit_basics": "地下鉄・JR山手線・バスはSuica/Pasmo（モバイル対応）が便利。",
+      "general_notes": "コンビニでおにぎりやコーヒーが手軽に買え、19時以降は割引惣菜も多い。"
+    },
+    "de": {
+      "title": "ドイツ",
+      "subtitle": "連邦共和国・16州",
+      "description": "ドイツ全国カートリッジ：実用ガイド、鉄道ルール、基本会話集。",
+      "tipping_and_cover": "5〜10%を上乗せし、支払う合計額を直接伝える。",
+      "transit_basics": "地域列車と都市交通は地域共通運賃。長距離ICE/ICは専用切符が必要。",
+      "general_notes": "日曜日はほとんどの商店が休業。屋台や小さな店では現金のみの場合もある。"
+    },
+    "de-berlin": {
+      "title": "ベルリン",
+      "subtitle": "首都：壁の記憶・博物館島・キーツ",
+      "description": "5地区13スポット、8軒の飲食店、空港アクセス、3日間プランを収録したベルリン案内。",
+      "tipping_and_cover": "会計時に5〜10%切り上げて支払う。",
+      "transit_basics": "Uバーン・Sバーン・路面電車・バスはBVG/VBB共通券（市内AB、空港BER・ポツダムはABC）。",
+      "general_notes": "紙の切符は乗車前に打刻必須。検札員は私服で巡回する。"
+    },
+    "cn": {
+      "title": "中国",
+      "subtitle": "中華人民共和国",
+      "description": "中国本土カートリッジ：実用ガイド、モバイル決済、基本会話集。",
+      "tipping_and_cover": "チップの習慣なし。",
+      "transit_basics": "地下鉄・バスはAlipayまたはWeChat PayのQR乗車。長距離列車はパスポート必須。",
+      "general_notes": "出発前に海外カードを紐づけたAlipay/WeChat Payを設定しておくと安心。"
+    },
+    "cn-shenzhen": {
+      "title": "深圳",
+      "subtitle": "福田軸・華強北・南頭古城と深圳湾",
+      "description": "5エリア13スポット、8軒の飲食店、空港および香港越境アクセスを収録した深圳案内。",
+      "tipping_and_cover": "チップ不要。",
+      "transit_basics": "大鵬半島以外は深圳地下鉄で移動可能。Alipay/WeChat QRまたは深圳通カードで乗車。",
+      "general_notes": "普通話が通じ広東語も一般的。香港へ越境する際はパスポート必携。"
     }
   }
 }

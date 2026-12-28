@@ -281,6 +281,54 @@
       "tipping_and_cover": "팁 없음. 료칸 숙박도 봉사료 포함.",
       "transit_basics": "혼잡한 시내버스보다 지하철·JR·게이한·한큐 전철을 우선 이용하세요.",
       "general_notes": "후시미 이나리, 기요미즈데라, 아라시야마는 오전 8시 이전이나 저녁 방문이 쾌적합니다."
+    },
+    "at-vienna": {
+      "title": "빈",
+      "subtitle": "내성 지구, 링슈트라세 & 박물관 구역",
+      "description": "빈 오프라인 도시 카트리지: 내성 지구, 링슈트라세, 박물관, 커피하우스와 바이스.",
+      "tipping_and_cover": "결제 시 5-10%를 더해 총액을 직접 말하세요.",
+      "transit_basics": "빈 대중교통 U1/U3/U4 및 트램 D/1/71; 24시간권 8유로.",
+      "general_notes": "사진 메뉴가 붙은 관광객 식당보다 골목 안쪽 현지 바이스를 추천합니다."
+    },
+    "jp-tokyo": {
+      "title": "도쿄",
+      "subtitle": "니혼바시에서 우에노까지의 도심 구역",
+      "description": "도쿄 오프라인 도시 카트리지: 에도 명소, 박물관, 도심 교통 및 일상 팁.",
+      "tipping_and_cover": "팁 문화 없음.",
+      "transit_basics": "지하철·JR 야마노테선·버스는 Suica/Pasmo IC카드 이용.",
+      "general_notes": "편의점에서 간편한 식사가 가능하며 19시 이후 할인 도시락·스시도 많습니다."
+    },
+    "de": {
+      "title": "독일",
+      "subtitle": "연방공화국, 16개 주",
+      "description": "독일 국가 카트리지: 실용 정보, 철도 기초 및 기본 회화집.",
+      "tipping_and_cover": "5-10% 반올림하여 결제 시 총액을 직접 말합니다.",
+      "transit_basics": "지역 열차와 시내 교통은 지역 통합권 사용; 장거리 ICE/IC는 별도 승차권 필요.",
+      "general_notes": "일요일에는 대부분 상점이 휴무이며 소규모 임비스는 현금만 받는 경우가 있습니다."
+    },
+    "de-berlin": {
+      "title": "베를린",
+      "subtitle": "수도: 베를린 장벽, 박물관 섬과 키츠",
+      "description": "5개 지구 13개 명소, 8곳의 먹거리, 공항 연결 및 3일 일정을 담은 베를린 가이드.",
+      "tipping_and_cover": "결제 시 5-10% 반올림.",
+      "transit_basics": "U반·S반·트램·버스는 BVG/VBB 통합권(시내 AB, BER 공항·포츠담은 ABC).",
+      "general_notes": "종이 승차권은 탑승 전 펀칭 필수이며 사복 검표원이 불시 단속합니다."
+    },
+    "cn": {
+      "title": "중국",
+      "subtitle": "중화인민공화국",
+      "description": "중국 본토 카트리지: 실용 정보, 모바일 결제 및 기본 회화집.",
+      "tipping_and_cover": "팁 문화 없음.",
+      "transit_basics": "지하철과 버스는 알리페이·위챗페이 QR 결제; 장거리 기차는 여권 필수.",
+      "general_notes": "출발 전 해외 카드를 연동한 알리페이 또는 위챗페이를 미리 설정하세요."
+    },
+    "cn-shenzhen": {
+      "title": "선전",
+      "subtitle": "푸톈 중심축, 화창베이, 난터우 고성과 선전만",
+      "description": "5개 구역 13개 명소, 8곳의 식당, 공항 및 홍콩 연계 정보를 담은 선전 가이드.",
+      "tipping_and_cover": "팁 없음.",
+      "transit_basics": "다펑 지역 외 대부분 선전 지하철로 이동 가능. 알리페이/위챗 QR 또는 선전통 카드 이용.",
+      "general_notes": "표준 중국어와 광둥어가 널리 쓰입니다. 홍콩 이동 시 여권을 지참하세요."
     }
   }
 }

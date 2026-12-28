@@ -1,7 +1,8 @@
 //! Pre-baked static offline translations for built-in country editions (`AT`, `JP`),
-//! all 17 chrono-waypoints, knowledge-tree branches, and all 10 built-in cartridges
-//! (`it`, `it-venice`, `at`, `at-salzburg`, `gb`, `gb-london`, `fr`, `fr-paris`,
-//! `jp`, `jp-kyoto`) across `de`, `fr`, `es`, `ja`, `ko`, and `zh`.
+//! all 17 chrono-waypoints, knowledge-tree branches, and all 16 built-in cartridges
+//! (`at`, `at-vienna`, `at-salzburg`, `jp`, `jp-tokyo`, `jp-kyoto`, `it`, `it-venice`,
+//! `gb`, `gb-london`, `fr`, `fr-paris`, `de`, `de-berlin`, `cn`, `cn-shenzhen`)
+//! across `de`, `fr`, `es`, `ja`, `ko`, and `zh`.
 //!
 //! English (`en`) is the canonical source in Rust structs and is returned untouched.
 //! All 6 non-English JSON bundles are embedded at compile time (`include_str!`) and
@@ -189,23 +190,13 @@ mod tests {
     use crate::BaedekerCatalog;
 
     const NON_EN_LOCALES: &[&str] = &["de", "fr", "es", "ja", "ko", "zh"];
-    const BUILTIN_CARTRIDGES: &[&str] = &[
-        "it",
-        "it-venice",
-        "at",
-        "at-salzburg",
-        "gb",
-        "gb-london",
-        "fr",
-        "fr-paris",
-        "jp",
-        "jp-kyoto",
-    ];
 
     #[test]
     fn all_6_locale_bundles_parse_and_cover_editions_waypoints_and_cartridges() {
         let all_wps = BaedekerCatalog::all_waypoints();
         assert_eq!(all_wps.len(), 17);
+        let all_cartridges = crate::builtins::builtin_cartridges();
+        assert!(all_cartridges.len() >= 16);
 
         for &loc in NON_EN_LOCALES {
             let bundle_opt = bundle_for(loc);
@@ -233,9 +224,9 @@ mod tests {
                 }
             }
 
-            for &cid in BUILTIN_CARTRIDGES {
-                let ov = bundle.cartridges.get(cid);
-                assert!(ov.is_some(), "{loc}: missing cartridge {cid}");
+            for cart in &all_cartridges {
+                let ov = bundle.cartridges.get(&cart.id);
+                assert!(ov.is_some(), "{loc}: missing cartridge {}", cart.id);
                 if let Some(ov) = ov {
                     assert!(!ov.title.trim().is_empty());
                     assert!(!ov.subtitle.trim().is_empty());

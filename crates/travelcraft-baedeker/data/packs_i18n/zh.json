@@ -281,6 +281,54 @@
       "tipping_and_cover": "无需小费，传统旅馆费用已含服务费。",
       "transit_basics": "优先乘地铁、JR、京阪与阪急电车，避开高峰期拥挤的市区巴士。",
       "general_notes": "伏见稻荷、清水寺与岚山建议早8点前或傍晚前往。"
+    },
+    "at-vienna": {
+      "title": "维也纳",
+      "subtitle": "内城区、环城大道与博物馆区",
+      "description": "维也纳离线城市攻略：内城区、环城大道、博物馆、传统咖啡馆与小酒馆。",
+      "tipping_and_cover": "结账时直接报出含5-10%小费的整数金额。",
+      "transit_basics": "维也纳地铁 U1/U3/U4 与有轨电车 D/1/71，24小时票8欧元。",
+      "general_notes": "避开门前摆照片菜单的游客店，往小巷深处找本地人常去的 Beisl。"
+    },
+    "jp-tokyo": {
+      "title": "东京",
+      "subtitle": "从日本桥到上野的都心区域",
+      "description": "东京离线城市攻略：江户历史坐标、美术馆、轨道交通与日常贴士。",
+      "tipping_and_cover": "无需小费。",
+      "transit_basics": "地铁、JR山手线与公交刷 Suica/Pasmo（支持手机电子卡）。",
+      "general_notes": "便利店饭团与咖啡平价方便，晚上19点后常有特价寿司与便当。"
+    },
+    "de": {
+      "title": "德国",
+      "subtitle": "联邦共和国，十六个联邦州",
+      "description": "德国国家攻略卡：实用锦囊、铁路常识与德语短语，景点由各城市卡承载。",
+      "tipping_and_cover": "凑整或加5-10%，付款时直接说出含小费的总金额。",
+      "transit_basics": "区域慢车与市内公交实行地区联票；长途 ICE/IC 须单独购票。",
+      "general_notes": "周日绝大多数商店歇业；小摊与 Imbiss 常只收现金。"
+    },
+    "de-berlin": {
+      "title": "柏林",
+      "subtitle": "首都：柏林墙、博物馆岛与街区文化",
+      "description": "柏林五大城区13处地标、8处美食、机场交通与三日行程离线攻略。",
+      "tipping_and_cover": "结账时凑整加5-10%。",
+      "transit_basics": "地铁 U-Bahn、城铁 S-Bahn、电车与公交通用 BVG/VBB 票（市区AB区，BER机场与波茨坦需ABC区）。",
+      "general_notes": "纸质单程票上车前务必打孔验票，车上有便衣查票员。"
+    },
+    "cn": {
+      "title": "中国",
+      "subtitle": "中华人民共和国",
+      "description": "中国大陆国家攻略卡：实用锦囊、移动支付与常用中文短语。",
+      "tipping_and_cover": "无需小费。",
+      "transit_basics": "地铁公交支持支付宝或微信乘车码；高铁与长途火车购票及进站均需护照。",
+      "general_notes": "行前请先绑定外卡至支付宝或微信支付，许多商户不收现金或境外银行卡。"
+    },
+    "cn-shenzhen": {
+      "title": "深圳",
+      "subtitle": "福田中轴、华强北、南头古城与深圳湾",
+      "description": "深圳五大片区13处地标、8处餐饮、机场与香港跨境交通离线攻略。",
+      "tipping_and_cover": "无需小费。",
+      "transit_basics": "除大鹏半岛外均可乘深圳地铁直达，使用支付宝/微信乘车码或深圳通卡。",
+      "general_notes": "普通话通行全城，粤语亦常见；前往香港请随身携带护照。"
     }
   }
 }
