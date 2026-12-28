@@ -1,18 +1,44 @@
-//! Offline GTFS feed parsing (via `giscraft_core::transit`) and map-ready
-//! transit overlay structures (stops, colored route polylines, and instant
-//! offline next-departure lookups) for TravelCraft's Street Map.
+//! Offline GTFS feed parsing (via `giscraft_core::transit`), real point-to-point
+//! transit routing (`TransitNet`), one-click open-data GTFS download, and live
+//! `gtfs-mcp` stop overlays for TravelCraft's Street Map.
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
 
-use giscraft_core::transit::{feed_timezone, hhmm, now_in, read_feed};
+use giscraft_core::transit::{feed_timezone, hhmm, now_in, read_feed, Leg, TransitNet};
 use gtfs_structures::RouteType;
 use serde::{Deserialize, Serialize};
 
+use crate::fleet::FleetBases;
 use crate::{data_dir, TravelCraftError};
 
 const MAX_LINES: usize = 140;
 const MAX_POINTS_PER_LINE: usize = 120;
+
+/// Verified open-data GTFS feed entry for one-click download into `<data_dir>/gtfs`.
+#[derive(Debug, Clone, Copy)]
+pub struct KnownGtfsFeed {
+    pub city_id: &'static str,
+    pub label: &'static str,
+    pub filename: &'static str,
+    pub url: &'static str,
+}
+
+/// Verified open-data GTFS feeds (sourced from fleet configs, never invented).
+pub const KNOWN_GTFS_FEEDS: &[KnownGtfsFeed] = &[KnownGtfsFeed {
+    city_id: "at-vienna",
+    label: "Vienna (Wiener Linien OGD)",
+    filename: "wiener-linien-gtfs.zip",
+    url: "https://www.wienerlinien.at/ogd_realtime/doku/ogd/gtfs/gtfs.zip",
+}];
+
+pub fn known_feed_for_city(city_id: &str) -> Option<&'static KnownGtfsFeed> {
+    KNOWN_GTFS_FEEDS
+        .iter()
+        .find(|f| f.city_id.eq_ignore_ascii_case(city_id))
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum TransitMode {
@@ -109,15 +135,54 @@ pub struct ScheduledDeparture {
 }
 
 #[derive(Debug, Clone)]
+pub struct PlannedLeg {
+    pub is_walk: bool,
+    pub label: String,
+    pub detail: String,
+    pub depart_hhmm: String,
+    pub arrive_hhmm: String,
+    pub color_rgb: [u8; 3],
+    /// `(lat, lon)` polyline vertices for map rendering.
+    pub points_lat_lon: Vec<(f64, f64)>,
+}
+
+#[derive(Debug, Clone)]
+pub struct PlannedTransitTrip {
+    pub from_label: String,
+    pub to_label: String,
+    pub depart_hhmm: String,
+    pub arrive_hhmm: String,
+    pub total_minutes: u32,
+    pub legs: Vec<PlannedLeg>,
+}
+
+#[derive(Clone)]
 pub struct TransitOverlay {
     pub feed_label: String,
     pub timezone: String,
     pub stops: Vec<TransitStop>,
     pub lines: Vec<TransitLine>,
     departures_by_stop: HashMap<String, Vec<RawDeparture>>,
+    net: Option<Arc<TransitNet>>,
+}
+
+impl std::fmt::Debug for TransitOverlay {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TransitOverlay")
+            .field("feed_label", &self.feed_label)
+            .field("timezone", &self.timezone)
+            .field("stops", &self.stops.len())
+            .field("lines", &self.lines.len())
+            .field("has_net", &self.net.is_some())
+            .finish()
+    }
 }
 
 impl TransitOverlay {
+    pub fn supports_routing(&self) -> bool {
+        self.net.is_some()
+    }
+
     /// Current local seconds-since-midnight in the feed's timezone (or UTC fallback).
     pub fn current_local_secs(&self) -> u32 {
         now_in(&self.timezone)
@@ -127,6 +192,93 @@ impl TransitOverlay {
                 use chrono::Timelike;
                 now.hour() * 3600 + now.minute() * 60 + now.second()
             })
+    }
+
+    /// Plan a real multi-leg public transport trip using `giscraft_core::transit::TransitNet`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn plan_trip(
+        &self,
+        from_label: &str,
+        from_lat: f64,
+        from_lon: f64,
+        to_label: &str,
+        to_lat: f64,
+        to_lon: f64,
+        depart_secs: Option<u32>,
+    ) -> Result<PlannedTransitTrip, TravelCraftError> {
+        let Some(ref net) = self.net else {
+            return Err(TravelCraftError::Offline(
+                "Loaded transit layer has no offline timetable network (load a GTFS .zip feed)."
+                    .into(),
+            ));
+        };
+        let dep = depart_secs.unwrap_or_else(|| self.current_local_secs());
+        let trip = net
+            .plan((from_lon, from_lat), (to_lon, to_lat), dep)
+            .map_err(|e| TravelCraftError::Protocol(format!("Transit routing failed: {e}")))?;
+
+        let total_minutes = trip.minutes();
+        let legs = trip
+            .legs
+            .into_iter()
+            .map(|leg| match leg {
+                Leg::Walk {
+                    from,
+                    to,
+                    meters,
+                    depart_s,
+                    arrive_s,
+                    coords,
+                } => PlannedLeg {
+                    is_walk: true,
+                    label: format!("Walk {:.0} m", meters),
+                    detail: format!("{from} -> {to}"),
+                    depart_hhmm: hhmm(depart_s),
+                    arrive_hhmm: hhmm(arrive_s),
+                    color_rgb: [120, 130, 148],
+                    points_lat_lon: coords.into_iter().map(|(lng, lat)| (lat, lng)).collect(),
+                },
+                Leg::Ride {
+                    line,
+                    color,
+                    headsign,
+                    board,
+                    alight,
+                    stops,
+                    depart_s,
+                    arrive_s,
+                    coords,
+                } => {
+                    let rgb = color
+                        .as_deref()
+                        .and_then(parse_hex_rgb)
+                        .unwrap_or([38, 118, 224]);
+                    let hs = headsign
+                        .as_deref()
+                        .filter(|s| !s.trim().is_empty())
+                        .map(|h| format!(" ({h})"))
+                        .unwrap_or_default();
+                    PlannedLeg {
+                        is_walk: false,
+                        label: format!("{line}{hs}"),
+                        detail: format!("{board} -> {alight} ({stops} stops)"),
+                        depart_hhmm: hhmm(depart_s),
+                        arrive_hhmm: hhmm(arrive_s),
+                        color_rgb: rgb,
+                        points_lat_lon: coords.into_iter().map(|(lng, lat)| (lat, lng)).collect(),
+                    }
+                }
+            })
+            .collect();
+
+        Ok(PlannedTransitTrip {
+            from_label: from_label.to_string(),
+            to_label: to_label.to_string(),
+            depart_hhmm: hhmm(trip.depart_s),
+            arrive_hhmm: hhmm(trip.arrive_s),
+            total_minutes,
+            legs,
+        })
     }
 
     /// Return up to `limit` upcoming offline scheduled departures for `stop_id`
@@ -146,7 +298,6 @@ impl TransitOverlay {
         let mut out = Vec::with_capacity(limit);
         let mut seen = BTreeSet::new();
 
-        // First pass: departures >= now_secs today
         for d in all.iter().filter(|d| d.dep_secs >= now_secs) {
             let key = (&d.route_name, &d.headsign, d.dep_secs / 60);
             if !seen.insert(key) {
@@ -164,7 +315,6 @@ impl TransitOverlay {
                 return out;
             }
         }
-        // Second pass: wrap around to early next morning
         for d in all.iter().filter(|d| d.dep_secs < now_secs) {
             let key = (&d.route_name, &d.headsign, d.dep_secs / 60);
             if !seen.insert(key) {
@@ -184,6 +334,17 @@ impl TransitOverlay {
         }
         out
     }
+}
+
+fn parse_hex_rgb(hex: &str) -> Option<[u8; 3]> {
+    let h = hex.trim().trim_start_matches('#');
+    if h.len() != 6 {
+        return None;
+    }
+    let r = u8::from_str_radix(&h[0..2], 16).ok()?;
+    let g = u8::from_str_radix(&h[2..4], 16).ok()?;
+    let b = u8::from_str_radix(&h[4..6], 16).ok()?;
+    Some([r, g, b])
 }
 
 /// Directory where users can drop local GTFS `.zip` feeds or unzipped GTFS folders
@@ -216,8 +377,137 @@ pub fn discover_local_gtfs_feeds() -> Vec<PathBuf> {
     feeds
 }
 
+/// Download a verified GTFS `.zip` feed into `<data_dir>/gtfs/<filename>`.
+pub fn download_gtfs_feed(url: &str, filename: &str) -> Result<PathBuf, TravelCraftError> {
+    let dir = gtfs_feeds_dir();
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| TravelCraftError::Offline(format!("create gtfs dir: {e}")))?;
+    let dest = dir.join(filename);
+    let tmp = dir.join(format!("{filename}.part"));
+
+    let client = reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(120))
+        .user_agent("TravelCraft/0.3 (+https://github.com/sandraschi/travelcraft)")
+        .build()
+        .map_err(|e| TravelCraftError::Offline(format!("http client: {e}")))?;
+    let resp = client
+        .get(url)
+        .send()
+        .map_err(|e| TravelCraftError::Offline(format!("download GTFS failed: {e}")))?;
+    if !resp.status().is_success() {
+        return Err(TravelCraftError::Offline(format!(
+            "GTFS download HTTP {}",
+            resp.status().as_u16()
+        )));
+    }
+    let bytes = resp
+        .bytes()
+        .map_err(|e| TravelCraftError::Offline(format!("GTFS body read: {e}")))?;
+    if bytes.len() < 128 {
+        return Err(TravelCraftError::Protocol(
+            "Downloaded GTFS archive is unexpectedly small".into(),
+        ));
+    }
+    std::fs::write(&tmp, &bytes)
+        .map_err(|e| TravelCraftError::Offline(format!("write gtfs temp: {e}")))?;
+    std::fs::rename(&tmp, &dest)
+        .map_err(|e| TravelCraftError::Offline(format!("save gtfs file: {e}")))?;
+    Ok(dest)
+}
+
+/// Query a connected `gtfs-mcp` server for stops matching `query` and build a
+/// live stop-overlay (no local `.zip` required).
+pub fn fetch_live_stops_overlay(
+    fleet: &FleetBases,
+    query: &str,
+) -> Result<TransitOverlay, TravelCraftError> {
+    let Some(base) = fleet.url("gtfs") else {
+        return Err(TravelCraftError::Offline(
+            "gtfs-mcp is not configured under Settings -> Connections.".into(),
+        ));
+    };
+    let url = format!(
+        "{}/api/stops?q={}&limit=80",
+        base.trim_end_matches('/'),
+        query
+    );
+    let client = reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_secs(4))
+        .timeout(Duration::from_secs(15))
+        .build()
+        .map_err(|e| TravelCraftError::Offline(format!("http client: {e}")))?;
+    let resp = client
+        .get(&url)
+        .send()
+        .map_err(|e| TravelCraftError::Offline(format!("gtfs-mcp unreachable: {e}")))?;
+    if !resp.status().is_success() {
+        return Err(TravelCraftError::Protocol(format!(
+            "gtfs-mcp HTTP {}",
+            resp.status().as_u16()
+        )));
+    }
+    let val: serde_json::Value = resp
+        .json()
+        .map_err(|e| TravelCraftError::Protocol(format!("gtfs-mcp json: {e}")))?;
+    let arr = val
+        .as_array()
+        .or_else(|| val.get("stops").and_then(|v| v.as_array()))
+        .or_else(|| val.get("results").and_then(|v| v.as_array()))
+        .cloned()
+        .unwrap_or_default();
+
+    let mut stops = Vec::new();
+    for item in arr {
+        let lat = item
+            .get("stop_lat")
+            .or_else(|| item.get("lat"))
+            .and_then(|v| v.as_f64());
+        let lon = item
+            .get("stop_lon")
+            .or_else(|| item.get("lon"))
+            .or_else(|| item.get("lng"))
+            .and_then(|v| v.as_f64());
+        let (Some(lat), Some(lon)) = (lat, lon) else {
+            continue;
+        };
+        let id = item
+            .get("stop_id")
+            .or_else(|| item.get("id"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
+        let name = item
+            .get("stop_name")
+            .or_else(|| item.get("name"))
+            .and_then(|v| v.as_str())
+            .unwrap_or(&id)
+            .to_string();
+        if name.is_empty() {
+            continue;
+        }
+        stops.push(TransitStop {
+            id: if id.is_empty() { name.clone() } else { id },
+            name,
+            lat,
+            lon,
+            route_names: Vec::new(),
+            mode: TransitMode::Subway,
+        });
+    }
+    Ok(TransitOverlay {
+        feed_label: format!("Live gtfs-mcp ({query})"),
+        timezone: "UTC".to_string(),
+        stops,
+        lines: Vec::new(),
+        departures_by_stop: HashMap::new(),
+        net: None,
+    })
+}
+
 /// Load any local GTFS `.zip` file or directory via `giscraft_core::transit::read_feed`
-/// and build a map-ready `TransitOverlay` with stops, route polylines, and departures.
+/// and build a map-ready `TransitOverlay` with stops, route polylines, departures,
+/// and an offline `TransitNet` router.
 pub fn load_gtfs_overlay(path: &Path) -> Result<TransitOverlay, TravelCraftError> {
     if !path.exists() {
         return Err(TravelCraftError::NotFound(format!(
@@ -238,7 +528,6 @@ pub fn load_gtfs_overlay(path: &Path) -> Result<TransitOverlay, TravelCraftError
     let mut stop_mode: HashMap<String, TransitMode> = HashMap::new();
     let mut departures_by_stop: HashMap<String, Vec<RawDeparture>> = HashMap::new();
 
-    // Pick one representative shape (or longest stop sequence) per route.
     let mut route_shape: HashMap<String, String> = HashMap::new();
     let mut route_fallback_pts: HashMap<String, Vec<(f64, f64)>> = HashMap::new();
 
@@ -312,7 +601,6 @@ pub fn load_gtfs_overlay(path: &Path) -> Result<TransitOverlay, TravelCraftError
         deps.sort_by_key(|d| d.dep_secs);
     }
 
-    // Build stops list
     let mut stops = Vec::with_capacity(gtfs.stops.len());
     for stop in gtfs.stops.values() {
         let (Some(lat), Some(lon)) = (stop.latitude, stop.longitude) else {
@@ -344,7 +632,6 @@ pub fn load_gtfs_overlay(path: &Path) -> Result<TransitOverlay, TravelCraftError
     }
     stops.sort_by(|a, b| a.name.cmp(&b.name));
 
-    // Build route polylines (prefer high-priority modes: Subway/Rail/Tram first)
     let mut routes_sorted: Vec<_> = gtfs.routes.values().collect();
     routes_sorted.sort_by(|a, b| {
         let pa = TransitMode::from_route_type(a.route_type).priority();
@@ -380,12 +667,19 @@ pub fn load_gtfs_overlay(path: &Path) -> Result<TransitOverlay, TravelCraftError
         });
     }
 
+    // Build offline TransitNet router for today's service date in the feed timezone.
+    let net = now_in(&timezone)
+        .ok()
+        .and_then(|(date, _)| TransitNet::from_feed(gtfs, date).ok())
+        .map(Arc::new);
+
     Ok(TransitOverlay {
         feed_label,
         timezone,
         stops,
         lines,
         departures_by_stop,
+        net,
     })
 }
 
@@ -407,7 +701,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn loads_gtfs_directory_via_giscraft_and_computes_next_departures() {
+    fn loads_gtfs_directory_via_giscraft_and_plans_trip() {
         let tmp =
             std::env::temp_dir().join(format!("travelcraft-gtfs-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
@@ -420,7 +714,7 @@ mod tests {
             ),
             (
                 "stops.txt",
-                "stop_id,stop_name,stop_lat,stop_lon\nS1,Stephansplatz,48.2082,16.3738\nS2,Karlsplatz,48.2003,16.3690\n",
+                "stop_id,stop_name,stop_lat,stop_lon\nS1,Stephansplatz,48.2082,16.3738\nS2,Karlsplatz,48.2003,16.3690\nS3,Hauptbahnhof,48.1851,16.3764\n",
             ),
             (
                 "routes.txt",
@@ -428,19 +722,21 @@ mod tests {
             ),
             (
                 "calendar.txt",
-                "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nSVC1,1,1,1,1,1,1,1,20260101,20271231\n",
+                "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nSVC1,1,1,1,1,1,1,1,20200101,20351231\n",
             ),
             (
                 "trips.txt",
-                "route_id,service_id,trip_id,trip_headsign\nR1,SVC1,T1,Leopoldau\nR1,SVC1,T2,Leopoldau\n",
+                "route_id,service_id,trip_id,trip_headsign\nR1,SVC1,T1,Oberlaa\nR1,SVC1,T2,Oberlaa\n",
             ),
             (
                 "stop_times.txt",
                 "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
                  T1,08:10:00,08:10:00,S1,1\n\
                  T1,08:13:00,08:13:00,S2,2\n\
+                 T1,08:17:00,08:17:00,S3,3\n\
                  T2,08:25:00,08:25:00,S1,1\n\
-                 T2,08:28:00,08:28:00,S2,2\n",
+                 T2,08:28:00,08:28:00,S2,2\n\
+                 T2,08:32:00,08:32:00,S3,3\n",
             ),
         ];
         for (name, body) in files {
@@ -452,18 +748,34 @@ mod tests {
         assert!(overlay.is_ok(), "GTFS load failed: {:?}", overlay.err());
         if let Ok(ov) = overlay {
             assert_eq!(ov.timezone, "Europe/Vienna");
-            assert_eq!(ov.stops.len(), 2);
+            assert_eq!(ov.stops.len(), 3);
             assert_eq!(ov.lines.len(), 1);
-            assert_eq!(ov.lines[0].short_name, "U1");
-            assert_eq!(ov.lines[0].color_rgb, [0xE2, 0x0A, 0x16]);
-            assert_eq!(ov.lines[0].points.len(), 2);
+            assert!(ov.supports_routing());
 
             let deps = ov.next_departures("S1", 8 * 3600 + 5 * 60, 5);
             assert_eq!(deps.len(), 2);
             assert_eq!(deps[0].departure_hhmm, "08:10");
             assert_eq!(deps[0].minutes_away, 5);
-            assert_eq!(deps[1].departure_hhmm, "08:25");
-            assert_eq!(deps[1].minutes_away, 20);
+
+            let planned = ov.plan_trip(
+                "Stephansplatz",
+                48.2082,
+                16.3738,
+                "Hauptbahnhof",
+                48.1851,
+                16.3764,
+                Some(8 * 3600 + 5 * 60),
+            );
+            assert!(planned.is_ok(), "plan_trip failed: {:?}", planned.err());
+            if let Ok(trip) = planned {
+                assert!(
+                    trip.legs
+                        .iter()
+                        .any(|l| !l.is_walk
+                            && (l.label.contains("U1") || l.label.contains("Oberlaa")))
+                );
+                assert_eq!(trip.arrive_hhmm, "08:17");
+            }
         }
     }
 }

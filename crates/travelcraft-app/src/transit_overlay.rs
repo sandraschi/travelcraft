@@ -1,19 +1,16 @@
-//! Transit overlay & click-a-stop departure board for TravelCraft's Street Map.
-//!
-//! Combines:
-//! 1. Offline GTFS feeds loaded via `giscraft_core::transit` (colored route
-//!    polylines, clickable stops, and instant offline scheduled departures).
-//! 2. Live companion servers (`publictransport-mcp` / `gtfs-mcp`) for real-time
-//!    departures & disruptions when configured under Settings -> Connections.
+//! Transit overlay, point-to-point GTFS router, one-click feed downloader,
+//! and click-a-stop departure board for TravelCraft's Street Map.
 
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 use eframe::egui::{self, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Stroke};
 use giscraft_core::tiles;
+use travelcraft_core::cities::CityPlace;
 use travelcraft_core::fleet::{transit_with, FleetBases, HttpFleet, TransitRequest};
 use travelcraft_core::transit_map::{
-    discover_local_gtfs_feeds, gtfs_feeds_dir, load_gtfs_overlay, TransitOverlay, TransitStop,
+    discover_local_gtfs_feeds, download_gtfs_feed, fetch_live_stops_overlay, gtfs_feeds_dir,
+    known_feed_for_city, load_gtfs_overlay, PlannedTransitTrip, TransitOverlay, TransitStop,
 };
 
 use crate::skins::palette_from_ui;
@@ -26,9 +23,15 @@ pub struct TransitMapState {
     pub overlay: Option<TransitOverlay>,
     pub status: String,
     loading_feed: Option<Receiver<Result<TransitOverlay, String>>>,
+    downloading_feed: Option<Receiver<Result<PathBuf, String>>>,
     pub selected_stop_id: Option<String>,
     pub live_report: Option<String>,
     live_loading: Option<Receiver<Result<String, String>>>,
+    // Point-to-point GTFS route planner
+    pub route_from_id: String,
+    pub route_to_id: String,
+    pub planned_trip: Option<PlannedTransitTrip>,
+    pub route_error: Option<String>,
 }
 
 impl Default for TransitMapState {
@@ -41,32 +44,67 @@ impl Default for TransitMapState {
             overlay: None,
             status: String::new(),
             loading_feed: None,
+            downloading_feed: None,
             selected_stop_id: None,
             live_report: None,
             live_loading: None,
+            route_from_id: String::new(),
+            route_to_id: String::new(),
+            planned_trip: None,
+            route_error: None,
         }
     }
 }
 
 impl TransitMapState {
+    pub fn has_bottom_card(&self) -> bool {
+        self.selected_stop_id.is_some() || self.planned_trip.is_some() || self.route_error.is_some()
+    }
+
     pub fn poll(&mut self, ctx: &egui::Context) {
         if !self.discovered_once {
             self.discovered_once = true;
             self.discovered = discover_local_gtfs_feeds();
         }
+        if let Some(rx) = self.downloading_feed.take() {
+            match rx.try_recv() {
+                Ok(Ok(saved_path)) => {
+                    self.discovered = discover_local_gtfs_feeds();
+                    self.path_input = saved_path.display().to_string();
+                    self.start_load_feed(saved_path);
+                    ctx.request_repaint();
+                }
+                Ok(Err(e)) => {
+                    self.status = format!("GTFS download failed: {e}");
+                }
+                Err(TryRecvError::Empty) => {
+                    self.downloading_feed = Some(rx);
+                    ctx.request_repaint_after(std::time::Duration::from_millis(120));
+                }
+                Err(TryRecvError::Disconnected) => {
+                    self.status = "GTFS downloader stopped.".into();
+                }
+            }
+        }
         if let Some(rx) = self.loading_feed.take() {
             match rx.try_recv() {
                 Ok(Ok(ov)) => {
+                    let router_tag = if ov.supports_routing() {
+                        "routing ready"
+                    } else {
+                        "stops only"
+                    };
                     self.status = format!(
-                        "Loaded {} ({} stops, {} routes, tz {})",
+                        "Loaded {} ({} stops, {} routes, {router_tag})",
                         ov.feed_label,
                         ov.stops.len(),
                         ov.lines.len(),
-                        ov.timezone
                     );
                     self.overlay = Some(ov);
                     self.selected_stop_id = None;
                     self.live_report = None;
+                    self.planned_trip = None;
+                    self.route_error = None;
                     ctx.request_repaint();
                 }
                 Ok(Err(e)) => {
@@ -114,6 +152,34 @@ impl TransitMapState {
         });
     }
 
+    pub fn start_download_feed(&mut self, url: &'static str, filename: &'static str, label: &str) {
+        if self.downloading_feed.is_some() || self.loading_feed.is_some() {
+            return;
+        }
+        self.status = format!("Downloading {label} GTFS...");
+        let (tx, rx) = mpsc::channel();
+        self.downloading_feed = Some(rx);
+        std::thread::spawn(move || {
+            let res = download_gtfs_feed(url, filename).map_err(|e| e.to_string());
+            let _ = tx.send(res);
+        });
+    }
+
+    pub fn start_live_stops(&mut self, fleet: &FleetBases, city_title: &str) {
+        if self.loading_feed.is_some() {
+            return;
+        }
+        let bases = fleet.clone();
+        let query = city_title.to_string();
+        self.status = format!("Querying gtfs-mcp stops for {query}...");
+        let (tx, rx) = mpsc::channel();
+        self.loading_feed = Some(rx);
+        std::thread::spawn(move || {
+            let res = fetch_live_stops_overlay(&bases, &query).map_err(|e| e.to_string());
+            let _ = tx.send(res);
+        });
+    }
+
     pub fn start_live_departures(&mut self, fleet: &FleetBases, stop: &TransitStop) {
         let has_live = fleet.url("publictransport").is_some();
         let has_gtfs = fleet.url("gtfs").is_some();
@@ -147,13 +213,48 @@ impl TransitMapState {
     }
 }
 
-/// Compact transit overlay toolbar row for the Street Map.
-pub fn ui_toolbar(ui: &mut egui::Ui, state: &mut TransitMapState, fleet: &FleetBases) {
+/// Compact transit overlay toolbar + A-to-B GTFS router row for the Street Map.
+pub fn ui_toolbar(
+    ui: &mut egui::Ui,
+    state: &mut TransitMapState,
+    fleet: &FleetBases,
+    city_id: &str,
+    city_title: &str,
+    places: &[CityPlace],
+) {
     let pal = palette_from_ui(ui);
     state.poll(ui.ctx());
 
+    let busy = state.loading_feed.is_some() || state.downloading_feed.is_some();
+
     ui.horizontal_wrapped(|ui| {
         ui.checkbox(&mut state.enabled, "Transit overlay (GTFS)");
+
+        if let Some(known) = known_feed_for_city(city_id) {
+            let target = gtfs_feeds_dir().join(known.filename);
+            if target.exists() {
+                let loaded = state
+                    .overlay
+                    .as_ref()
+                    .is_some_and(|o| o.feed_label == known.filename);
+                if !loaded
+                    && ui
+                        .add_enabled(!busy, egui::Button::new(format!("Load {}", known.label)))
+                        .clicked()
+                {
+                    state.path_input = target.display().to_string();
+                    state.start_load_feed(target);
+                }
+            } else if ui
+                .add_enabled(
+                    !busy,
+                    egui::Button::new(format!("Download {} GTFS", known.label)),
+                )
+                .clicked()
+            {
+                state.start_download_feed(known.url, known.filename, known.label);
+            }
+        }
 
         if !state.discovered.is_empty() {
             let mut pick: Option<PathBuf> = None;
@@ -181,13 +282,9 @@ pub fn ui_toolbar(ui: &mut egui::Ui, state: &mut TransitMapState, fleet: &FleetB
 
         ui.add(
             egui::TextEdit::singleline(&mut state.path_input)
-                .desired_width(220.0)
-                .hint_text(format!(
-                    "GTFS .zip or folder (or drop in {})",
-                    gtfs_feeds_dir().display()
-                )),
+                .desired_width(190.0)
+                .hint_text(format!("GTFS .zip ({})", gtfs_feeds_dir().display())),
         );
-        let busy = state.loading_feed.is_some();
         if ui
             .add_enabled(
                 !busy && !state.path_input.trim().is_empty(),
@@ -198,7 +295,7 @@ pub fn ui_toolbar(ui: &mut egui::Ui, state: &mut TransitMapState, fleet: &FleetB
             let p = PathBuf::from(state.path_input.trim());
             state.start_load_feed(p);
         }
-        if ui.small_button("Scan folder").clicked() {
+        if ui.small_button("Scan").clicked() {
             state.discovered = discover_local_gtfs_feeds();
             state.status = format!(
                 "Found {} GTFS feed(s) in {}",
@@ -206,22 +303,91 @@ pub fn ui_toolbar(ui: &mut egui::Ui, state: &mut TransitMapState, fleet: &FleetB
                 gtfs_feeds_dir().display()
             );
         }
-
-        let live_ok = fleet.url("publictransport").is_some() || fleet.url("gtfs").is_some();
-        if live_ok {
-            ui.label(
-                RichText::new("Live companion connected")
-                    .small()
-                    .color(pal.ok),
-            );
+        if fleet.url("gtfs").is_some()
+            && ui
+                .add_enabled(!busy, egui::Button::new("Live Stops (gtfs-mcp)"))
+                .clicked()
+        {
+            state.start_live_stops(fleet, city_title);
         }
         if !state.status.is_empty() {
             ui.label(RichText::new(&state.status).small().color(pal.muted));
         }
     });
+
+    // Point-to-point GTFS transit route planner (shown whenever an offline GTFS router is loaded)
+    let can_route = state
+        .overlay
+        .as_ref()
+        .is_some_and(TransitOverlay::supports_routing);
+    if can_route && places.len() >= 2 {
+        if !places.iter().any(|p| p.id == state.route_from_id) {
+            state.route_from_id = places[0].id.clone();
+        }
+        if !places.iter().any(|p| p.id == state.route_to_id) {
+            state.route_to_id = places[1].id.clone();
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.label(
+                RichText::new("Transit route:")
+                    .small()
+                    .strong()
+                    .color(pal.accent),
+            );
+            let from_name = places
+                .iter()
+                .find(|p| p.id == state.route_from_id)
+                .map(|p| p.name.as_str())
+                .unwrap_or("From...");
+            egui::ComboBox::from_id_salt("transit-route-from")
+                .selected_text(from_name)
+                .show_ui(ui, |ui| {
+                    for p in places {
+                        ui.selectable_value(&mut state.route_from_id, p.id.clone(), &p.name);
+                    }
+                });
+            ui.label("->");
+            let to_name = places
+                .iter()
+                .find(|p| p.id == state.route_to_id)
+                .map(|p| p.name.as_str())
+                .unwrap_or("To...");
+            egui::ComboBox::from_id_salt("transit-route-to")
+                .selected_text(to_name)
+                .show_ui(ui, |ui| {
+                    for p in places {
+                        ui.selectable_value(&mut state.route_to_id, p.id.clone(), &p.name);
+                    }
+                });
+            if ui.button("Plan Transit").clicked() {
+                if let (Some(a), Some(b), Some(ov)) = (
+                    places.iter().find(|p| p.id == state.route_from_id),
+                    places.iter().find(|p| p.id == state.route_to_id),
+                    state.overlay.as_ref(),
+                ) {
+                    match ov.plan_trip(&a.name, a.lat, a.lon, &b.name, b.lat, b.lon, None) {
+                        Ok(trip) => {
+                            state.planned_trip = Some(trip);
+                            state.route_error = None;
+                        }
+                        Err(e) => {
+                            state.planned_trip = None;
+                            state.route_error = Some(e.to_string());
+                        }
+                    }
+                }
+            }
+            if (state.planned_trip.is_some() || state.route_error.is_some())
+                && ui.small_button("Clear route").clicked()
+            {
+                state.planned_trip = None;
+                state.route_error = None;
+            }
+        });
+    }
 }
 
-/// Paint GTFS route polylines and transit stops onto the Street Map painter.
+/// Paint GTFS route polylines, planned A-to-B trip legs, and clickable stops.
 /// Returns `true` if a transit stop was clicked (and selected).
 #[allow(clippy::too_many_arguments)]
 pub fn paint_overlay(
@@ -244,11 +410,16 @@ pub fn paint_overlay(
     let center = rect.center();
     let clip = painter.with_clip_rect(rect);
 
-    // 1. Colored route polylines
+    // 1. Background GTFS route polylines (dimmed slightly when a planned trip is highlighted)
+    let base_alpha = if state.planned_trip.is_some() {
+        90
+    } else {
+        195
+    };
     let line_width = ((cam_zoom - 10.0) * 0.45 + 2.0).clamp(1.8, 4.5);
     for line in &ov.lines {
         let [r, g, b] = line.color_rgb;
-        let col = Color32::from_rgba_unmultiplied(r, g, b, 200);
+        let col = Color32::from_rgba_unmultiplied(r, g, b, base_alpha);
         let pts: Vec<Pos2> = line
             .points
             .iter()
@@ -263,7 +434,41 @@ pub fn paint_overlay(
         }
     }
 
-    // 2. Transit stops (visible at zoom >= 12.2)
+    // 2. Highlighted planned transit trip (bold colored ride legs with white casing)
+    if let Some(ref trip) = state.planned_trip {
+        for leg in &trip.legs {
+            let pts: Vec<Pos2> = leg
+                .points_lat_lon
+                .iter()
+                .map(|&(lat, lon)| {
+                    let (x, y) =
+                        tiles::project(lon, lat, cam_lng, cam_lat, cam_zoom, center.x, center.y);
+                    Pos2::new(x, y)
+                })
+                .collect();
+            if pts.len() < 2 {
+                continue;
+            }
+            if leg.is_walk {
+                clip.add(egui::Shape::line(
+                    pts,
+                    Stroke::new(3.0, Color32::from_rgba_unmultiplied(70, 82, 102, 220)),
+                ));
+            } else {
+                let [r, g, b] = leg.color_rgb;
+                clip.add(egui::Shape::line(
+                    pts.clone(),
+                    Stroke::new(7.5, Color32::WHITE),
+                ));
+                clip.add(egui::Shape::line(
+                    pts,
+                    Stroke::new(5.0, Color32::from_rgb(r, g, b)),
+                ));
+            }
+        }
+    }
+
+    // 3. Transit stops (visible at zoom >= 12.2)
     let mut clicked_stop: Option<TransitStop> = None;
     let mut best_click_d2 = 14.0_f32 * 14.0_f32;
     let mut hover_stop: Option<(&TransitStop, Pos2)> = None;
@@ -342,8 +547,62 @@ pub fn paint_overlay(
     false
 }
 
-/// Render the departure board card for the currently selected transit stop.
-pub fn ui_stop_popup(ui: &mut egui::Ui, state: &mut TransitMapState, fleet: &FleetBases) {
+/// Render the planned A-to-B transit trip card and/or clicked stop departure board.
+pub fn ui_bottom_cards(ui: &mut egui::Ui, state: &mut TransitMapState, fleet: &FleetBases) {
+    let pal = palette_from_ui(ui);
+
+    if let Some(ref err) = state.route_error {
+        ui.label(RichText::new(err).small().color(pal.danger));
+    }
+
+    if let Some(trip) = state.planned_trip.clone() {
+        egui::Frame::NONE
+            .fill(pal.card_bg)
+            .stroke(Stroke::new(1.5, pal.ok))
+            .corner_radius(CornerRadius::same(8))
+            .inner_margin(10.0)
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(
+                        RichText::new(format!(
+                            "{} -> {} | {} - {} ({} min)",
+                            trip.from_label,
+                            trip.to_label,
+                            trip.depart_hhmm,
+                            trip.arrive_hhmm,
+                            trip.total_minutes
+                        ))
+                        .strong()
+                        .size(15.0)
+                        .color(pal.ok),
+                    );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.small_button("Close route").clicked() {
+                            state.planned_trip = None;
+                        }
+                    });
+                });
+                for leg in &trip.legs {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(
+                            RichText::new(format!("{} - {}", leg.depart_hhmm, leg.arrive_hhmm))
+                                .monospace()
+                                .small()
+                                .color(pal.muted),
+                        );
+                        let col = if leg.is_walk {
+                            pal.muted
+                        } else {
+                            let [r, g, b] = leg.color_rgb;
+                            Color32::from_rgb(r, g, b)
+                        };
+                        ui.label(RichText::new(&leg.label).strong().color(col));
+                        ui.label(RichText::new(&leg.detail).small().color(pal.text));
+                    });
+                }
+            });
+    }
+
     let Some(ref stop_id) = state.selected_stop_id.clone() else {
         return;
     };
@@ -358,8 +617,8 @@ pub fn ui_stop_popup(ui: &mut egui::Ui, state: &mut TransitMapState, fleet: &Fle
         let deps = ov.next_departures(&stop.id, now_secs, 6);
         (stop, ov.timezone.clone(), deps)
     };
-    let pal = palette_from_ui(ui);
 
+    ui.add_space(4.0);
     egui::Frame::NONE
         .fill(pal.card_bg)
         .stroke(Stroke::new(1.5, pal.accent))

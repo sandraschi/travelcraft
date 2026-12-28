@@ -240,14 +240,25 @@ pub fn show(
     if !canvas.tile_note.is_empty() {
         ui.colored_label(egui::Color32::from_rgb(180, 40, 40), &canvas.tile_note);
     }
-    transit_overlay::ui_toolbar(ui, transit, fleet);
+    let (city_title, city_places) = canvas
+        .view()
+        .map(|v| (v.title.clone(), v.places.clone()))
+        .unwrap_or_default();
+    transit_overlay::ui_toolbar(
+        ui,
+        transit,
+        fleet,
+        &canvas.city_id,
+        &city_title,
+        &city_places,
+    );
 
-    let reserve = if transit.selected_stop_id.is_some() {
-        190.0
+    let reserve = if transit.has_bottom_card() {
+        210.0
     } else {
         28.0
     };
-    let height = (ui.available_height() - reserve).max(320.0);
+    let height = (ui.available_height() - reserve).max(300.0);
     let (response, painter) = ui.allocate_painter(
         egui::vec2(ui.available_width(), height),
         egui::Sense::click_and_drag(),
@@ -355,9 +366,9 @@ pub fn show(
     );
 
     *canvas.camera_mut() = cam;
-    if transit.selected_stop_id.is_some() {
+    if transit.has_bottom_card() {
         ui.add_space(6.0);
-        transit_overlay::ui_stop_popup(ui, transit, fleet);
+        transit_overlay::ui_bottom_cards(ui, transit, fleet);
     }
     pick
 }
