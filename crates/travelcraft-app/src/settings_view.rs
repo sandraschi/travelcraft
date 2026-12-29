@@ -1,5 +1,7 @@
 use crate::chat_dock::ChatDockState;
-use eframe::egui::{self, Color32, Frame, RichText, ScrollArea, Ui};
+use crate::skins::{self, palette_from_ui, SkinState};
+use craft_biz_ui::i18n::{locale_selector, LocaleState};
+use eframe::egui::{self, RichText, ScrollArea, Ui};
 use std::sync::mpsc::{self, Receiver};
 use travelcraft_core::llm::{
     discover_llms, resolve_api_key, save_llm_config, test_llm_connection, DiscoveryReport,
@@ -98,28 +100,50 @@ impl SettingsState {
     }
 }
 
-pub fn ui_llm_settings(ui: &mut Ui, st: &mut SettingsState, chat: &mut ChatDockState) {
-    ui.heading("LLM & Chat Einstellungen (Discovery, BYOK & Agentic DE)");
+pub fn ui_llm_settings(
+    ui: &mut Ui,
+    st: &mut SettingsState,
+    chat: &mut ChatDockState,
+    skin: &mut SkinState,
+    locale_state: &mut LocaleState,
+) -> bool {
+    let mut locale_changed = false;
+    let pal = palette_from_ui(ui);
+    let biz_pal = skin.palette();
+    ui.heading("Appearance, Language & LLM Settings");
     ui.label(
         RichText::new(
-            "Kein blindes 'llama3' - scannt echte lokale Modelle (Ollama / LM Studio), nutzt Env-Keys oder BYOK, und zeigt die MCP-Anbindung für Agentic IDEs.",
+            "Configure skins, backdrops, interface language, local LLM discovery (Ollama / LM Studio), BYOK keys, and Agentic IDE MCP integration.",
         )
         .weak(),
     );
     ui.add_space(6.0);
 
     ScrollArea::vertical().show(ui, |ui| {
+        skins::skin_settings_card(ui, skin);
+        ui.add_space(8.0);
+        skins::skin_card(ui, &biz_pal, |ui| {
+            ui.horizontal(|ui| {
+                ui.strong("Interface Language:");
+                if locale_selector(ui, "travelcraft_settings_lang", &mut locale_state.locale) {
+                    locale_state.save();
+                    locale_changed = true;
+                }
+            });
+        });
+        ui.add_space(8.0);
+
         ui.columns(2, |cols| {
-            Frame::group(cols[0].style()).show(&mut cols[0], |ui| {
+            skins::skin_card(&mut cols[0], &biz_pal, |ui| {
                 ui.horizontal(|ui| {
-                    ui.heading("1. Lokale LLMs & Env-Keys");
+                    ui.heading("1. Local LLMs & Env Keys");
                     if ui
                         .add_enabled(
                             !st.scanning && !st.testing,
                             egui::Button::new(if st.scanning {
-                                "Scanne..."
+                                "Scanning..."
                             } else {
-                                "Jetzt scannen"
+                                "Scan Now"
                             }),
                         )
                         .clicked()
@@ -131,20 +155,24 @@ pub fn ui_llm_settings(ui: &mut Ui, st: &mut SettingsState, chat: &mut ChatDockS
 
                 if let Some(rep) = &st.report {
                     ui.horizontal(|ui| {
+                        skins::status_led(
+                            ui,
+                            if rep.ollama_online { pal.ok } else { pal.warn },
+                        );
                         ui.label(RichText::new("Ollama:").strong());
                         if rep.ollama_online {
                             ui.colored_label(
-                                Color32::from_rgb(70, 180, 110),
-                                format!("ONLINE ({} Modelle)", rep.ollama_models.len()),
+                                pal.ok,
+                                format!("ONLINE ({} models)", rep.ollama_models.len()),
                             );
                         } else {
-                            ui.colored_label(Color32::from_rgb(220, 150, 50), "OFFLINE");
+                            ui.colored_label(pal.warn, "OFFLINE");
                         }
                     });
                     if let Some(err) = &rep.ollama_error {
                         ui.label(RichText::new(err).small().weak());
                     } else {
-                        ui.label(RichText::new("Klicke ein Modell zum Auswählen:").small().weak());
+                        ui.label(RichText::new("Click a model to select:").small().weak());
                         ScrollArea::vertical()
                             .id_salt("travel_ollama_model_list")
                             .max_height(190.0)
@@ -191,11 +219,19 @@ pub fn ui_llm_settings(ui: &mut Ui, st: &mut SettingsState, chat: &mut ChatDockS
 
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
+                        skins::status_led(
+                            ui,
+                            if rep.lm_studio_online {
+                                pal.ok
+                            } else {
+                                pal.muted
+                            },
+                        );
                         ui.label(RichText::new("LM Studio:").strong());
                         if rep.lm_studio_online {
                             ui.colored_label(
-                                Color32::from_rgb(70, 180, 110),
-                                format!("ONLINE ({} Modelle)", rep.lm_studio_models.len()),
+                                pal.ok,
+                                format!("ONLINE ({} models)", rep.lm_studio_models.len()),
                             );
                         } else {
                             ui.label(RichText::new("OFFLINE").weak());
@@ -214,14 +250,12 @@ pub fn ui_llm_settings(ui: &mut Ui, st: &mut SettingsState, chat: &mut ChatDockS
                     }
 
                     ui.add_space(6.0);
-                    ui.label(RichText::new("Environment API-Keys:").strong());
+                    ui.label(RichText::new("Environment API Keys:").strong());
                     ui.horizontal_wrapped(|ui| {
                         for (k, ok) in &rep.env_keys {
+                            skins::status_led(ui, if *ok { pal.ok } else { pal.muted });
                             if *ok {
-                                ui.colored_label(
-                                    Color32::from_rgb(70, 180, 110),
-                                    format!("[{k}: SET]"),
-                                );
+                                ui.colored_label(pal.ok, format!("[{k}: SET]"));
                             } else {
                                 ui.label(RichText::new(format!("[{k}: -]")).small().weak());
                             }
@@ -229,12 +263,12 @@ pub fn ui_llm_settings(ui: &mut Ui, st: &mut SettingsState, chat: &mut ChatDockS
                     });
                 } else {
                     ui.spinner();
-                    ui.label("Suche lokale Modelle und Environment-Keys...");
+                    ui.label("Scanning local models and environment keys...");
                 }
             });
 
-            Frame::group(cols[1].style()).show(&mut cols[1], |ui| {
-                ui.heading("2. Aktiver Provider & BYOK");
+            skins::skin_card(&mut cols[1], &biz_pal, |ui| {
+                ui.heading("2. Active Provider & BYOK");
                 ui.separator();
 
                 ui.horizontal_wrapped(|ui| {
@@ -272,7 +306,7 @@ pub fn ui_llm_settings(ui: &mut Ui, st: &mut SettingsState, chat: &mut ChatDockS
                     });
                 } else if chat.cfg.provider == LlmProvider::Gemini {
                     ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new("Gemini Modelle:").small());
+                        ui.label(RichText::new("Gemini Models:").small());
                         for m in ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"] {
                             if ui.small_button(m).clicked() {
                                 chat.cfg.model = m.into();
@@ -303,30 +337,30 @@ pub fn ui_llm_settings(ui: &mut Ui, st: &mut SettingsState, chat: &mut ChatDockS
                         ui.add(
                             egui::TextEdit::singleline(&mut chat.cfg.api_key)
                                 .password(true)
-                                .hint_text("leer = Env-Key nutzen (falls gesetzt)")
+                                .hint_text("empty = use Env key (if set)")
                                 .desired_width(260.0),
                         );
                         ui.end_row();
                     });
 
                 let key_status = if chat.cfg.provider.is_local(&chat.cfg.base_url) {
-                    "Lokal - kein API-Key erforderlich."
+                    "Local - no API key required."
                 } else if !chat.cfg.api_key.trim().is_empty() {
-                    "BYOK-Key eingetragen."
+                    "BYOK key configured."
                 } else if resolve_api_key(&chat.cfg).is_some() {
-                    "Env-Key automatisch erkannt (leer lassen ok)."
+                    "Env key auto-detected (leaving empty is fine)."
                 } else {
-                    "Kein API-Key gefunden - bitte BYOK eingeben oder Env-Key setzen."
+                    "No API key found - enter BYOK or set an environment variable."
                 };
                 ui.label(RichText::new(key_status).small().weak());
 
                 ui.add_space(6.0);
-                ui.checkbox(&mut chat.cfg.tools_enabled, "Tool-Calling im Chat aktivieren");
+                ui.checkbox(&mut chat.cfg.tools_enabled, "Enable tool calling in chat");
                 ui.checkbox(
                     &mut chat.cfg.save_transcripts,
-                    "Chat-Transkripte lokal speichern (.jsonl)",
+                    "Save chat transcripts locally (.jsonl)",
                 );
-                ui.label("Extra System-Hinweis:");
+                ui.label("Extra System Note:");
                 ui.text_edit_multiline(&mut chat.cfg.user_extra_prompt);
 
                 ui.add_space(8.0);
@@ -335,23 +369,23 @@ pub fn ui_llm_settings(ui: &mut Ui, st: &mut SettingsState, chat: &mut ChatDockS
                         .add_enabled(
                             !st.testing && !st.scanning,
                             egui::Button::new(if st.testing {
-                                "Teste..."
+                                "Testing..."
                             } else {
-                                "Verbindung testen"
+                                "Test Connection"
                             }),
                         )
                         .clicked()
                     {
                         st.start_test(chat);
                     }
-                    if ui.button("Einstellungen speichern").clicked() {
+                    if ui.button("Save Settings").clicked() {
                         match save_llm_config(&chat.cfg) {
-                            Ok(()) => st.save_msg = "Gespeichert.".into(),
-                            Err(e) => st.save_msg = format!("Fehler: {e}"),
+                            Ok(()) => st.save_msg = "Saved.".into(),
+                            Err(e) => st.save_msg = format!("Error: {e}"),
                         }
                     }
                     if !st.save_msg.is_empty() {
-                        ui.colored_label(Color32::from_rgb(70, 180, 110), &st.save_msg);
+                        ui.colored_label(pal.ok, &st.save_msg);
                     }
                 });
 
@@ -359,23 +393,20 @@ pub fn ui_llm_settings(ui: &mut Ui, st: &mut SettingsState, chat: &mut ChatDockS
                     ui.add_space(4.0);
                     match res {
                         Ok(msg) => {
-                            ui.colored_label(Color32::from_rgb(70, 180, 110), msg);
+                            ui.colored_label(pal.ok, msg);
                         }
                         Err(err) => {
-                            ui.colored_label(
-                                Color32::from_rgb(220, 70, 70),
-                                format!("Test fehlgeschlagen: {err}"),
-                            );
+                            ui.colored_label(pal.danger, format!("Test failed: {err}"));
                         }
                     }
                 }
 
                 ui.add_space(10.0);
                 ui.separator();
-                ui.heading("3. Coop mit Agentic DE (MCP)");
+                ui.heading("3. Agentic IDE Coop (MCP)");
                 ui.label(
                     RichText::new(
-                        "TravelCraft bringt einen vollständigen stdio MCP-Server mit (Tools + Bundled Skills). In Antigravity / Claude / Cursor ist kein separater API-Key nötig:",
+                        "TravelCraft ships a complete stdio MCP server (Tools + Bundled Skills). In Antigravity / Claude / Cursor no separate API key is needed:",
                     )
                     .small()
                     .weak(),
@@ -390,4 +421,5 @@ pub fn ui_llm_settings(ui: &mut Ui, st: &mut SettingsState, chat: &mut ChatDockS
             });
         });
     });
+    locale_changed
 }

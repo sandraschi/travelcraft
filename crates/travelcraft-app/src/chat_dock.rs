@@ -1,4 +1,5 @@
-use eframe::egui::{self, Color32, CornerRadius, Frame, Margin, RichText, ScrollArea, Stroke, Ui};
+use crate::skins::{self, palette_from_ui};
+use eframe::egui::{self, RichText, ScrollArea, Ui};
 use std::sync::mpsc::{self, Receiver};
 use travelcraft_core::llm::{
     append_chat_transcript, build_preprompt, call_llm_turn, execute_tool_call, is_read_only_tool,
@@ -184,9 +185,18 @@ impl ChatDockState {
         active_country: &str,
         active_view: &str,
     ) {
+        let pal = palette_from_ui(ui);
         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
         ui.horizontal(|ui| {
-            ui.heading("TravelCraft Berater");
+            let led_col = if self.busy {
+                pal.accent
+            } else if self.last_error.is_some() {
+                pal.warn
+            } else {
+                pal.ok
+            };
+            skins::status_led(ui, led_col);
+            ui.heading("TravelCraft Advisor");
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.small_button("X").clicked() {
                     self.open = false;
@@ -236,9 +246,9 @@ impl ChatDockState {
 
         if !self.cfg.provider.is_local(&self.cfg.base_url) {
             ui.colored_label(
-                Color32::from_rgb(210, 140, 40),
+                pal.warn,
                 format!(
-                    "Hinweis: Chat sendet Reisedaten an {}.",
+                    "Notice: Chat sends travel data to {}.",
                     self.cfg.provider.label()
                 ),
             );
@@ -246,26 +256,7 @@ impl ChatDockState {
 
         ui.separator();
 
-        let dark = ui.visuals().dark_mode;
-        let (card_bg, card_alt, border, user_col, tool_col, assistant_col) = if dark {
-            (
-                Color32::from_rgb(30, 34, 44),
-                Color32::from_rgb(24, 28, 36),
-                Color32::from_rgb(65, 75, 95),
-                Color32::from_rgb(130, 190, 255),
-                Color32::from_rgb(110, 210, 150),
-                Color32::from_rgb(235, 240, 248),
-            )
-        } else {
-            (
-                Color32::from_rgb(246, 248, 252),
-                Color32::from_rgb(238, 244, 238),
-                Color32::from_rgb(205, 212, 224),
-                Color32::from_rgb(24, 90, 180),
-                Color32::from_rgb(25, 125, 65),
-                Color32::from_rgb(20, 24, 32),
-            )
-        };
+        let (user_col, tool_col, assistant_col) = (pal.accent, pal.ok, pal.text);
 
         ScrollArea::vertical()
             .id_salt("travel_chat_scroll")
@@ -273,29 +264,24 @@ impl ChatDockState {
             .stick_to_bottom(true)
             .show(ui, |ui| {
                 for m in &self.messages {
-                    let (prefix, color, fill) = match m.role.as_str() {
-                        "user" => ("Du", user_col, card_alt),
-                        "tool" => ("Tool", tool_col, card_alt),
-                        _ => ("TravelCraft", assistant_col, card_bg),
+                    let (prefix, color) = match m.role.as_str() {
+                        "user" => ("You", user_col),
+                        "tool" => ("Tool", tool_col),
+                        _ => ("TravelCraft", assistant_col),
                     };
-                    Frame::new()
-                        .fill(fill)
-                        .stroke(Stroke::new(1.0, border))
-                        .corner_radius(CornerRadius::same(8))
-                        .inner_margin(Margin::same(8))
-                        .show(ui, |ui| {
-                            ui.label(RichText::new(prefix).size(11.5).strong().color(color));
-                            ui.label(&m.content);
-                        });
+                    skins::card(ui, |ui| {
+                        ui.label(RichText::new(prefix).size(11.5).strong().color(color));
+                        ui.label(&m.content);
+                    });
                     ui.add_space(5.0);
                 }
 
                 if let Some(tc) = self.pending_confirm.clone() {
-                    Frame::group(ui.style()).show(ui, |ui| {
+                    skins::card(ui, |ui| {
                         ui.label(
-                            RichText::new(format!("Schreib-Aktion bestätigen: {}", tc.name))
+                            RichText::new(format!("Confirm write action: {}", tc.name))
                                 .strong()
-                                .color(Color32::from_rgb(220, 150, 40)),
+                                .color(pal.warn),
                         );
                         ui.label(tc.arguments.to_string());
                         ui.horizontal(|ui| {
@@ -312,7 +298,7 @@ impl ChatDockState {
                                 self.pending_confirm = None;
                                 self.messages.push(ChatMessage {
                                     role: "tool".into(),
-                                    content: "Vom Benutzer abgelehnt.".into(),
+                                    content: "Denied by user.".into(),
                                     tool_name: Some(tc.name),
                                     tool_args: None,
                                     tool_result: None,
@@ -324,8 +310,8 @@ impl ChatDockState {
                 }
 
                 if let Some(err) = self.last_error.clone() {
-                    Frame::group(ui.style()).show(ui, |ui| {
-                        ui.colored_label(Color32::from_rgb(210, 60, 60), format!("Fehler: {err}"));
+                    skins::card(ui, |ui| {
+                        ui.colored_label(pal.danger, format!("Error: {err}"));
                         ui.horizontal(|ui| {
                             if ui.small_button("Retry").clicked() {
                                 self.last_error = None;
@@ -343,17 +329,17 @@ impl ChatDockState {
         if self.busy {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label("Denke nach...");
+                ui.label("Thinking...");
             });
         }
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let send_clicked = ui
-                .add_enabled(!self.busy, egui::Button::new("Senden"))
+                .add_enabled(!self.busy, egui::Button::new("Send"))
                 .clicked();
             let resp = ui.add(
                 egui::TextEdit::singleline(&mut self.input)
-                    .hint_text("Frage zu Wien, Tokio, Routen, SightLens, Transit...")
+                    .hint_text("Ask about Vienna, Tokyo, routes, SightLens, transit...")
                     .desired_width(ui.available_width()),
             );
             let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));

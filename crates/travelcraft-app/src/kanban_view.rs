@@ -1,14 +1,10 @@
 //! Trip kanban. Drag a card by its title, or use the arrow buttons.
 //! The board is the engine's SQLite table, not a list kept only in the window.
 
+use crate::skins::{self, palette_from_ui};
 use travelcraft_core::cities::CityView;
 use travelcraft_core::kanban::{self, KanbanCard};
 use travelcraft_core::TravelCraftEngine;
-
-const INK: egui::Color32 = egui::Color32::from_rgb(8, 12, 22);
-const PAPER: egui::Color32 = egui::Color32::from_rgb(255, 248, 236);
-const GOLD: egui::Color32 = egui::Color32::from_rgb(120, 78, 10);
-const CARD: egui::Color32 = egui::Color32::from_rgb(255, 252, 245);
 
 pub struct KanbanDraft {
     pub title: String,
@@ -54,8 +50,9 @@ pub fn show(
         )
         .size(14.0),
     );
+    let pal = palette_from_ui(ui);
     if !draft.error.is_empty() {
-        ui.colored_label(egui::Color32::from_rgb(180, 40, 40), &draft.error);
+        ui.colored_label(pal.danger, &draft.error);
     }
 
     ui.horizontal_wrapped(|ui| {
@@ -102,8 +99,8 @@ pub fn show(
                 ui.set_min_height(height);
                 for column in kanban::KANBAN_COLUMNS {
                     let frame = egui::Frame::new()
-                        .fill(PAPER)
-                        .stroke(egui::Stroke::new(1.0, GOLD))
+                        .fill(pal.panel_bg)
+                        .stroke(egui::Stroke::new(1.0, pal.border))
                         .corner_radius(egui::CornerRadius::same(6))
                         .inner_margin(egui::Margin::same(8));
                     let (_zone, dropped) = ui.dnd_drop_zone::<String, _>(frame, |ui| {
@@ -120,7 +117,7 @@ pub fn show(
                                 ))
                                 .strong()
                                 .size(16.0)
-                                .color(INK),
+                                .color(pal.text),
                             );
                             egui::ScrollArea::vertical()
                                 .id_salt(("kanban-col", column))
@@ -133,7 +130,7 @@ pub fn show(
                                     }
                                     if !any {
                                         ui.label(
-                                            egui::RichText::new("Drop a card here").color(GOLD),
+                                            egui::RichText::new("Drop a card here").color(pal.muted),
                                         );
                                     }
                                 });
@@ -185,27 +182,23 @@ fn draw_card(
     act: &mut Option<Act>,
     jump: &mut Option<MapJump>,
 ) {
+    let pal = palette_from_ui(ui);
     let drag_id = egui::Id::unique(("travel-kanban-card", card.card_id.as_str()));
     ui.dnd_drag_source(drag_id, card.card_id.clone(), |ui| {
-        egui::Frame::new()
-            .fill(CARD)
-            .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(40, 48, 64)))
-            .corner_radius(egui::CornerRadius::same(4))
-            .inner_margin(egui::Margin::same(6))
-            .show(ui, |ui| {
-                ui.set_width(220.0);
-                ui.label(
-                    egui::RichText::new(&card.title)
-                        .strong()
-                        .color(INK)
-                        .size(14.0),
-                );
-                let city = city_title(cities, &card.city);
-                ui.label(egui::RichText::new(city).size(12.0).color(GOLD));
-                if !card.note.is_empty() {
-                    ui.label(egui::RichText::new(&card.note).size(12.0).color(INK));
-                }
-            });
+        skins::card(ui, |ui| {
+            ui.set_width(220.0);
+            ui.label(
+                egui::RichText::new(&card.title)
+                    .strong()
+                    .color(pal.text)
+                    .size(14.0),
+            );
+            let city = city_title(cities, &card.city);
+            ui.label(egui::RichText::new(city).size(12.0).color(pal.accent));
+            if !card.note.is_empty() {
+                ui.label(egui::RichText::new(&card.note).size(12.0).color(pal.muted));
+            }
+        });
     });
     ui.horizontal(|ui| {
         if ui.button("Map").clicked() {

@@ -21,7 +21,7 @@ Tier 1: Core Engine ──> Tier 2: MCP / CLI ──> Tier 3: Desktop UI ──>
 ### Tier 1 - Core Offline Guide & Routing Engine (`travelcraft-core`)
 - [ ] L1 `Command::dispatch` universal travel execution bus. (Was ticked; no such code exists, checked 2026-12-15.)
 - [x] Baedeker knowledge trees for Austria and Japan editions.
-- [x] Haversine route optimizer (real since 2026-12-15, before that it only measured) and multi-day stay itineraries (1–14 days).
+- [x] Haversine route optimizer (real since 2026-12-15, before that it only measured) and multi-day stay itineraries (1-14 days).
 - [x] SightLens location identifier and SQLite WAL travel journal.
 - [x] Offline sensory atmosphere and historical chrono-waypoints.
 - [x] `#![forbid(unsafe_code)]` and zero-panic clippy lints.
