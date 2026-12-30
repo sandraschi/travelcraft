@@ -165,19 +165,15 @@ pub fn draw(
         });
 
     let style = ctx.global_style();
-    let visuals = &style.visuals;
-    let window_bg = visuals.window_fill();
-    let card_bg = visuals.extreme_bg_color;
-    let text_col = visuals.text_color();
-    let muted_col = visuals.weak_text_color();
-    let accent_col = visuals.hyperlink_color;
-    let warn_col = visuals.warn_fg_color;
-    let ok_col = if visuals.dark_mode {
-        Color32::from_rgb(110, 230, 180)
-    } else {
-        Color32::from_rgb(16, 120, 74)
-    };
-    let border_col = visuals.widgets.noninteractive.bg_stroke.color;
+    let pal = crate::skins::palette_from_skin(&crate::skins::active_biz_palette());
+    let window_bg = pal.window_bg;
+    let card_bg = pal.card_bg;
+    let text_col = pal.text;
+    let muted_col = pal.muted;
+    let accent_col = pal.accent;
+    let warn_col = pal.warn;
+    let ok_col = pal.ok;
+    let border_col = pal.border;
 
     egui::Window::new("Welcome to TravelCraft")
         .id(egui::Id::unique("travelcraft_welcome_modal"))
@@ -278,19 +274,24 @@ pub fn draw(
                         .corner_radius(CornerRadius::same(6))
                         .inner_margin(egui::Margin::symmetric(8, 4));
                     frame.show(ui, |ui| {
-                        if pill.opens_key_setup {
-                            if ui
-                                .add(
-                                    egui::Button::new(RichText::new(&pill.text).small().color(col))
+                        ui.horizontal(|ui| {
+                            crate::skins::status_led(ui, col);
+                            if pill.opens_key_setup {
+                                if ui
+                                    .add(
+                                        egui::Button::new(
+                                            RichText::new(&pill.text).small().color(col),
+                                        )
                                         .frame(false),
-                                )
-                                .clicked()
-                            {
-                                action = Some(WelcomeAction::OpenApiKeySetup);
+                                    )
+                                    .clicked()
+                                {
+                                    action = Some(WelcomeAction::OpenApiKeySetup);
+                                }
+                            } else {
+                                ui.label(RichText::new(&pill.text).small().color(col));
                             }
-                        } else {
-                            ui.label(RichText::new(&pill.text).small().color(col));
-                        }
+                        });
                     });
                 }
             });
@@ -375,8 +376,8 @@ fn draw_compass_emblem(ui: &mut egui::Ui, accent: Color32, stroke_col: Color32) 
 #[allow(clippy::too_many_arguments)]
 fn draw_starter_card(
     ui: &mut egui::Ui,
-    bg: Color32,
-    border: Color32,
+    _bg: Color32,
+    _border: Color32,
     accent: Color32,
     text_col: Color32,
     muted_col: Color32,
@@ -385,25 +386,20 @@ fn draw_starter_card(
     btn_label: &str,
     mut on_click: impl FnMut(),
 ) {
-    egui::Frame::NONE
-        .fill(bg)
-        .stroke(Stroke::new(1.0, border))
-        .corner_radius(CornerRadius::same(8))
-        .inner_margin(12.0)
-        .show(ui, |ui| {
-            ui.set_min_height(195.0);
-            let (bar_rect, _) =
-                ui.allocate_exact_size(Vec2::new(ui.available_width(), 3.0), egui::Sense::hover());
-            ui.painter().rect_filled(bar_rect, 1.5, accent);
-            ui.add_space(6.0);
-            ui.label(RichText::new(title).size(15.0).strong().color(text_col));
-            ui.add_space(4.0);
-            ui.label(RichText::new(desc).small().color(muted_col));
-            ui.add_space(10.0);
-            if ui.button(btn_label).clicked() {
-                on_click();
-            }
-        });
+    crate::skins::card(ui, |ui| {
+        ui.set_min_height(195.0);
+        let (bar_rect, _) =
+            ui.allocate_exact_size(Vec2::new(ui.available_width(), 3.0), egui::Sense::hover());
+        ui.painter().rect_filled(bar_rect, 1.5, accent);
+        ui.add_space(6.0);
+        ui.label(RichText::new(title).size(15.0).strong().color(text_col));
+        ui.add_space(4.0);
+        ui.label(RichText::new(desc).small().color(muted_col));
+        ui.add_space(10.0);
+        if ui.button(btn_label).clicked() {
+            on_click();
+        }
+    });
 }
 
 #[cfg(test)]
