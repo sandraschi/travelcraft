@@ -9,8 +9,10 @@ use giscraft_core::tiles::{self, Tile};
 use travelcraft_core::cities::{CityPlace, CityView};
 use travelcraft_core::fleet::FleetBases;
 
+use crate::skins::palette_from_ui;
 use crate::transit_overlay::{self, TransitMapState};
 
+// Geographic map canvas fallback & pin accent colors
 const PAPER: egui::Color32 = egui::Color32::from_rgb(232, 226, 214);
 const INK: egui::Color32 = egui::Color32::from_rgb(12, 16, 28);
 const GOLD: egui::Color32 = egui::Color32::from_rgb(180, 120, 20);
@@ -237,8 +239,9 @@ pub fn show(
         )
         .size(14.0),
     );
+    let pal = palette_from_ui(ui);
     if !canvas.tile_note.is_empty() {
-        ui.colored_label(egui::Color32::from_rgb(180, 40, 40), &canvas.tile_note);
+        ui.colored_label(pal.danger, &canvas.tile_note);
     }
     let (city_title, city_places) = canvas
         .view()
