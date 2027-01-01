@@ -76,7 +76,7 @@ travelcraft-cli serve 14130
 
 - **Fast Keyboard Flow**: Use `Ctrl+K` to jump to any tab or command, `Ctrl+J` to toggle the AI Chat Dock, `Ctrl+F` to focus the selected waypoint on the map, `F1` / `Ctrl+/` for the shortcut cheat sheet, and `Ctrl+E` to export an HTML dossier.
 - **Non-Destructive Exploration**: Run `travel_transit` with `operation: "status"` before `live` or `stops` to see which local companions are up, and test `travel_sight_chat` before logging permanent entries with `travel_sightlens_capture`.
-- **Avoid Overpass Truncation**: `travel_nearby` caps raw Overpass fetches at 300 elements (`truncated: true`). In dense city centers like Vienna or Tokyo, shrink `radius_m` (e.g. `500`–`1000` m) for complete nearest-first results.
+- **Avoid Overpass Truncation**: `travel_nearby` caps raw Overpass fetches at 300 elements (`truncated: true`). In dense city centers like Vienna or Tokyo, shrink `radius_m` (e.g. `500`-`1000` m) for complete nearest-first results.
 - **Isolate Expedition Databases**: Set `TRAVELCRAFT_DATA` to a trip-specific directory to keep separate SQLite journal, Kanban, and Overpass cache files per journey.
 - **Pin an Overpass Mirror**: Set `TRAVELCRAFT_OVERPASS_URL` if a public Overpass instance is rate-limiting you.
 
