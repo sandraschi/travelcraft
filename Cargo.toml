@@ -26,6 +26,8 @@ clap = { version = "4.5", features = ["derive"] }
 chrono = { version = "0.4", features = ["serde"] }
 giscraft-core = { git = "https://github.com/sandraschi/giscraft.git", rev = "818cb88238ffae19458d2087d2cd28071d6657a6" }
 lenscraft-core = { git = "https://github.com/sandraschi/lenscraft.git", rev = "52c19ea515e05883673284e641747493bb338bee" }
+craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "249a41bd9306a1b34330ac94e596a1a8b881378a" }
+craft-biz-ui = { git = "https://github.com/sandraschi/craft-biz", rev = "77987aa97cf5a4dc7d3ab3f161d831f000d252b4", default-features = false }
 reqwest = { version = "0.12", features = ["blocking", "json"] }
 
 [workspace.lints.rust]

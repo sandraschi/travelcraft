@@ -17,6 +17,7 @@ mod waypoint_view;
 mod welcome;
 
 use clap::Parser;
+use craft_biz_ui::i18n::{locale_selector, LocaleState};
 use serde_json::json;
 use travelcraft_baedeker::{ChronoWaypoint, CountryEdition, RegionPack, StayItinerary};
 use travelcraft_core::fleet::{transit_with, FleetBases, HttpFleet, TransitReport, TransitRequest};
@@ -105,11 +106,21 @@ enum ActiveViewTab {
 // Ultra-contrast ink/paper palette (pure black ink + paper white).
 // All body text is pure white on near-black; secondary text >= 200 luminance;
 // interactive strokes 2-3px; selection is gold-on-black.
-const GOLD: egui::Color32 = egui::Color32::from_rgb(255, 205, 105);
-const PAPER: egui::Color32 = egui::Color32::from_rgb(255, 255, 255);
-const MIST: egui::Color32 = egui::Color32::from_rgb(208, 228, 252);
-const TEAL: egui::Color32 = egui::Color32::from_rgb(130, 245, 210);
-const ROSE: egui::Color32 = egui::Color32::from_rgb(255, 135, 135);
+fn c_gold() -> egui::Color32 {
+    skins::palette_from_skin(&skins::active_biz_palette()).accent
+}
+fn c_paper() -> egui::Color32 {
+    skins::palette_from_skin(&skins::active_biz_palette()).text
+}
+fn c_mist() -> egui::Color32 {
+    skins::palette_from_skin(&skins::active_biz_palette()).muted
+}
+fn c_teal() -> egui::Color32 {
+    skins::palette_from_skin(&skins::active_biz_palette()).ok
+}
+fn c_rose() -> egui::Color32 {
+    skins::palette_from_skin(&skins::active_biz_palette()).danger
+}
 
 pub struct TravelCraftApp {
     engine: TravelCraftEngine,
@@ -123,6 +134,7 @@ pub struct TravelCraftApp {
 
     // Real OpenStreetMap slippy-tile Chrono-Map canvas
     chrono_canvas: chrono_map::ChronoMapCanvas,
+    locale_state: LocaleState,
     locale: travelcraft_core::i18n::AppLocale,
 
     // Itineraries by stay length.
@@ -158,7 +170,7 @@ pub struct TravelCraftApp {
 
     // Standard Desktop UI Controls, Skins & Layout Switches
     is_dark_theme: bool,
-    skin: skins::Skin,
+    skin: skins::SkinState,
     show_sidebar: bool,
     show_tab_bar: bool,
     active_dialog: Option<ActiveDialog>,
@@ -202,11 +214,6 @@ impl TravelCraftApp {
     fn with_engine(engine: TravelCraftEngine, persist_note: Option<String>) -> Self {
         let initial_plan = engine.plan_optimized_route("JP").ok();
         let saved_model = engine.setting_get("chat_model").ok().flatten();
-        let dark = engine
-            .setting_get("theme")
-            .ok()
-            .flatten()
-            .is_none_or(|v| v != "light");
         let chat_log = Self::load_chat(&engine);
         let journal_log = engine.list_journal(500).unwrap_or_default();
         let itinerary = engine.plan_itinerary("JP", 3).ok();
@@ -223,16 +230,7 @@ impl TravelCraftApp {
         let connections = connections_view::ConnectionsState::load(&engine);
         let fleet = FleetBases::load(&engine);
         let welcome = welcome::WelcomeState::load(engine.is_persistent());
-        let skin = engine
-            .setting_get("skin")
-            .ok()
-            .flatten()
-            .map(|s| skins::Skin::parse(&s))
-            .unwrap_or(if dark {
-                skins::Skin::Obsidian
-            } else {
-                skins::Skin::Daylight
-            });
+        let skin = skins::SkinState::load("travelcraft");
         let show_sidebar = engine
             .setting_get("show_sidebar")
             .ok()
@@ -243,12 +241,8 @@ impl TravelCraftApp {
             .ok()
             .flatten()
             .is_none_or(|v| v != "false");
-        let locale = engine
-            .setting_get("locale")
-            .ok()
-            .flatten()
-            .map(|s| travelcraft_core::i18n::AppLocale::parse(&s))
-            .unwrap_or_default();
+        let locale_state = LocaleState::load("travelcraft");
+        let locale = travelcraft_core::i18n::AppLocale::parse(locale_state.locale.code());
 
         let mut app = Self {
             engine,
@@ -260,6 +254,7 @@ impl TravelCraftApp {
             status_msg,
             optimized_route: initial_plan,
             chrono_canvas: chrono_map::ChronoMapCanvas::default(),
+            locale_state,
             locale,
             stay_days: 3,
             itinerary,
@@ -284,7 +279,7 @@ impl TravelCraftApp {
             transit_stop_id: String::new(),
             transit_report: String::new(),
 
-            is_dark_theme: skin.is_dark(),
+            is_dark_theme: !skin.palette().is_light,
             skin,
             show_sidebar,
             show_tab_bar,
@@ -349,20 +344,14 @@ impl TravelCraftApp {
         }
     }
 
-    fn set_skin(&mut self, skin: skins::Skin) {
-        self.skin = skin;
-        self.is_dark_theme = skin.is_dark();
-        self.save_setting("skin", skin.id());
-        self.save_setting("theme", if self.is_dark_theme { "dark" } else { "light" });
+    fn set_skin(&mut self, skin_id: skins::SkinId) {
+        self.skin.set_skin(skin_id);
+        self.is_dark_theme = !self.skin.palette().is_light;
     }
 
     fn toggle_theme(&mut self) {
-        let next = if self.skin.is_dark() {
-            skins::Skin::Daylight
-        } else {
-            skins::Skin::Obsidian
-        };
-        self.set_skin(next);
+        self.skin.toggle_light_dark();
+        self.is_dark_theme = !self.skin.palette().is_light;
     }
     /// Switch the whole guide to a country: waypoint, route, itinerary,
     /// street map city and country sketch.
@@ -1539,39 +1528,22 @@ impl TravelCraftApp {
                             );
                             ui.separator();
 
-                            ui.horizontal(|ui| {
-                                ui.label("Interface Theme:");
-                                let theme_label = if self.is_dark_theme {
-                                    "Dark (High Contrast)"
-                                } else {
-                                    "Light (High Contrast)"
-                                };
-                                if ui.button(theme_label).clicked() {
-                                    self.toggle_theme();
-                                }
-                            });
+                            skins::skin_settings_card(ui, &mut self.skin);
+                            self.is_dark_theme = !self.skin.palette().is_light;
+                            ui.add_space(6.0);
 
                             ui.horizontal(|ui| {
                                 ui.label("Interface Language:");
-                                let cur_loc = self.locale;
-                                let loc_label =
-                                    format!("{} {}", cur_loc.flag(), cur_loc.display_name());
-                                egui::ComboBox::from_id_salt("pref_locale_selector")
-                                    .selected_text(loc_label)
-                                    .show_ui(ui, |ui| {
-                                        for loc_item in travelcraft_core::i18n::AppLocale::all() {
-                                            let text = format!(
-                                                "{} {}",
-                                                loc_item.flag(),
-                                                loc_item.display_name()
-                                            );
-                                            let _ = ui.selectable_value(
-                                                &mut self.locale,
-                                                *loc_item,
-                                                text,
-                                            );
-                                        }
-                                    });
+                                if locale_selector(
+                                    ui,
+                                    "travelcraft_pref_lang",
+                                    &mut self.locale_state.locale,
+                                ) {
+                                    self.locale_state.save();
+                                    self.locale = travelcraft_core::i18n::AppLocale::parse(
+                                        self.locale_state.locale.code(),
+                                    );
+                                }
                             });
 
                             ui.horizontal(|ui| {
@@ -1753,7 +1725,10 @@ impl eframe::App for TravelCraftApp {
             self.chat_dock.maximized = false;
             self.active_tab = ActiveViewTab::LlmSettings;
         }
-        self.skin.apply(ui.ctx());
+        self.skin.apply_to_ctx(&ctx);
+        let biz_palette = self.skin.palette();
+        skins::set_active_palette(biz_palette);
+        self.is_dark_theme = !biz_palette.is_light;
 
         // Global Keyboard Shortcuts
         let mut toggle_tab_bar_key = false;
@@ -1986,8 +1961,11 @@ impl eframe::App for TravelCraftApp {
                             )
                         );
                         ui.menu_button(skin_menu_lbl, |ui| {
-                            for &sk in skins::Skin::ALL {
-                                if ui.selectable_label(self.skin == sk, sk.label()).clicked() {
+                            for &sk in skins::SkinId::ALL {
+                                if ui
+                                    .selectable_label(self.skin.skin == sk, sk.label())
+                                    .clicked()
+                                {
                                     self.set_skin(sk);
                                     ui.close();
                                 }
@@ -2168,35 +2146,15 @@ impl eframe::App for TravelCraftApp {
                     );
                     ui.separator();
 
-                    let cur_loc = self.locale;
-                    let loc_label = format!("{} {}", cur_loc.flag(), cur_loc.code().to_uppercase());
-                    egui::ComboBox::from_id_salt("topbar_locale_selector")
-                        .selected_text(loc_label)
-                        .show_ui(ui, |ui| {
-                            for loc_item in travelcraft_core::i18n::AppLocale::all() {
-                                let text =
-                                    format!("{} {}", loc_item.flag(), loc_item.display_name());
-                                if ui
-                                    .selectable_value(&mut self.locale, *loc_item, text)
-                                    .changed()
-                                {
-                                    let code = self.locale.code().to_string();
-                                    self.save_setting("locale", &code);
-                                }
-                            }
-                        });
-
-                    let mut next_skin = self.skin;
-                    egui::ComboBox::from_id_salt("topbar_skin_selector")
-                        .selected_text(self.skin.label())
-                        .show_ui(ui, |ui| {
-                            for &sk in skins::Skin::ALL {
-                                let _ = ui.selectable_value(&mut next_skin, sk, sk.label());
-                            }
-                        });
-                    if next_skin != self.skin {
-                        self.set_skin(next_skin);
+                    if locale_selector(ui, "travelcraft_top_lang", &mut self.locale_state.locale) {
+                        self.locale_state.save();
+                        self.locale = travelcraft_core::i18n::AppLocale::parse(
+                            self.locale_state.locale.code(),
+                        );
                     }
+
+                    skins::skin_toolbar_controls(ui, &mut self.skin);
+                    self.is_dark_theme = !self.skin.palette().is_light;
 
                     // One place picker for every installed country.
                     let current = self.country_title(&self.selected_country_code);
@@ -2309,6 +2267,7 @@ impl eframe::App for TravelCraftApp {
                         self.chat_dock.open = !self.chat_dock.open;
                     }
                     ui.separator();
+                    skins::status_led(ui, biz_palette.accent_ok);
                     ui.label(&self.status_msg);
                 });
             });
@@ -2612,7 +2571,26 @@ impl eframe::App for TravelCraftApp {
                     .set_views(self.engine.city_views().unwrap_or_default());
             }
         }
-        egui::CentralPanel::default().show(ui, |ui| {
+        let backdrop_style = self.skin.backdrop;
+        let backdrop_intensity = self.skin.backdrop_intensity;
+        let backdrop_time = if self.skin.animate_backdrop && backdrop_style.animated() {
+            ctx.request_repaint();
+            ctx.input(|i| i.time as f32)
+        } else {
+            skins::FROZEN_BACKDROP_TIME
+        };
+        egui::CentralPanel::default()
+            .frame(egui::Frame::NONE)
+            .show(ui, |ui| {
+                skins::paint_backdrop(
+                    ui,
+                    &biz_palette,
+                    backdrop_style,
+                    backdrop_time,
+                    0.35,
+                    backdrop_intensity,
+                );
+                egui::Frame::NONE.inner_margin(8.0).show(ui, |ui| {
             match self.active_tab {
                 ActiveViewTab::CityMap => {
                     if let Some(pick) = city_map::show(
@@ -3177,7 +3155,17 @@ impl eframe::App for TravelCraftApp {
                     if connections_view::ui_connections(ui, &self.engine, &mut self.connections) {
                         self.fleet = FleetBases::load(&self.engine);
                     }
-                    settings_view::ui_llm_settings(ui, &mut self.settings, &mut self.chat_dock);
+                    if settings_view::ui_llm_settings(
+                        ui,
+                        &mut self.settings,
+                        &mut self.chat_dock,
+                        &mut self.skin,
+                        &mut self.locale_state,
+                    ) {
+                        self.locale = travelcraft_core::i18n::AppLocale::parse(
+                            self.locale_state.locale.code(),
+                        );
+                    }
                 }
                 ActiveViewTab::Cartridges => {
                     cartridge_view::ui_cartridges_tab(
@@ -3192,6 +3180,7 @@ impl eframe::App for TravelCraftApp {
                     cartridge_view::ui_notebook_tab(ui, &self.engine, &mut self.cartridge_studio);
                 }
             }
+                });
         });
 
         let readiness = welcome::WelcomeReadiness::from_engine(&self.engine);
@@ -3289,7 +3278,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     eframe::run_native(
         "TravelCraft",
         native_options,
-        Box::new(|_cc| Ok(Box::new(app))),
+        Box::new(|cc| {
+            craft_biz_ui::theme::install_fonts(&cc.egui_ctx);
+            Ok(Box::new(app))
+        }),
     )?;
     Ok(())
 }
